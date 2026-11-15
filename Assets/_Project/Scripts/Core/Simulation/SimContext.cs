@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Stats;
+
+namespace IncrementalGalaxy.Core.Simulation
+{
+    /// <summary>
+    /// The data one run's systems share. It holds state only: the rules live in the systems.
+    /// </summary>
+    internal sealed class SimContext
+    {
+        public SimContext(GameDefinition definition, StatBlock playerStats, FeatureSet features, IRandom random, int bestStageBefore)
+        {
+            Definition = definition ?? throw new ArgumentNullException(nameof(definition));
+            PlayerStats = playerStats ?? throw new ArgumentNullException(nameof(playerStats));
+            Features = features ?? throw new ArgumentNullException(nameof(features));
+            Random = random ?? throw new ArgumentNullException(nameof(random));
+            Tuning = definition.Tuning;
+            BestStageBefore = Math.Max(0, bestStageBefore);
+        }
+
+        /// <summary>
+        /// The highest stage the player had reached before this run. Stages beyond it are new
+        /// discoveries, and only those award elements.
+        /// </summary>
+        public int BestStageBefore { get; }
+
+        public GameDefinition Definition { get; }
+
+        public SimTuning Tuning { get; }
+
+        public StatBlock PlayerStats { get; }
+
+        public FeatureSet Features { get; }
+
+        public IRandom Random { get; }
+
+        public PlayerState Player { get; } = new PlayerState();
+
+        public BodyStore Bodies { get; } = new BodyStore();
+
+        public SimEvents Events { get; } = new SimEvents();
+
+        public RunState State { get; } = new RunState();
+
+        public ResolvedStats Stats { get; } = new ResolvedStats();
+
+        /// <summary>Indices of free bodies big enough to destroy the player. Rebuilt every tick.</summary>
+        public List<int> Hazards { get; } = new List<int>(16);
+
+        /// <summary>Indices of free bodies too big to absorb, hazards included. Rebuilt every tick.</summary>
+        public List<int> LargeBodies { get; } = new List<int>(64);
+
+        /// <summary>How many bodies sit on each orbit ring.</summary>
+        public List<int> RingCounts { get; } = new List<int>(8);
+
+        /// <summary>Mass absorbed this tick, as a fraction of the player's mass. Applied by the growth system.</summary>
+        public double PendingMassGain { get; set; }
+
+        public bool PendingShockwave { get; set; }
+
+        public StageDef CurrentStage => Definition.Stages[Player.Stage];
+
+        public bool IsLastStage => Player.Stage >= Definition.Stages.Count - 1;
+
+        /// <summary>Income multiplier from the player's size: stardust grows with mass to a power.</summary>
+        public double EconomyScale => Math.Pow(Player.Mass, Tuning.EconomyExponent);
+
+        public void ResolveStats()
+        {
+            Stats.Resolve(PlayerStats, CurrentStage, Tuning);
+        }
+
+        /// <summary>Refreshes the hazard and large-body lists after bodies have moved, grown or been removed.</summary>
+        public void RebuildLargeBodyLists()
+        {
+            Hazards.Clear();
+            LargeBodies.Clear();
+            float absorbRatio = Stats.AbsorbRatio;
+            float hazardRatio = Tuning.HazardMinRatio;
+            BodyStore bodies = Bodies;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (bodies.Phase[i] != BodyPhase.Free)
+                {
+                    continue;
+                }
+
+                float radius = bodies.Rad[i];
+                if (radius > absorbRatio)
+                {
+                    LargeBodies.Add(i);
+                    if (radius >= hazardRatio)
+                    {
+                        Hazards.Add(i);
+                    }
+                }
+            }
+        }
+
+        public void EndRun(RunEndReason reason)
+        {
+            if (!State.HasEnded)
+            {
+                State.EndReason = reason;
+            }
+        }
+
+        /// <summary>
+        /// Adds seconds to the clock, but never beyond the longest a run may last. Returns the
+        /// seconds actually added.
+        /// </summary>
+        public float AddTime(float seconds)
+        {
+            float room = Tuning.MaxRunSeconds - State.Elapsed - State.TimeLeft;
+            float added = MathF.Max(0f, MathF.Min(seconds, room));
+            State.TimeLeft += added;
+            return added;
+        }
+    }
+}

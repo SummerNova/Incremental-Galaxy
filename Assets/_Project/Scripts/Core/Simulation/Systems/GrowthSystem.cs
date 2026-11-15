@@ -1,0 +1,117 @@
+using System;
+using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Events;
+
+namespace IncrementalGalaxy.Core.Simulation.Systems
+{
+    /// <summary>
+    /// Turns absorbed mass into growth. The player's radius stays 1, so growing means shrinking
+    /// everything else around it. Also handles evolving into the next stage and the win check.
+    /// </summary>
+    internal sealed class GrowthSystem
+    {
+        public void Update(SimContext ctx)
+        {
+            ApplyGrowth(ctx);
+            Evolve(ctx);
+            CheckVictory(ctx);
+        }
+
+        /// <summary>How far through its current stage the player is, from 0 to 1.</summary>
+        public static float StageProgress(SimContext ctx)
+        {
+            StageDef stage = ctx.CurrentStage;
+            if (ctx.IsLastStage && stage.GalaxyTarget > 0)
+            {
+                return MathUtil.Clamp01(ctx.State.StageCaptures / (float)stage.GalaxyTarget);
+            }
+
+            return (float)MathUtil.Clamp01(LogGrowth(ctx) / LogGrowthNeeded(ctx, stage));
+        }
+
+        /// <summary>How far the player has grown in mass since entering its stage, as a natural log.</summary>
+        public static double LogGrowth(SimContext ctx)
+        {
+            return Math.Log(ctx.Player.Mass / ctx.Player.StageStartMass);
+        }
+
+        /// <summary>
+        /// Evolve Threshold: the stage's mass factor, with the player's "evolve effort" stat applied
+        /// to the number of doublings rather than to the mass itself, so every point of it saves the
+        /// same share of time.
+        /// </summary>
+        public static double LogGrowthNeeded(SimContext ctx, StageDef stage)
+        {
+            return Math.Log(Math.Max(1.01d, stage.MassFactor)) * ctx.Stats.EvolveEffort;
+        }
+
+        private static void ApplyGrowth(SimContext ctx)
+        {
+            if (ctx.PendingMassGain <= 0d)
+            {
+                return;
+            }
+
+            PlayerState player = ctx.Player;
+            double oldMass = player.Mass;
+            player.Mass = oldMass * (1d + ctx.PendingMassGain);
+            ctx.PendingMassGain = 0d;
+
+            // Mass is area, so the radius grows with the square root.
+            float shrink = (float)Math.Sqrt(oldMass / player.Mass);
+            player.LogScale -= Math.Log(shrink);
+
+            BodyStore bodies = ctx.Bodies;
+            Vec2 center = player.Position;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                bodies.Rad[i] *= shrink;
+                if (bodies.Phase[i] == BodyPhase.Orbiting)
+                {
+                    // Rings are measured in player radii, so orbiting bodies keep their distance.
+                    continue;
+                }
+
+                bodies.Pos[i] = center + ((bodies.Pos[i] - center) * shrink);
+                bodies.PrevPos[i] = center + ((bodies.PrevPos[i] - center) * shrink);
+                bodies.Vel[i] *= shrink;
+            }
+        }
+
+        private static void Evolve(SimContext ctx)
+        {
+            PlayerState player = ctx.Player;
+            while (!ctx.IsLastStage && LogGrowth(ctx) >= LogGrowthNeeded(ctx, ctx.CurrentStage))
+            {
+                player.Stage++;
+                player.StageStartMass = player.Mass;
+                StageDef stage = ctx.CurrentStage;
+                ctx.ResolveStats();
+
+                // Elements are "new materials": each stage awards them once, the first time it is ever
+                // reached. Every evolution, first or repeated, pays stardust and time.
+                bool isDiscovery = player.Stage > ctx.BestStageBefore;
+                double elements = isDiscovery ? stage.ElementsAward : 0d;
+                double stardust = ctx.Tuning.BaseOrbitValue * ctx.EconomyScale * ctx.Tuning.EvolveStardustSeconds * ctx.Stats.StardustGain;
+                float timeBonus = ctx.AddTime(ctx.Stats.EvolveTimeBonus);
+                ctx.State.ElementsEarned += elements;
+                ctx.State.StardustEarned += stardust;
+                ctx.State.StageCaptures = 0;
+
+                // A moment of safety, so the player can enjoy the change instead of being hit during it.
+                player.InvulnerableTime = MathF.Max(player.InvulnerableTime, ctx.Tuning.EvolveInvulnerability);
+                ctx.Events.Add(new EvolveEvent(player.Stage, timeBonus, stardust, elements, isDiscovery));
+            }
+        }
+
+        private static void CheckVictory(SimContext ctx)
+        {
+            StageDef stage = ctx.CurrentStage;
+            if (ctx.IsLastStage && stage.GalaxyTarget > 0 && ctx.State.StageCaptures >= stage.GalaxyTarget)
+            {
+                ctx.EndRun(RunEndReason.Victory);
+            }
+        }
+    }
+}

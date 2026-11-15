@@ -38,8 +38,21 @@ Follow Microsoft's C# conventions. `.editorconfig` enforces most of them.
 - Public Core APIs get XML doc comments. Comments explain *why*, not *what*.
 
 ## Unity API rules
-- **No string-based wiring.** Don't use `GameObject.Find*`, `FindObjectOfType`, `FindAnyObjectByType`, `Resources.Load` for gameplay wiring, `SendMessage`, or tag and layer strings in code. Use serialized references, the composition root, and constants.
-- **Cache lookups.** Call `GetComponent` only in `Awake`, `OnValidate`, or construction, and cache the result. Cache `Camera.main` too.
+- **No `GetComponent` and no `Find`. Ever.** This holds in runtime code and in editor code.
+  - Forbidden calls:
+    - `GetComponent`, `GetComponents`, `TryGetComponent`, `GetComponentInChildren`, `GetComponentInParent`
+    - `GameObject.Find`, `FindWithTag`, `FindGameObjectsWithTag`, `transform.Find`
+    - `FindObjectOfType`, `FindFirstObjectByType`, `FindAnyObjectByType`, `FindObjectsByType`
+    - `Camera.main` (it searches by tag)
+    - `Resources.Load` and `Resources.FindObjectsOfTypeAll`
+  - Do this instead:
+    - Make the reference a `[SerializeField] private` field and wire it on the prefab or scene object.
+    - Or pass it in through `Construct(...)` from the composition root.
+    - Editor build scripts keep the references that `AddComponent` and `Instantiate` return, and assign them through `SerializedObject`.
+    - To get from a callback (physics, pooling, UI) back to a game object, use a registry that the object joined when it was created.
+    - Build UI Toolkit views in C# with typed fields. Don't query the tree by name with `Q()` or `Query()`.
+  - `ProjectConventionTests` scans `Assets/_Project/Scripts` and fails on any forbidden call.
+- **No string-based wiring.** No `SendMessage`, and no tag or layer strings in code. Use serialized references, the composition root, and constants.
 - **Null checks.** `UnityEngine.Object` overloads `==`, so use `== null` or `!= null`. Never use `?.`, `??`, or `is null` on Unity objects.
 - **Validation.**
   - Check serialized config in `OnValidate` and at load time.
@@ -49,7 +62,7 @@ Follow Microsoft's C# conventions. `.editorconfig` enforces most of them.
   - Prefer `Awaitable` (Unity 6) and pass `destroyCancellationToken`.
   - Never use `async void` except for Unity event handlers.
   - Never block on tasks.
-- **Inspector attributes.** Use `[RequireComponent]` and `[DisallowMultipleComponent]` where they apply. Add `[Tooltip]` on serialized fields the designer will touch.
+- **Inspector attributes.** Use `[DisallowMultipleComponent]` where it applies. Add `[Tooltip]` on serialized fields the designer will touch.
 
 ## Performance in hot paths
 Hot paths are `Update`, ticks, and per-body code.

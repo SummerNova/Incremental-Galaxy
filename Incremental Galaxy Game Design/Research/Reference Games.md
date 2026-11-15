@@ -11,21 +11,21 @@ Breakdowns of the incremental games studied for Incremental Galaxy: the four pic
 
 # At a Glance
 
-| Game | Released | Price | Steam reviews | Playtime | Ending / reset |
+| Game | Released | Price | Steam reviews (approx.) | Playtime (approx.) | Ending / reset |
 |---|---|---|---|---|---|
-| [[#Nodebuster]] | Aug 2024 | $2.99 | ~14,000, 97% | 3-5 h | Ending, prestige levels |
-| [[#Chef Knight]] | Jun 2026 | $5.99 | ~2,900, 95% | 2-4 h | Ending, no prestige |
-| [[#Magic Archery]] | Oct 2024 | Free | ~8,500, 98% | ~1 h | Ending, no prestige |
-| [[#A Game About Feeding A Black Hole]] | Dec 2025 | $6.99 | ~3,600, 87% | 2-3 h | Ending, extra modes |
-| [[#The Gnorp Apologue]] | Dec 2023 | $6.99 | ~9,700, 95% | 8-15 h | Ending, prestige |
-| [[#Tower Wizard]] | Jun 2025 | $2.99 | ~9,000, 96% | 3-10 h | Ending, required prestige |
-| [[#Berry Bury Berry]] | Jan 2026 | $7.99 | ~9,100, 97% | 5-12 h | 4 endings, rewind, NG+ |
-| [[#Space Rock Breaker]] | Dec 2025 | $2.99 | ~4,900, 96% | 2-5 h | Ending, prestige, endless |
-| [[#Unnamed Space Idle]] | Jul 2023 (EA) | Free | ~3,000, 92% | 100s of h | Nested resets, galaxies |
+| [[#Nodebuster]] | Aug 2024 | \$2.99 | 14,000, 97% | 3-5 h | Ending, prestige levels |
+| [[#Chef Knight]] | Jun 2026 | \$5.99 | 2,900, 95% | 2-4 h | Ending, no prestige |
+| [[#Magic Archery]] | Oct 2024 | Free | 8,500, 98% | 1 h | Ending, no prestige |
+| [[#A Game About Feeding A Black Hole]] | Dec 2025 | \$6.99 | 3,600, 87% | 2-3 h | Ending, extra modes |
+| [[#The Gnorp Apologue]] | Dec 2023 | \$6.99 | 9,700, 95% | 8-15 h | Ending, prestige |
+| [[#Tower Wizard]] | Jun 2025 | \$2.99 | 9,000, 96% | 3-10 h | Ending, required prestige |
+| [[#Berry Bury Berry]] | Jan 2026 | \$7.99 | 9,100, 97% | 5-12 h | 4 endings, rewind, NG+ |
+| [[#Space Rock Breaker]] | Dec 2025 | \$2.99 | 4,900, 96% | 2-5 h | Ending, prestige, endless |
+| [[#Unnamed Space Idle]] | Jul 2023 (EA) | Free | 3,000, 92% | 100s of h | Nested resets, galaxies |
 
 # What the Best Ones Share
 
-- **Short, finishable, cheap.** Most cost $3-8 and last 2-12 hours, with a real ending. Completion rates are very high (Space Rock Breaker 85%, Magic Archery 91%, Tower Wizard 64%). "Respects my time" is the most common praise.
+- **Short, finishable, cheap.** Most cost \$3-8 and last 2-12 hours, with a real ending. Completion rates are very high (Space Rock Breaker 85%, Magic Archery 91%, Tower Wizard 64%). "Respects my time" is the most common praise.
 - **The screen *is* the reward.** Numbers show up as things on screen (shards, fruit, debris, arrows), and the scene filling up is what keeps players going.
 - **Something visibly grows in the middle.** The black hole, Tower Wizard's tower, Berry Bury Berry's hole, the Gnorp pile.
 - **Short runs with a spend screen.** Runs of about 1-3 minutes, limited by a timer or resource (fuel, daylight, time), followed by spending. Idle-first games use longer check-ins instead.
@@ -34,7 +34,7 @@ Breakdowns of the incremental games studied for Incremental Galaxy: the four pic
 
 # What Players Punish
 
-- **Too short / nothing after the end.** The top complaint, but it rarely sinks a game under $8.
+- **Too short / nothing after the end.** The top complaint, but it rarely sinks a game under \$8.
 - **Fake choices.** A "tree" that's really one path, or upgrades with no trade-offs.
 - **Dead stretches.** A slow start, a dead mid-game, or a late game that plays itself after the last new mechanic.
 - **Upgrades you can't see,** and mechanics that send players to a wiki.
@@ -48,7 +48,7 @@ Breakdowns of the incremental games studied for Incremental Galaxy: the four pic
 
 ## Nodebuster
 
-Goblobin, Aug 2024, $2.99. About 14,000 reviews at 97%, 3-5 hours. It started its own "Nodebuster-like" sub-genre.
+Goblobin, Aug 2024, \$2.99. About 14,000 reviews at 97%, 3-5 hours. It started its own "Nodebuster-like" sub-genre.
 
 **Core loop**
 - Moment to moment: move a square cursor over enemies. It hits in timed pulses, with no clicking. Sweep the loot to collect it.
@@ -59,7 +59,7 @@ Goblobin, Aug 2024, $2.99. About 14,000 reviews at 97%, 3-5 hours. It started it
 
 **Upgrades:** a spatial node graph that opens up around what you buy, about 100 entries. Node types: stats, new mechanics (chain lightning, drones), automation, spawn unlocks for new enemy colours, and new screens (Milestones, Mine, Lab).
 
-**Pacing:** starts active and aim-based, and ends fully idle. The last ~45 minutes "play themselves".
+**Pacing:** starts active and aim-based, and ends fully idle. The last 45 minutes or so "play themselves".
 
 **Feel:** neon shapes, particle bursts, screen shake, and a CRT filter. The screen escalates into chaos as you grow.
 
@@ -80,7 +80,7 @@ Goblobin, Aug 2024, $2.99. About 14,000 reviews at 97%, 3-5 hours. It started it
 
 ## Chef Knight
 
-Clover Bite, Jun 2026, $5.99. About 2,900 reviews at 95%, 2-4 hours, and ~83% of players finish.
+Clover Bite, Jun 2026, \$5.99. About 2,900 reviews at 95%, 2-4 hours, and about 83% of players finish.
 
 **Core loop**
 - Moment to moment: move and aim a knight through a dungeon, herding monsters and collecting the ingredients they drop.
@@ -145,7 +145,7 @@ Barribob, Oct 2024, free. About 8,500 reviews at 98%, about 1 hour, and 91.5% of
 
 ## A Game About Feeding A Black Hole
 
-Aarimous and Thornity, Dec 2025, $6.99. About 3,600 reviews at 87%, 2-3 hours. It sold 100k copies in 20 days, and its demo got 30k wishlists in under a month.
+Aarimous and Thornity, Dec 2025, \$6.99. About 3,600 reviews at 87%, 2-3 hours. It sold 100k copies in 20 days, and its demo got 30k wishlists in under a month.
 
 **Core loop**
 - Moment to moment: debris orbits the hole. You hover a circular "Breaker" that damages what's inside it (clicking does nothing), and broken pieces spiral into the hole.
@@ -178,7 +178,7 @@ Aarimous and Thornity, Dec 2025, $6.99. About 3,600 reviews at 87%, 2-3 hours. I
 
 ## The Gnorp Apologue
 
-Myco, Dec 2023, $6.99. About 9,700 reviews at 95%, 8-15 hours. It sold 200k copies within 4 months.
+Myco, Dec 2023, \$6.99. About 9,700 reviews at 95%, 8-15 hours. It sold 200k copies within 4 months.
 
 **Core loop**
 - Moment to moment: little gnorps hit a central rock, which sprays physical shards. The shards only count once they're carried to the stash.
@@ -213,7 +213,7 @@ Myco, Dec 2023, $6.99. About 9,700 reviews at 95%, 8-15 hours. It sold 200k copi
 
 ## Tower Wizard
 
-Barribob, Jun 2025, $2.99. About 9,000 reviews at 96%, 3-10 hours. 93% of players prestige and 64% reach the ending.
+Barribob, Jun 2025, \$2.99. About 9,000 reviews at 96%, 3-10 hours. 93% of players prestige and 64% reach the ending.
 
 **Core loop**
 - Moment to moment: hold the orb to make magic, summon spirits, and assign them to rooms.
@@ -244,7 +244,7 @@ Barribob, Jun 2025, $2.99. About 9,000 reviews at 96%, 3-10 hours. 93% of player
 
 ## Berry Bury Berry
 
-Get(Color) Games, Jan 2026, $7.99. About 9,100 reviews at 97%, 5-12 hours. It's a first-person, "creepy-cozy" 3D game.
+Get(Color) Games, Jan 2026, \$7.99. About 9,100 reviews at 97%, 5-12 hours. It's a first-person, "creepy-cozy" 3D game.
 
 **Core loop**
 - Moment to moment: toss berries into a hole and collect the coins that fly out.
@@ -276,7 +276,7 @@ Get(Color) Games, Jan 2026, $7.99. About 9,100 reviews at 97%, 5-12 hours. It's 
 
 ## Space Rock Breaker
 
-WAKA WAKA, Dec 2025, $2.99. About 4,900 reviews at 96%, 2-5 hours. 85% of players reach the ending.
+WAKA WAKA, Dec 2025, \$2.99. About 4,900 reviews at 96%, 2-5 hours. 85% of players reach the ending.
 
 **Core loop**
 - Moment to moment: steer a ship that auto-fires at asteroids, and collect ore inside a radius.

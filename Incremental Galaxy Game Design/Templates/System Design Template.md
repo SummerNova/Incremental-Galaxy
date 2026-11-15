@@ -17,13 +17,13 @@ The feeling first: what should this system make the player feel, and why does it
 
 ## Primary Mechanics
 
-### <Mechanic Name>
+### Mechanic Name
 
 What it is and how it works, basically. Put numbers in, even rough ones (0.2 seconds?).
 
-#### <Mechanic Name> Breakdown
+#### Mechanic Name Breakdown
 
-Whenever <this happens>, a sequence of things happen:
+Whenever *this happens*, a sequence of things happen:
 1.
 2.
 3.
@@ -36,7 +36,7 @@ Option 2:
 
 ## Additional Features
 
-### <Feature Name>
+### Feature Name
 
 # Open Questions
 

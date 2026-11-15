@@ -51,18 +51,18 @@ The full breakdowns, and what these games have in common, are in [[Reference Gam
 
 Recent incremental hits on Steam (as of November 2026):
 
-| Game | Price | Steam reviews | Playtime |
+| Game | Price | Steam reviews (approx.) | Playtime (approx.) |
 |---|---|---|---|
-| Nodebuster | $2.99 | ~14,000, 97% | 3-5 h |
-| Tower Wizard | $2.99 | ~9,000, 96% | 3-10 h |
-| Berry Bury Berry | $7.99 | ~9,100, 97% | 5-12 h |
-| The Gnorp Apologue | $6.99 | ~9,700, 95% | 8-15 h |
-| Magic Archery | Free | ~8,500, 98% | ~1 h |
-| Space Rock Breaker | $2.99 | ~4,900, 96% | 2-5 h |
-| A Game About Feeding A Black Hole | $6.99 | ~3,600, 87% | 2-3 h |
-| Chef Knight | $5.99 | ~2,900, 95% | 2-4 h |
+| Nodebuster | \$2.99 | 14,000, 97% | 3-5 h |
+| Tower Wizard | \$2.99 | 9,000, 96% | 3-10 h |
+| Berry Bury Berry | \$7.99 | 9,100, 97% | 5-12 h |
+| The Gnorp Apologue | \$6.99 | 9,700, 95% | 8-15 h |
+| Magic Archery | Free | 8,500, 98% | 1 h |
+| Space Rock Breaker | \$2.99 | 4,900, 96% | 2-5 h |
+| A Game About Feeding A Black Hole | \$6.99 | 3,600, 87% | 2-3 h |
+| Chef Knight | \$5.99 | 2,900, 95% | 2-4 h |
 
-- The successful premium ones cost $3-8, last 2-12 hours, and have a real ending.
+- The successful premium ones cost \$3-8, last 2-12 hours, and have a real ending.
 - Most launched off a demo. A Game About Feeding A Black Hole's demo got 30k wishlists in under a month.
 - Space themes are well represented, and a game about growing through scales would sit right next to them.
 
@@ -77,7 +77,7 @@ The Design of the game is going to be done around those core pillars:
 
 > [!todo] To design
 > 3-4 pillars, each a bold name and one line, the way Atomic Link had **Umbrella Centered.** and **Wow Moments Above All.**
-> - **<Pillar Name>.** <What it means for every design decision.>
+> - **Pillar Name.** What it means for every design decision.
 
 ## Game's Unique Selling Proposition (USP)
 
@@ -120,6 +120,7 @@ The design is split into three areas. Each overview describes its area and links
 - [[Scope & Release Plan]]: the vertical slice, the demo and the full release (not created yet).
 
 How this vault works:
+
 - **Properties.** Every page starts with team, release date, version and status. Status is one of *Not Started*, *Drafting*, *Ready for Dev* or *Done*. *Ready for Dev* means engineering can start building from it.
 - **Faded links** are suggested pages that don't exist yet. Clicking one creates it in the same folder. New design pages use the [[System Design Template]] (Goal Overview -> Desired Feel -> Mechanics Definition -> Primary Mechanics -> Additional Features).
 - **"To design" boxes** are prompts. Delete them once the section is written.

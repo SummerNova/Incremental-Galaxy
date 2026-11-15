@@ -105,3 +105,12 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# Obsidian per-user state inside the design vault (layout, open tabs, trash)
+/Incremental Galaxy Game Design/.obsidian/workspace.json
+/Incremental Galaxy Game Design/.obsidian/workspace-mobile.json
+/Incremental Galaxy Game Design/.trash/
+
+# Claude Code personal, uncommitted files
+CLAUDE.local.md
+.claude/settings.local.json

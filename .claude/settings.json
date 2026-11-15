@@ -62,7 +62,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__unity-mcp__Unity_RunCommand",
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|mcp__unity-mcp__Unity_RunCommand",
         "hooks": [
           {
             "type": "command",

@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using IncrementalGalaxy.Core.Stats;
+
+namespace IncrementalGalaxy.Core.Definitions
+{
+    /// <summary>
+    /// One growth stage, such as Asteroid or Star.
+    /// </summary>
+    public sealed class StageDef
+    {
+        public string Id { get; init; } = string.Empty;
+
+        public string Name { get; init; } = string.Empty;
+
+        /// <summary>One line on what changes at this stage, shown when the player evolves.</summary>
+        public string TraitText { get; init; } = string.Empty;
+
+        /// <summary>The "new material" the player discovers by reaching this stage.</summary>
+        public string MaterialName { get; init; } = string.Empty;
+
+        /// <summary>Real-world mass at the start of the stage, in kilograms. Display only.</summary>
+        public double RealMassStartKg { get; init; } = 1d;
+
+        /// <summary>Real-world mass at the end of the stage, in kilograms. Display only.</summary>
+        public double RealMassEndKg { get; init; } = 10d;
+
+        /// <summary>How many times its starting mass the player must reach to evolve.</summary>
+        public float MassFactor { get; init; } = 100f;
+
+        /// <summary>Elements awarded for evolving into this stage.</summary>
+        public int ElementsAward { get; init; }
+
+        /// <summary>How many bodies the player must capture in this stage to win. Zero unless it's the last stage.</summary>
+        public int GalaxyTarget { get; init; }
+
+        /// <summary>How many bigger, dangerous bodies to keep around the player.</summary>
+        public float HazardCount { get; init; } = 3f;
+
+        /// <summary>How many bodies of the player's own size to keep around.</summary>
+        public float RivalCount { get; init; } = 6f;
+
+        /// <summary>Stat changes that apply while the player is in this stage.</summary>
+        public IReadOnlyList<StatModifier> Traits { get; init; } = Array.Empty<StatModifier>();
+
+        public IReadOnlyList<SpawnEntryDef> Spawns { get; init; } = Array.Empty<SpawnEntryDef>();
+    }
+}

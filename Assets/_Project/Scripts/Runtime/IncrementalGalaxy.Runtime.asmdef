@@ -1,0 +1,20 @@
+{
+  "name": "IncrementalGalaxy.Runtime",
+  "rootNamespace": "IncrementalGalaxy.Runtime",
+  "references": [
+    "IncrementalGalaxy.Core",
+    "Unity.InputSystem",
+    "Unity.Cinemachine",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

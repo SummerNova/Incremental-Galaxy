@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Stats;
+
+namespace IncrementalGalaxy.Core.Simulation.Systems
+{
+    /// <summary>
+    /// Keeps space around the player stocked. It counts what is out there by size class, and
+    /// adds what is missing just outside the view. Because the world shrinks as the player grows,
+    /// the far field keeps emptying, so new matter keeps arriving.
+    /// </summary>
+    internal sealed class SpawnSystem
+    {
+        private const int CategoryCount = 4;
+        private const int MaxSpawnsPerPass = 48;
+        private const float InnerMatterRadius = 2.4f;
+        private const float HazardSafeFactor = 1.8f;
+        private const float RivalMinSpeed = 0.2f;
+
+        /// <summary>Big bodies are sent toward a random point this far from the player, never at it.</summary>
+        private const float AimScatterFactor = 0.6f;
+        private const float CometAimScatter = 5f;
+
+        private readonly int[] _counts = new int[CategoryCount];
+        private float _timer;
+        private float _cometTimer;
+
+        /// <summary>Fills the whole area at the start of a run.</summary>
+        public void Populate(SimContext ctx)
+        {
+            SimTuning tuning = ctx.Tuning;
+            StageDef stage = ctx.CurrentStage;
+            SpawnMany(ctx, SpawnCategory.Dust, DustTarget(ctx), InnerMatterRadius, tuning.SpawnOuterRadius);
+            SpawnMany(ctx, SpawnCategory.Rock, RockTarget(ctx), InnerMatterRadius, tuning.SpawnOuterRadius);
+            SpawnMany(ctx, SpawnCategory.Rival, (int)stage.RivalCount, tuning.SafeRadius, tuning.SpawnOuterRadius);
+            SpawnMany(ctx, SpawnCategory.Hazard, (int)stage.HazardCount, tuning.SafeRadius * HazardSafeFactor, tuning.SpawnOuterRadius);
+            _cometTimer = tuning.CometInterval;
+        }
+
+        public void Update(SimContext ctx, float dt)
+        {
+            SimTuning tuning = ctx.Tuning;
+            if (ctx.Features.Has(FeatureId.Comets))
+            {
+                _cometTimer -= dt;
+                if (_cometTimer <= 0f)
+                {
+                    _cometTimer = tuning.CometInterval;
+                    Spawn(ctx, SpawnCategory.Comet, tuning.SpawnInnerRadius, tuning.SpawnInnerRadius);
+                }
+            }
+
+            _timer += dt;
+            if (_timer < tuning.SpawnInterval)
+            {
+                return;
+            }
+
+            _timer = 0f;
+            CleanUpAndCount(ctx);
+            StageDef stage = ctx.CurrentStage;
+            int budget = MaxSpawnsPerPass;
+            budget -= SpawnMany(ctx, SpawnCategory.Hazard, Math.Min(budget, (int)stage.HazardCount - _counts[(int)SpawnCategory.Hazard]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
+            budget -= SpawnMany(ctx, SpawnCategory.Rival, Math.Min(budget, (int)stage.RivalCount - _counts[(int)SpawnCategory.Rival]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
+            budget -= SpawnMany(ctx, SpawnCategory.Rock, Math.Min(budget, RockTarget(ctx) - _counts[(int)SpawnCategory.Rock]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
+            SpawnMany(ctx, SpawnCategory.Dust, Math.Min(budget, DustTarget(ctx) - _counts[(int)SpawnCategory.Dust]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
+        }
+
+        private static int DustTarget(SimContext ctx)
+        {
+            return (int)(ctx.Tuning.DustCount * ctx.Stats.MatterDensity);
+        }
+
+        private static int RockTarget(SimContext ctx)
+        {
+            return (int)(ctx.Tuning.RockCount * ctx.Stats.MatterDensity);
+        }
+
+        /// <summary>
+        /// Removes bodies that drifted too far or shrank out of sight, and counts the rest by size class.
+        /// </summary>
+        private void CleanUpAndCount(SimContext ctx)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            Vec2 center = ctx.Player.Position;
+            float despawnSquared = tuning.DespawnRadius * tuning.DespawnRadius;
+            Array.Clear(_counts, 0, CategoryCount);
+
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                float radius = bodies.Rad[i];
+                switch (bodies.Phase[i])
+                {
+                    case BodyPhase.Orbiting:
+                        if (radius < tuning.MinBodyRadius)
+                        {
+                            // The player has outgrown this one. It falls in and frees its place on the ring.
+                            OrbitRings.Release(ctx, i);
+                            ContactSystem.Absorb(ctx, i);
+                        }
+
+                        break;
+
+                    case BodyPhase.Free:
+                        bool tooFar = (bodies.Pos[i] - center).LengthSquared > despawnSquared;
+                        if (tooFar || radius < tuning.MinBodyRadius)
+                        {
+                            bodies.Phase[i] = BodyPhase.Removed;
+                            break;
+                        }
+
+                        _counts[(int)Classify(ctx, radius)]++;
+                        break;
+                }
+            }
+        }
+
+        private static SpawnCategory Classify(SimContext ctx, float radius)
+        {
+            if (radius >= ctx.Tuning.HazardMinRatio)
+            {
+                return SpawnCategory.Hazard;
+            }
+
+            if (radius > ctx.Stats.AbsorbRatio)
+            {
+                return SpawnCategory.Rival;
+            }
+
+            return radius >= ctx.Tuning.CaptureMinRatio ? SpawnCategory.Rock : SpawnCategory.Dust;
+        }
+
+        private int SpawnMany(SimContext ctx, SpawnCategory category, int count, float innerRadius, float outerRadius)
+        {
+            int spawned = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!Spawn(ctx, category, innerRadius, outerRadius))
+                {
+                    break;
+                }
+
+                spawned++;
+            }
+
+            return spawned;
+        }
+
+        private static bool Spawn(SimContext ctx, SpawnCategory category, float innerRadius, float outerRadius)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            if (bodies.Count >= tuning.MaxBodies)
+            {
+                return false;
+            }
+
+            bool wantRich = (category == SpawnCategory.Dust || category == SpawnCategory.Rock)
+                && ctx.Random.NextFloat() < ctx.Stats.RichMatterChance;
+            int type = ChooseType(ctx, category, wantRich);
+            if (type < 0)
+            {
+                return false;
+            }
+
+            IRandom random = ctx.Random;
+            Vec2 center = ctx.Player.Position;
+
+            // Square root of a uniform value spreads positions evenly over the ring's area.
+            float distance = MathF.Sqrt(random.Range(innerRadius * innerRadius, outerRadius * outerRadius));
+            Vec2 position = center + (Vec2.FromAngle(random.Range(0f, MathUtil.Tau)) * distance);
+            float radius;
+            Vec2 velocity;
+            switch (category)
+            {
+                case SpawnCategory.Dust:
+                    radius = random.Range(tuning.DustMinRadius, tuning.DustMaxRadius);
+                    velocity = RandomDrift(random, 0f, tuning.DriftSpeedMax);
+                    break;
+
+                case SpawnCategory.Rock:
+                    radius = random.Range(tuning.RockMinRadius, MathF.Min(tuning.RockMaxRadius, ctx.Stats.AbsorbRatio));
+                    velocity = RandomDrift(random, 0f, tuning.DriftSpeedMax);
+                    break;
+
+                case SpawnCategory.Rival:
+                    radius = random.Range(MathF.Max(tuning.RivalMinRadius, ctx.Stats.AbsorbRatio + 0.05f), tuning.RivalMaxRadius);
+                    velocity = TowardPlayArea(ctx, position, random.Range(RivalMinSpeed, tuning.DriftSpeedMax), tuning.SpawnInnerRadius * AimScatterFactor);
+                    break;
+
+                case SpawnCategory.Hazard:
+                    radius = random.Range(tuning.HazardMinRadius, tuning.HazardMaxRadius);
+                    velocity = TowardPlayArea(ctx, position, random.Range(tuning.HazardSpeedMin, tuning.HazardSpeedMax), tuning.SpawnInnerRadius * AimScatterFactor);
+                    break;
+
+                default:
+                    radius = tuning.CometRadius;
+                    velocity = TowardPlayArea(ctx, position, tuning.CometSpeed, CometAimScatter);
+                    break;
+            }
+
+            bodies.Add(position, velocity, radius, type, random.NextFloat());
+            return true;
+        }
+
+        private static Vec2 RandomDrift(IRandom random, float minSpeed, float maxSpeed)
+        {
+            return Vec2.FromAngle(random.Range(0f, MathUtil.Tau)) * random.Range(minSpeed, maxSpeed);
+        }
+
+        /// <summary>
+        /// A straight course across the play area. It is fixed when the body appears and never bends
+        /// toward the player afterwards, so danger stays readable and avoidable.
+        /// </summary>
+        private static Vec2 TowardPlayArea(SimContext ctx, Vec2 from, float speed, float scatter)
+        {
+            IRandom random = ctx.Random;
+            Vec2 target = ctx.Player.Position + (Vec2.FromAngle(random.Range(0f, MathUtil.Tau)) * random.Range(scatter * 0.35f, scatter));
+            return (target - from).Normalized * speed;
+        }
+
+        private static int ChooseType(SimContext ctx, SpawnCategory category, bool wantRich)
+        {
+            int chosen = PickWeighted(ctx, category, wantRich);
+            return chosen >= 0 || !wantRich ? chosen : PickWeighted(ctx, category, false);
+        }
+
+        private static int PickWeighted(SimContext ctx, SpawnCategory category, bool rich)
+        {
+            IReadOnlyList<SpawnEntryDef> spawns = ctx.CurrentStage.Spawns;
+            IReadOnlyList<BodyTypeDef> types = ctx.Definition.BodyTypes;
+            float total = 0f;
+            for (int i = 0; i < spawns.Count; i++)
+            {
+                if (spawns[i].Category == category && types[spawns[i].TypeIndex].IsRich == rich)
+                {
+                    total += spawns[i].Weight;
+                }
+            }
+
+            if (total <= 0f)
+            {
+                return -1;
+            }
+
+            float roll = ctx.Random.Range(0f, total);
+            int last = -1;
+            for (int i = 0; i < spawns.Count; i++)
+            {
+                if (spawns[i].Category != category || types[spawns[i].TypeIndex].IsRich != rich)
+                {
+                    continue;
+                }
+
+                last = spawns[i].TypeIndex;
+                roll -= spawns[i].Weight;
+                if (roll <= 0f)
+                {
+                    return last;
+                }
+            }
+
+            return last;
+        }
+    }
+}

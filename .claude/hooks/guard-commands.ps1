@@ -30,10 +30,47 @@ $workDir = [string]$payload.cwd
 if ([string]::IsNullOrWhiteSpace($workDir) -or -not (Test-Path -LiteralPath $workDir)) { $workDir = $env:CLAUDE_PROJECT_DIR }
 if ([string]::IsNullOrWhiteSpace($workDir)) { $workDir = (Get-Location).Path }
 
+# ---------------------------------------------------------------- attribution (hard rule 9)
+
+$AttributionPatterns = @(
+    '(?i)co-authored-by:[^\r\n]*(claude|anthropic|openai|chatgpt|copilot|gemini|cursor|\bai\b|\bllm\b)',
+    '(?i)noreply@anthropic\.com',
+    '(?i)\b(generated|written|created|authored|made|built|assisted|produced|drafted)\s+(with|by|using|via)\s+(an?\s+)?(claude|anthropic|chatgpt|openai|copilot|gemini|cursor|ai\b|llm|artificial intelligence)',
+    '(?i)\b(ai|llm)[- ](generated|assisted|written|authored|created|drafted)\b',
+    '(?i)(?<![.\w/\\$-])claude\b(?!(\.local)?\.md)',
+    '(?i)\banthropic\b',
+    '🤖'
+)
+$AttributionMessage = 'no attribution (hard rule 9): commits, PRs, code, docs and the vault must not credit Claude, Anthropic or AI in any form - no Co-Authored-By trailers, "Generated with" footers or AI mentions. Remove it and retry.'
+function Test-Attribution([string]$Text) {
+    if ([string]::IsNullOrEmpty($Text)) { return $false }
+    foreach ($p in $AttributionPatterns) { if ($Text -match $p) { return $true } }
+    return $false
+}
+
+# File edits: scan only the new text (removing attribution must stay possible). The rules files
+# themselves (CLAUDE.md, .claude/) name the tool and are exempt.
+if ($toolName -in @('Write', 'Edit', 'MultiEdit', 'NotebookEdit')) {
+    $path = [string]$payload.tool_input.file_path
+    if (-not $path) { $path = [string]$payload.tool_input.notebook_path }
+    if ($path -match '(?i)(^|[\\/])CLAUDE(\.local)?\.md$' -or $path -match '(?i)(^|[\\/])\.claude([\\/]|$)') { exit 0 }
+    $texts = New-Object System.Collections.Generic.List[string]
+    foreach ($field in @('content', 'new_string', 'new_source')) {
+        $val = $payload.tool_input.$field
+        if ($val) { $texts.Add([string]$val) }
+    }
+    if ($payload.tool_input.edits) {
+        foreach ($e in $payload.tool_input.edits) { if ($e.new_string) { $texts.Add([string]$e.new_string) } }
+    }
+    foreach ($t in $texts) { if (Test-Attribution $t) { Block $AttributionMessage } }
+    exit 0
+}
+
 # ---------------------------------------------------------------- Unity MCP editor code
 
 if ($toolName -like 'mcp__unity-mcp__*') {
     $code = $payload.tool_input | ConvertTo-Json -Depth 20 -Compress
+    if (Test-Attribution $code) { Block $AttributionMessage }
     $fileWrites = '(?i)(File|Directory)\.(Write|Append|Create|Delete|Move|Copy|Replace)|AssetDatabase\.(CreateAsset|DeleteAsset|MoveAsset|RenameAsset|CopyAsset|CreateFolder|MoveAssetToTrash)|StreamWriter|FileStream|FileUtil\.'
     if ($code -match $VaultRx -and $code -match $fileWrites) { Block "editor code must not write in '$VaultName/', the designer's read-only vault." }
     if ($code -match '(?i)EncodeTo(PNG|JPG|TGA|EXR)') { Block 'encoding textures to image files is art creation, which is not allowed.' }
@@ -120,6 +157,22 @@ function Test-Writes([string]$Text) {
 }
 
 $scan = Remove-InlineText $command
+
+# ---------------------------------------------------------------- attribution in commit / PR text
+
+$textCommandRx = '(?i)(\bgit(\.exe)?\b[^\r\n;&|]*\b(commit|commit-tree|tag|notes|merge)\b|\bgh(\.exe)?\b[^\r\n;&|]*\b(pr|issue|release)\s+(create|edit|comment|review|merge)\b)'
+if ($scan -match $textCommandRx) {
+    $texts = New-Object System.Collections.Generic.List[string]
+    $texts.Add($command)
+    foreach ($m in [regex]::Matches($command, '(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)("[^"]+"|''[^'']+''|\S+)')) {
+        $p = $m.Groups[1].Value.Trim('"', "'")
+        if ($p -eq '-') { continue }
+        if ($p -match '^/([a-zA-Z])/(.*)$') { $p = "$($Matches[1]):/$($Matches[2])" }
+        if (-not [System.IO.Path]::IsPathRooted($p)) { $p = Join-Path $workDir $p }
+        if (Test-Path -LiteralPath $p -PathType Leaf) { try { $texts.Add([System.IO.File]::ReadAllText($p)) } catch { } }
+    }
+    foreach ($t in $texts) { if (Test-Attribution $t) { Block $AttributionMessage } }
+}
 
 # ---------------------------------------------------------------- whole-command checks
 

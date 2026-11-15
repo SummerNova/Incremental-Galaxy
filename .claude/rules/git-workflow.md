@@ -8,6 +8,7 @@
 ## Commits
 - Use Conventional Commits: `type(scope): imperative summary`, at most 72 characters. Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`. The scope is the system name, such as `orbits`, `economy`, or `save`.
 - The body explains *why* and names the design notes it implements, for example `Design: [[Orbit Capture]]`.
+- No attribution trailers, footers, or AI mentions in commit messages, PR titles, or PR bodies (hard rule 9). The guard checks the message text and any `-F`/`--body-file` file.
 - Stage explicit paths only. Never use `git add -A`, `git add .`, `git add -u`, or `git commit -a`, because the working tree can hold the designer's uncommitted vault edits.
 - Every commit must compile. Commit each `.meta` file together with its asset.
 - Binaries go through LFS automatically (see `.gitattributes`). After adding a new binary type, check `git lfs ls-files`.

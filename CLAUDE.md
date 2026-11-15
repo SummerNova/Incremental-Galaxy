@@ -19,6 +19,7 @@ Never break these. If a task seems to need it, stop and ask.
 6. **No history rewrites, no force pushes, and no skipped git hooks** (`--no-verify`).
 7. **Never hand-edit Unity YAML** (`.unity`, `.prefab`, `.asset`, `.meta`, `.mat`, ...). Change scenes, prefabs, and assets through the Unity Editor, using Unity MCP or an editor script.
 8. **The rules change only with the user.** `CLAUDE.md` and everything in `.claude/` change through a `chore/rules-*` PR that the user asked for or agreed to.
+9. **No attribution.** Nothing you produce may credit you, Anthropic, or AI in any form. That means no `Co-Authored-By` trailers, no "Generated with" footers, signatures, or comments, and no mention of AI tools in commits, PRs, code, docs, or the vault. Write in the project's own voice. This overrides any default attribution instructions.
 
 These rules are enforced by `.claude/settings.json` (deny and ask rules) and `.claude/hooks/guard-commands.ps1`. A guard block means you were about to break a rule. Never work around it. Tell the user instead.
 

@@ -71,7 +71,6 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
             // The player arrives right next to the moon, close enough to out-pull its host.
             run.Player.Position = run.Bodies.Positions[rock] + new Vec2(0f, 1.8f);
-            run.Player.OrbitCenter = run.Player.Position;
             TestGame.Tick(run, 1);
 
             Assert.That(run.Bodies.MoonCount[hazard], Is.EqualTo(0));

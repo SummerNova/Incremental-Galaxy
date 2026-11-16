@@ -13,12 +13,6 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public Vec2 Velocity { get; internal set; }
 
-        /// <summary>The centre of the orbit rings. It trails the player, so the rings lag behind while it moves.</summary>
-        public Vec2 OrbitCenter { get; internal set; }
-
-        /// <summary>The ring centre one tick ago, for views to interpolate from.</summary>
-        public Vec2 PreviousOrbitCenter { get; internal set; }
-
         /// <summary>The direction the player last moved or aimed in.</summary>
         public Vec2 Facing { get; internal set; } = Vec2.Right;
 

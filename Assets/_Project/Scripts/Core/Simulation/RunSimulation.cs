@@ -16,10 +16,12 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly SimContext _ctx;
         private readonly PlayerSystem _playerSystem = new PlayerSystem();
         private readonly BodySystem _bodySystem = new BodySystem();
+        private readonly OrbitPhysicsSystem _orbitPhysicsSystem = new OrbitPhysicsSystem();
         private readonly LargeBodySystem _largeBodySystem = new LargeBodySystem();
         private readonly ForagerSystem _foragerSystem = new ForagerSystem();
         private readonly ContactSystem _contactSystem = new ContactSystem();
         private readonly OrbiterFeedSystem _orbiterFeedSystem = new OrbiterFeedSystem();
+        private readonly OrbitCollisionSystem _orbitCollisionSystem = new OrbitCollisionSystem();
         private readonly ShockwaveSystem _shockwaveSystem = new ShockwaveSystem();
         private readonly IncomeSystem _incomeSystem = new IncomeSystem();
         private readonly GrowthSystem _growthSystem = new GrowthSystem();
@@ -95,27 +97,6 @@ namespace IncrementalGalaxy.Core.Simulation
             return _ctx.Features.Has(feature);
         }
 
-        /// <summary>How many orbit rings hold at least one body, counted from the innermost.</summary>
-        public int OrbitRingCount
-        {
-            get
-            {
-                int count = _ctx.RingCounts.Count;
-                while (count > 0 && _ctx.RingCounts[count - 1] == 0)
-                {
-                    count--;
-                }
-
-                return count;
-            }
-        }
-
-        /// <summary>Radius of the given orbit ring, in player radii.</summary>
-        public float RingRadius(int ring)
-        {
-            return OrbitRings.RingRadius(_ctx.Tuning, ring);
-        }
-
         /// <summary>Advances the run by one step. Does nothing once the run has ended.</summary>
         public void Tick(float deltaSeconds, in PlayerIntent input)
         {
@@ -130,10 +111,12 @@ namespace IncrementalGalaxy.Core.Simulation
 
             _playerSystem.Update(_ctx, input, deltaSeconds);
             _bodySystem.Update(_ctx, deltaSeconds);
+            _orbitPhysicsSystem.Update(_ctx, deltaSeconds);
             _foragerSystem.Update(_ctx, deltaSeconds);
             _largeBodySystem.Update(_ctx);
             _contactSystem.Update(_ctx);
             _orbiterFeedSystem.Update(_ctx);
+            _orbitCollisionSystem.Update(_ctx);
             _shockwaveSystem.Update(_ctx);
 
             // Removed bodies are dropped here, which changes indices, so the lists are rebuilt.

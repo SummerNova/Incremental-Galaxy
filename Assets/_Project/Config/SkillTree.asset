@@ -82,7 +82,7 @@ MonoBehaviour:
     _requiredStage: 0
   - _id: g_well
     _displayName: Deep Well
-    _description: +8% reach per level.
+    _description: +15% reach per level.
     _branch: 1
     _position: {x: -0.00000017484555, y: 4}
     _requires:
@@ -94,7 +94,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 1
       _op: 1
-      _value: 0.08
+      _value: 0.15
     _unlocks: 0
     _requiredStage: 0
   - _id: g_grip
@@ -184,7 +184,7 @@ MonoBehaviour:
     _requiredStage: 0
   - _id: m_ease
     _displayName: Easy Evolution
-    _description: Each stage needs 4% less growth per level.
+    _description: Each stage needs 6% less growth per level.
     _branch: 2
     _position: {x: -3.4641016, y: 2.0000002}
     _requires:
@@ -196,7 +196,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 10
       _op: 1
-      _value: -0.04
+      _value: -0.06
     _unlocks: 0
     _requiredStage: 0
   - _id: m_runaway
@@ -235,7 +235,7 @@ MonoBehaviour:
     _requiredStage: 4
   - _id: m_compress
     _displayName: Compression
-    _description: Each stage needs 5% less growth per level.
+    _description: Each stage needs 8% less growth per level.
     _branch: 2
     _position: {x: -5.629165, y: 3.2500005}
     _requires:
@@ -247,7 +247,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 10
       _op: 1
-      _value: -0.05
+      _value: -0.08
     _unlocks: 0
     _requiredStage: 0
   - _id: m_singularity
@@ -555,7 +555,7 @@ MonoBehaviour:
     _requiredStage: 0
   - _id: c_veins
     _displayName: Rich Veins
-    _description: +4% chance of rich matter per level.
+    _description: +8% chance of rich matter per level.
     _branch: 5
     _position: {x: 2.3815696, y: -1.3750005}
     _requires:
@@ -567,7 +567,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 12
       _op: 0
-      _value: 0.04
+      _value: 0.08
     _unlocks: 0
     _requiredStage: 0
   - _id: c_fields
@@ -606,7 +606,7 @@ MonoBehaviour:
     _requiredStage: 3
   - _id: c_belt
     _displayName: Treasure Belt
-    _description: +6% chance of rich matter per level.
+    _description: +10% chance of rich matter per level.
     _branch: 5
     _position: {x: 4.546633, y: -2.625001}
     _requires:
@@ -618,7 +618,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 12
       _op: 0
-      _value: 0.06
+      _value: 0.1
     _unlocks: 0
     _requiredStage: 0
   - _id: c_core
@@ -640,7 +640,7 @@ MonoBehaviour:
     _requiredStage: 0
   - _id: a_thrust
     _displayName: Thrusters
-    _description: +6% speed per level.
+    _description: +12% speed per level.
     _branch: 6
     _position: {x: 1.299038, y: 0.75}
     _requires:
@@ -652,7 +652,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 0
       _op: 1
-      _value: 0.06
+      _value: 0.12
     _unlocks: 0
     _requiredStage: 0
   - _id: a_dash

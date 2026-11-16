@@ -94,7 +94,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
         private static SimTuning Tuning()
         {
-            return new SimTuning { DustCount = 0, RockCount = 0, IncomePerStage = IncomePerStage };
+            return new SimTuning { DustCount = 0, RockCount = 0, IncomePerStage = IncomePerStage, BaseOrbitValue = 1f };
         }
     }
 }

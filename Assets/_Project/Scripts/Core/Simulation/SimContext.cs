@@ -55,9 +55,6 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>Indices of free bodies too big to absorb, hazards included. Rebuilt every tick.</summary>
         public List<int> LargeBodies { get; } = new List<int>(64);
 
-        /// <summary>How many bodies sit on each orbit ring.</summary>
-        public List<int> RingCounts { get; } = new List<int>(8);
-
         /// <summary>Mass absorbed this tick, as a fraction of the player's mass. Applied by the growth system.</summary>
         public double PendingMassGain { get; set; }
 

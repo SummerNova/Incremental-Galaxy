@@ -1,6 +1,6 @@
 # 0006: Orbits are sprung rings sorted by size, with moons one level deep
 
-- **Status:** Accepted
+- **Status:** Superseded in part by 0007 (rings, ring capacity, trailing centre)
 - **Date:** 2026-11-16
 - **Design source:** [[Run Design]], Orbits: rings by object type, "your moons have moons", "soft follow". Replaces the "fixed rings" line of ADR 0002 for orbits only.
 

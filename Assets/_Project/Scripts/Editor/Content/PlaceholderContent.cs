@@ -55,7 +55,7 @@ namespace IncrementalGalaxy.Editor.Content
                 new StatValueEntry(StatId.MoveSpeed, 7f),
                 new StatValueEntry(StatId.GravityReach, 3.2f),
                 new StatValueEntry(StatId.GravityPull, 12f),
-                new StatValueEntry(StatId.MassGain, 1f),
+                new StatValueEntry(StatId.MassGain, 3.5f),
                 new StatValueEntry(StatId.AbsorbRatio, 0.6f),
                 new StatValueEntry(StatId.OrbitSlots, 3f),
                 new StatValueEntry(StatId.OrbitIncome, 1f),
@@ -258,7 +258,7 @@ namespace IncrementalGalaxy.Editor.Content
             nodes.Add(Stat("g_reach", "Wider Pull", "+0.3 reach per level.", SkillBranch.Gravity, GravityAngle, Tier1, 0f, "core", 5, 12d, 1.55d, StatId.GravityReach, StatOp.Add, 0.3f));
             nodes.Add(Stat("g_pull", "Stronger Pull", "+15% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier2, 0f, "g_reach", 5, 45d, 1.6d, StatId.GravityPull, StatOp.Multiply, 0.15f));
             nodes.Add(Stat("g_calm", "Steady Course", "Bigger bodies pull you 10% less per level.", SkillBranch.Gravity, GravityAngle, Tier2, Side, "g_reach", 4, 300d, 1.8d, StatId.HazardPull, StatOp.Multiply, -0.1f));
-            nodes.Add(Stat("g_well", "Deep Well", "+8% reach per level.", SkillBranch.Gravity, GravityAngle, Tier3, 0f, "g_pull", 4, 800d, 1.9d, StatId.GravityReach, StatOp.Multiply, 0.08f));
+            nodes.Add(Stat("g_well", "Deep Well", "+15% reach per level.", SkillBranch.Gravity, GravityAngle, Tier3, 0f, "g_pull", 4, 800d, 1.9d, StatId.GravityReach, StatOp.Multiply, 0.15f));
             nodes.Add(Stat("g_grip", "Tidal Grip", "Absorb bodies 0.04 bigger per level.", SkillBranch.Gravity, GravityAngle, Tier4, 0f, "g_well", 3, 7000d, 2.3d, StatId.AbsorbRatio, StatOp.Add, 0.04f));
             nodes.Add(Stat("g_crush", "Crushing Gravity", "+25% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier5, 0f, "g_grip", 4, 150000d, 2.1d, StatId.GravityPull, StatOp.Multiply, 0.25f));
 
@@ -266,10 +266,10 @@ namespace IncrementalGalaxy.Editor.Content
             nodes.Add(Stat("m_core", "Dense Core", "+12% mass from everything you absorb, per level.", SkillBranch.Mass, MassAngle, Tier1, 0f, "core", 5, 10d, 1.55d, StatId.MassGain, StatOp.Multiply, 0.12f));
             nodes.Add(Milestone("m_spark", "Fusion Spark", "Twice the mass from everything you absorb.", SkillBranch.Mass, MassAngle, Tier2, -Side, "m_core", 1d, 1, StatId.MassGain, 1f));
             nodes.Add(Stat("m_accrete", "Accretion", "+15% mass per level.", SkillBranch.Mass, MassAngle, Tier2, 0f, "m_core", 5, 160d, 1.7d, StatId.MassGain, StatOp.Multiply, 0.15f));
-            nodes.Add(Stat("m_ease", "Easy Evolution", "Each stage needs 4% less growth per level.", SkillBranch.Mass, MassAngle, Tier3, 0f, "m_accrete", 5, 750d, 1.9d, StatId.EvolveEffort, StatOp.Multiply, -0.04f));
+            nodes.Add(Stat("m_ease", "Easy Evolution", "Each stage needs 6% less growth per level.", SkillBranch.Mass, MassAngle, Tier3, 0f, "m_accrete", 5, 750d, 1.9d, StatId.EvolveEffort, StatOp.Multiply, -0.06f));
             nodes.Add(Stat("m_runaway", "Runaway Growth", "+25% mass per level.", SkillBranch.Mass, MassAngle, Tier4, 0f, "m_ease", 5, 14000d, 2d, StatId.MassGain, StatOp.Multiply, 0.25f));
             nodes.Add(Milestone("m_furnace", "Stellar Furnace", "2.5 times the mass from everything you absorb.", SkillBranch.Mass, MassAngle, Tier4, -Side, "m_runaway", 2d, 4, StatId.MassGain, 1.5f));
-            nodes.Add(Stat("m_compress", "Compression", "Each stage needs 5% less growth per level.", SkillBranch.Mass, MassAngle, Tier5, 0f, "m_runaway", 4, 350000d, 2.2d, StatId.EvolveEffort, StatOp.Multiply, -0.05f));
+            nodes.Add(Stat("m_compress", "Compression", "Each stage needs 8% less growth per level.", SkillBranch.Mass, MassAngle, Tier5, 0f, "m_runaway", 4, 350000d, 2.2d, StatId.EvolveEffort, StatOp.Multiply, -0.08f));
             nodes.Add(Milestone("m_singularity", "Singularity", "Three times the mass from everything you absorb.", SkillBranch.Mass, MassAngle, Tier6, 0f, "m_compress", 3d, 6, StatId.MassGain, 2f));
 
             // Orbit: more slots and more stardust.
@@ -294,14 +294,14 @@ namespace IncrementalGalaxy.Editor.Content
 
             // Cosmos: more matter, and richer matter.
             nodes.Add(Stat("c_dust", "Dust Clouds", "+12% more matter in space per level.", SkillBranch.Cosmos, CosmosAngle, Tier1, 0f, "core", 5, 18d, 1.6d, StatId.MatterDensity, StatOp.Multiply, 0.12f));
-            nodes.Add(Stat("c_veins", "Rich Veins", "+4% chance of rich matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier2, 0f, "c_dust", 5, 95d, 1.7d, StatId.RichMatterChance, StatOp.Add, 0.04f));
+            nodes.Add(Stat("c_veins", "Rich Veins", "+8% chance of rich matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier2, 0f, "c_dust", 5, 95d, 1.7d, StatId.RichMatterChance, StatOp.Add, 0.08f));
             nodes.Add(Stat("c_fields", "Dense Fields", "+20% more matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier3, 0f, "c_veins", 4, 5200d, 2d, StatId.MatterDensity, StatOp.Multiply, 0.2f));
             nodes.Add(Milestone("c_nebula", "Nebula", "60% more matter in space.", SkillBranch.Cosmos, CosmosAngle, Tier3, -Side, "c_fields", 1d, 3, StatId.MatterDensity, 0.6f));
-            nodes.Add(Stat("c_belt", "Treasure Belt", "+6% chance of rich matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier4, 0f, "c_fields", 4, 65000d, 2.1d, StatId.RichMatterChance, StatOp.Add, 0.06f));
+            nodes.Add(Stat("c_belt", "Treasure Belt", "+10% chance of rich matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier4, 0f, "c_fields", 4, 65000d, 2.1d, StatId.RichMatterChance, StatOp.Add, 0.1f));
             nodes.Add(Stat("c_core", "Galactic Core", "+30% more matter per level.", SkillBranch.Cosmos, CosmosAngle, Tier5, 0f, "c_belt", 3, 1500000d, 2.4d, StatId.MatterDensity, StatOp.Multiply, 0.3f));
 
             // Abilities: tools against danger, unlocked with elements.
-            nodes.Add(Stat("a_thrust", "Thrusters", "+6% speed per level.", SkillBranch.Abilities, AbilityAngle, Tier1, 0f, "core", 5, 25d, 1.6d, StatId.MoveSpeed, StatOp.Multiply, 0.06f));
+            nodes.Add(Stat("a_thrust", "Thrusters", "+12% speed per level.", SkillBranch.Abilities, AbilityAngle, Tier1, 0f, "core", 5, 25d, 1.6d, StatId.MoveSpeed, StatOp.Multiply, 0.12f));
             nodes.Add(Unlock("a_dash", "Dash", "A burst of speed that breaks rivals apart.", SkillBranch.Abilities, AbilityAngle, Tier2, 0f, "a_thrust", 1d, 1, FeatureId.Dash));
             nodes.Add(Stat("a_dash_cd", "Quick Dash", "Dash recharges 0.5 seconds faster per level.", SkillBranch.Abilities, AbilityAngle, Tier2, -Side, "a_dash", 4, 520d, 1.8d, StatId.DashCooldown, StatOp.Add, -0.5f));
             nodes.Add(Unlock("a_surge", "Gravity Surge", "Aim a burst of pull that reaches much further.", SkillBranch.Abilities, AbilityAngle, Tier3, 0f, "a_dash", 1d, 2, FeatureId.Surge));

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Stats;
 
@@ -60,16 +61,21 @@ namespace IncrementalGalaxy.Core.Simulation
         public float HazardPull { get; private set; }
 
         /// <summary>
-        /// Recomputes every value. "playerStats" holds the base values and the skill tree, and the
-        /// stage's traits are applied on top without changing it.
+        /// Recomputes every value. "playerStats" holds the base values and the skill tree. The traits
+        /// of the current stage and of every stage before it are applied on top, without changing it,
+        /// so each evolution adds to what the player already had.
         /// </summary>
-        public void Resolve(StatBlock playerStats, StageDef stage, SimTuning tuning)
+        public void Resolve(StatBlock playerStats, IReadOnlyList<StageDef> stages, int currentStage, SimTuning tuning)
         {
             StatBlock block = playerStats.Clone();
-            for (int i = 0; i < stage.Traits.Count; i++)
+            for (int s = 0; s <= currentStage && s < stages.Count; s++)
             {
-                StatModifier trait = stage.Traits[i];
-                block.Apply(in trait);
+                IReadOnlyList<StatModifier> traits = stages[s].Traits;
+                for (int i = 0; i < traits.Count; i++)
+                {
+                    StatModifier trait = traits[i];
+                    block.Apply(in trait);
+                }
             }
 
             MoveSpeed = MathF.Max(0.5f, block.Get(StatId.MoveSpeed));

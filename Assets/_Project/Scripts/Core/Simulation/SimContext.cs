@@ -71,7 +71,7 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public void ResolveStats()
         {
-            Stats.Resolve(PlayerStats, CurrentStage, Tuning);
+            Stats.Resolve(PlayerStats, Definition.Stages, Player.Stage, Tuning);
         }
 
         /// <summary>Refreshes the hazard and large-body lists after bodies have moved, grown or been removed.</summary>

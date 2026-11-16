@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27346e3e590ef341bc21035197ea91a, type: 3}
+  m_Name: Stage_6_black_hole
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
+  _id: black_hole
+  _displayName: Black Hole
+  _traitText: Nothing escapes. Reach +30%, and impacts cost half the time.
+  _materialName: Exotic Matter
+  _realMassStartKg: 6e+30
+  _realMassEndKg: 2e+35
+  _massFactor: 150
+  _elementsAward: 3
+  _galaxyTarget: 0
+  _hazardCount: 4
+  _rivalCount: 7
+  _spawns:
+  - _type: {fileID: 11400000, guid: dbc2f457cbbd99244929d29131a78cf7, type: 2}
+    _category: 0
+    _weight: 1
+  - _type: {fileID: 11400000, guid: f765d93f687d74a45954dceaa222f79b, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 7ea5502ed09bce04db853cca26f0d80c, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+    _category: 2
+    _weight: 1
+  - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+    _category: 3
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+    _category: 4
+    _weight: 1
+  _traits:
+  - _stat: 1
+    _op: 1
+    _value: 0.3
+  - _stat: 13
+    _op: 1
+    _value: -0.5
+  _playerLook: 6
+  _playerColorA: {r: 3, g: 1.6500001, b: 0.45000002, a: 1}
+  _playerColorB: {r: 4, g: 3.6, b: 2.8, a: 1}
+  _playerGlow: 2.5
+  _accentColor: {r: 1, g: 0.62, b: 0.26, a: 1}

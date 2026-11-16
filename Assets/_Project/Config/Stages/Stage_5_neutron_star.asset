@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27346e3e590ef341bc21035197ea91a, type: 3}
+  m_Name: Stage_5_neutron_star
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
+  _id: neutron_star
+  _displayName: Neutron Star
+  _traitText: Collapsed and dense. Pull +50%, and bigger bodies tug you less.
+  _materialName: Gold
+  _realMassStartKg: 2.4e+30
+  _realMassEndKg: 4.6e+30
+  _massFactor: 140
+  _elementsAward: 3
+  _galaxyTarget: 0
+  _hazardCount: 4
+  _rivalCount: 7
+  _spawns:
+  - _type: {fileID: 11400000, guid: d0c9237a0f6ab2c4984f6e0d4fcb5d6a, type: 2}
+    _category: 0
+    _weight: 1
+  - _type: {fileID: 11400000, guid: dbc2f457cbbd99244929d29131a78cf7, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 145157b98822c6849beeef688acce3d5, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 1ee455d4e2482f549a652a95e28c7d62, type: 2}
+    _category: 2
+    _weight: 1
+  - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+    _category: 3
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+    _category: 4
+    _weight: 1
+  _traits:
+  - _stat: 2
+    _op: 1
+    _value: 0.5
+  - _stat: 22
+    _op: 1
+    _value: -0.3
+  _playerLook: 5
+  _playerColorA: {r: 1.6500001, g: 2.4, b: 3, a: 1}
+  _playerColorB: {r: 3.8, g: 3.92, b: 4, a: 1}
+  _playerGlow: 3
+  _accentColor: {r: 0.6, g: 0.86, b: 1, a: 1}

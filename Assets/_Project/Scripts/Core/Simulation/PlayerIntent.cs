@@ -5,7 +5,7 @@ namespace IncrementalGalaxy.Core.Simulation
     /// <summary>
     /// What the player asked for during one simulation tick.
     /// </summary>
-    public readonly struct PlayerInput
+    public readonly struct PlayerIntent
     {
         /// <summary>Movement direction. Its length is the stick tilt, from 0 to 1.</summary>
         public readonly Vec2 Move;
@@ -17,7 +17,7 @@ namespace IncrementalGalaxy.Core.Simulation
         public readonly bool Surge;
         public readonly bool Shockwave;
 
-        public PlayerInput(Vec2 move, Vec2 aim, bool dash, bool surge, bool shockwave)
+        public PlayerIntent(Vec2 move, Vec2 aim, bool dash, bool surge, bool shockwave)
         {
             Move = move;
             Aim = aim;
@@ -26,6 +26,6 @@ namespace IncrementalGalaxy.Core.Simulation
             Shockwave = shockwave;
         }
 
-        public static PlayerInput None => new PlayerInput(Vec2.Zero, Vec2.Zero, false, false, false);
+        public static PlayerIntent None => new PlayerIntent(Vec2.Zero, Vec2.Zero, false, false, false);
     }
 }

@@ -19,7 +19,7 @@ namespace IncrementalGalaxy.Core.Simulation
         private const int RivalsForShockwave = 2;
         private const float DistanceBias = 0.5f;
 
-        public PlayerInput Decide(RunSimulation simulation)
+        public PlayerIntent Decide(RunSimulation simulation)
         {
             if (simulation == null)
             {
@@ -85,7 +85,7 @@ namespace IncrementalGalaxy.Core.Simulation
             bool dash = avoid.Length > DashWhenAvoidAbove && simulation.HasFeature(FeatureId.Dash) && player.DashCooldownLeft <= 0f;
             bool surge = bestScore > 0f && simulation.HasFeature(FeatureId.Surge) && player.SurgeCooldownLeft <= 0f;
             bool shockwave = rivalsNear >= RivalsForShockwave && simulation.HasFeature(FeatureId.Shockwave) && player.ShockwaveCooldownLeft <= 0f;
-            return new PlayerInput(move, target, dash, surge, shockwave);
+            return new PlayerIntent(move, target, dash, surge, shockwave);
         }
     }
 }

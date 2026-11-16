@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27346e3e590ef341bc21035197ea91a, type: 3}
+  m_Name: Stage_7_supermassive_black_hole
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
+  _id: supermassive_black_hole
+  _displayName: Supermassive Black Hole
+  _traitText: The heart of a galaxy. Capture 60 stars to form it.
+  _materialName: Dark Matter
+  _realMassStartKg: 2e+35
+  _realMassEndKg: 8e+39
+  _massFactor: 150
+  _elementsAward: 4
+  _galaxyTarget: 60
+  _hazardCount: 4
+  _rivalCount: 7
+  _spawns:
+  - _type: {fileID: 11400000, guid: f765d93f687d74a45954dceaa222f79b, type: 2}
+    _category: 0
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 3baaca3bc8c985f4495a295cc0c768be, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 7ea5502ed09bce04db853cca26f0d80c, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+    _category: 2
+    _weight: 1
+  - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+    _category: 3
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+    _category: 4
+    _weight: 1
+  _traits:
+  - _stat: 5
+    _op: 0
+    _value: 30
+  - _stat: 6
+    _op: 1
+    _value: 1
+  _playerLook: 6
+  _playerColorA: {r: 2.24, g: 1.4399999, b: 3.2, a: 1}
+  _playerColorB: {r: 4.5, g: 3.825, b: 4.5, a: 1}
+  _playerGlow: 3
+  _accentColor: {r: 0.76, g: 0.56, b: 1, a: 1}

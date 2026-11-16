@@ -2,7 +2,6 @@ using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
-using IncrementalGalaxy.Core.Stats;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
@@ -30,7 +29,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             SimTuning tuning = ctx.Tuning;
             ResolvedStats stats = ctx.Stats;
             float captureRadius = OrbitRings.CaptureRadius(ctx);
-            bool canReplace = ctx.Features.Has(FeatureId.OrbitUpgrade);
             _lowestOrbitKnown = false;
 
             // Fragments made during this pass wait until the next tick.
@@ -71,7 +69,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
 
                 bool inCaptureZone = radius >= tuning.CaptureMinRatio && distance <= captureRadius && distance > 1f + radius;
-                if (inCaptureZone && TryCapture(ctx, i, canReplace))
+                if (inCaptureZone && TryCapture(ctx, i))
                 {
                     captureRadius = OrbitRings.CaptureRadius(ctx);
                     continue;
@@ -117,7 +115,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             ctx.Events.Add(new AbsorbEvent(position, radius, bodies.Type[index], gain));
         }
 
-        private bool TryCapture(SimContext ctx, int index, bool canReplace)
+        /// <summary>
+        /// Captures a body into orbit. When the orbit is full, a body worth clearly more than the
+        /// weakest one takes its place, so the player's income keeps up with its growth.
+        /// </summary>
+        private bool TryCapture(SimContext ctx, int index)
         {
             double value = OrbitRings.ValueOf(ctx, index);
             if (ctx.State.OrbitCount < ctx.Stats.OrbitSlots)
@@ -126,7 +128,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return true;
             }
 
-            if (!canReplace || ctx.Stats.OrbitSlots <= 0)
+            if (ctx.Stats.OrbitSlots <= 0)
             {
                 return false;
             }

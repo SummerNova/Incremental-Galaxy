@@ -69,6 +69,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                if (bodies.Timer[i] > 0f)
+                {
+                    // Mass just broken off the player can't be taken back yet.
+                    continue;
+                }
+
                 bool inCaptureZone = radius >= tuning.CaptureMinRatio && distance <= captureRadius && distance > 1f + radius;
                 if (inCaptureZone && TryCapture(ctx, i))
                 {
@@ -76,15 +82,39 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                if (distance <= 1f + (radius * (1f - tuning.AbsorbContactDepth)))
+                // Small food is taken in by the pull without a touch. Bigger food has to be touched,
+                // and touching it chips some of the player's own mass off.
+                if (radius <= tuning.SafeAbsorbRatio && distance <= tuning.PassiveAbsorbReach)
                 {
                     Absorb(ctx, i);
+                }
+                else if (distance <= 1f + (radius * (1f - tuning.AbsorbContactDepth)))
+                {
+                    AbsorbByTouch(ctx, i, offset, distance);
                 }
             }
         }
 
-        /// <summary>Starts absorbing a body: the player gains its mass and it sinks in.</summary>
-        internal static void Absorb(SimContext ctx, int index)
+        /// <summary>
+        /// Absorbs a body the player's own surface touched. Bodies bigger than the safe size break
+        /// some of the player's mass off, more the closer they are to the absorb limit.
+        /// </summary>
+        private static void AbsorbByTouch(SimContext ctx, int index, Vec2 offset, float distance)
+        {
+            float risk = MassDamage.TouchRisk(ctx, ctx.Bodies.Rad[index]);
+            double gain = Absorb(ctx, index);
+            if (risk <= 0f)
+            {
+                return;
+            }
+
+            // The pieces fly off the far side, away from the body that broke them.
+            Vec2 away = distance > MinDistance ? offset * (-1f / distance) : Vec2.Right;
+            MassDamage.Lose(ctx, gain * ctx.Tuning.TouchDamageShare * risk, away);
+        }
+
+        /// <summary>Starts absorbing a body: the player gains its mass and it sinks in. Returns the mass gained.</summary>
+        internal static double Absorb(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
             BodyTypeDef type = ctx.Definition.BodyTypes[bodies.Type[index]];
@@ -114,6 +144,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Phase[index] = BodyPhase.Absorbing;
             bodies.Timer[index] = ctx.Tuning.AbsorbAnimationTime;
             ctx.Events.Add(new AbsorbEvent(position, radius, bodies.Type[index], gain));
+            return gain;
         }
 
         /// <summary>
@@ -216,7 +247,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             if (player.ShieldCharges > 0)
             {
                 player.ShieldCharges--;
-                ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], 0f, false));
+                ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], 0f, 0d, false));
                 return;
             }
 
@@ -224,7 +255,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             float timeLost = MathF.Min(ctx.Stats.ImpactTimeLoss, ctx.State.TimeLeft);
             ctx.State.TimeLeft -= timeLost;
             bool destroyed = ctx.State.TimeLeft <= 0f;
-            ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], timeLost, destroyed));
+            double massLost = destroyed ? 0d : BreakMass(ctx, index, normal);
+            ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], timeLost, massLost, destroyed));
             if (destroyed)
             {
                 ctx.State.TimeLeft = 0f;
@@ -232,6 +264,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 player.Velocity = Vec2.Zero;
                 ctx.EndRun(RunEndReason.Destroyed);
             }
+        }
+
+        /// <summary>
+        /// A hit breaks the same amount of mass off both bodies, so the bigger one loses the smaller
+        /// share of its own. Returns the share of its mass the player lost.
+        /// </summary>
+        private static double BreakMass(SimContext ctx, int index, Vec2 normal)
+        {
+            BodyStore bodies = ctx.Bodies;
+            float bodyArea = bodies.Rad[index] * bodies.Rad[index];
+            float broken = ctx.Tuning.HitMassLoss * bodyArea / (1f + bodyArea);
+            double lost = MassDamage.Lose(ctx, broken, -normal);
+            Fragments.Chip(ctx, index, broken / bodyArea, normal);
+            return lost;
         }
 
         /// <summary>Pushes the player out of a bigger body and sends it away, without moving the body.</summary>

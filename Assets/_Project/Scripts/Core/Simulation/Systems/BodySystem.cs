@@ -79,7 +79,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             Vec2 velocity = bodies.Vel[index];
             bool isHazard = radius >= tuning.HazardMinRatio;
 
-            if (player.IsAlive && !isHazard)
+            // Mass just broken off the player flies clear before the pull can take it back.
+            bool isEjected = bodies.Timer[index] > 0f;
+            if (isEjected)
+            {
+                bodies.Timer[index] = MathF.Max(0f, bodies.Timer[index] - dt);
+            }
+
+            if (player.IsAlive && !isHazard && !isEjected)
             {
                 Vec2 toPlayer = player.Position - position;
                 float distance = toPlayer.Length;

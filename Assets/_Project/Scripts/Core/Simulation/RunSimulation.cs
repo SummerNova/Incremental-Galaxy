@@ -18,6 +18,7 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly BodySystem _bodySystem = new BodySystem();
         private readonly LargeBodySystem _largeBodySystem = new LargeBodySystem();
         private readonly ContactSystem _contactSystem = new ContactSystem();
+        private readonly OrbiterFeedSystem _orbiterFeedSystem = new OrbiterFeedSystem();
         private readonly ShockwaveSystem _shockwaveSystem = new ShockwaveSystem();
         private readonly IncomeSystem _incomeSystem = new IncomeSystem();
         private readonly GrowthSystem _growthSystem = new GrowthSystem();
@@ -130,6 +131,7 @@ namespace IncrementalGalaxy.Core.Simulation
             _bodySystem.Update(_ctx, deltaSeconds);
             _largeBodySystem.Update(_ctx);
             _contactSystem.Update(_ctx);
+            _orbiterFeedSystem.Update(_ctx);
             _shockwaveSystem.Update(_ctx);
 
             // Removed bodies are dropped here, which changes indices, so the lists are rebuilt.

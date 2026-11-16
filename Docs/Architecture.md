@@ -42,9 +42,9 @@ A simulation step runs the systems in this order: player movement, body movement
 | Area | Types | Notes |
 |---|---|---|
 | Bootstrap | `GameBootstrap` | The scene's composition root. Builds every service, presenter and screen once, in `Start`, and forwards frame and lifetime messages to `GameFlow`. |
-| App | `GameFlow` | Which screen is showing and what each button, pause and back does there. Steps the run. |
+| App | `GameFlow` | Which screen is showing and what each button, pause and back does there. Steps the run. The flow between runs is results, then the hub, then the skill tree or the next run. |
 | | `HudPresenter`, `TreePresenter`, `SettingsPresenter` | Push Core state into passive views and turn view events into Core calls. |
-| | `PlayerProfiles`, `SettingsApplier`, `ControlHints`, `RunSummary` | Save slots with autosave, applying settings to the engine, key names for prompts, results text. |
+| | `PlayerProfiles`, `SettingsApplier`, `ControlHints`, `RunSummary`, `HubSummary` | Save slots with autosave, applying settings to the engine, key names for prompts, results text, hub text. |
 | UI | `ScreenView` and its subclasses, `GameUi`, `Ui` | UI Toolkit views built in C#, styled by `UI/Game.uss`. See ADR 0004. |
 | Input | `InputReader`, `KeyBindings`, `BindingSlot` | Input System actions to a `PlayerIntent`, and interactive rebinding. |
 | Run | `RunController` | Steps the simulation at a fixed rate whatever the frame rate. |

@@ -15,8 +15,8 @@ using UnityEngine;
 namespace IncrementalGalaxy.Runtime.App
 {
     /// <summary>
-    /// Moves the game between its screens: menu, save slots, a run, its results, the skill
-    /// tree, and the ending. It decides what each button and the pause and back buttons do
+    /// Moves the game between its screens: menu, save slots, the hub, a run, its results, the
+    /// skill tree, and the ending. It decides what each button and the pause and back buttons do
     /// in each place, and steps the run in progress.
     /// </summary>
     public sealed class GameFlow : IDisposable
@@ -71,7 +71,7 @@ namespace IncrementalGalaxy.Runtime.App
             _settingsPresenter = settingsPresenter ?? throw new ArgumentNullException(nameof(settingsPresenter));
             _time = time ?? throw new ArgumentNullException(nameof(time));
 
-            _mainScreens = new ScreenView[] { ui.Hud, ui.Menu, ui.Slots, ui.Tree, ui.Summary, ui.Victory };
+            _mainScreens = new ScreenView[] { ui.Hud, ui.Menu, ui.Slots, ui.Hub, ui.Tree, ui.Summary, ui.Victory };
             _seed = (uint)(_time.UtcNow.Ticks & 0xFFFFFFFF) | 1u;
             Subscribe();
         }
@@ -81,6 +81,7 @@ namespace IncrementalGalaxy.Runtime.App
         {
             Menu,
             Slots,
+            Hub,
             Tree,
             Run,
             Summary,
@@ -175,8 +176,12 @@ namespace IncrementalGalaxy.Runtime.App
             _ui.Slots.RestoreClicked -= OnSlotRestore;
             _ui.Slots.BackClicked -= OnSlotsBack;
             _ui.Tree.LaunchClicked -= OnLaunch;
-            _ui.Tree.MenuClicked -= OnTreeMenu;
-            _ui.Summary.TreeClicked -= OnSummaryTree;
+            _ui.Tree.BackClicked -= OnTreeBack;
+            _ui.Summary.ContinueClicked -= OnSummaryContinue;
+            _ui.Hub.LaunchClicked -= OnHubLaunch;
+            _ui.Hub.TreeClicked -= OnHubTree;
+            _ui.Hub.SettingsClicked -= OnHubSettings;
+            _ui.Hub.MenuClicked -= OnHubMenu;
             _ui.Summary.AgainClicked -= OnSummaryAgain;
             _ui.Victory.KeepPlayingClicked -= OnVictoryKeepPlaying;
             _ui.Victory.MenuClicked -= OnVictoryMenu;
@@ -201,8 +206,12 @@ namespace IncrementalGalaxy.Runtime.App
             _ui.Slots.RestoreClicked += OnSlotRestore;
             _ui.Slots.BackClicked += OnSlotsBack;
             _ui.Tree.LaunchClicked += OnLaunch;
-            _ui.Tree.MenuClicked += OnTreeMenu;
-            _ui.Summary.TreeClicked += OnSummaryTree;
+            _ui.Tree.BackClicked += OnTreeBack;
+            _ui.Summary.ContinueClicked += OnSummaryContinue;
+            _ui.Hub.LaunchClicked += OnHubLaunch;
+            _ui.Hub.TreeClicked += OnHubTree;
+            _ui.Hub.SettingsClicked += OnHubSettings;
+            _ui.Hub.MenuClicked += OnHubMenu;
             _ui.Summary.AgainClicked += OnSummaryAgain;
             _ui.Victory.KeepPlayingClicked += OnVictoryKeepPlaying;
             _ui.Victory.MenuClicked += OnVictoryMenu;
@@ -290,7 +299,7 @@ namespace IncrementalGalaxy.Runtime.App
             }
             else
             {
-                ShowTree();
+                ShowHub();
             }
         }
 
@@ -534,19 +543,70 @@ namespace IncrementalGalaxy.Runtime.App
             }
         }
 
-        private void OnTreeMenu()
+        private void OnTreeBack()
         {
             if (_place == Place.Tree)
             {
-                EnterMenu();
+                ShowHub();
             }
         }
 
-        private void OnSummaryTree()
+        private void OnSummaryContinue()
         {
             if (_place == Place.Summary)
             {
+                ShowHub();
+            }
+        }
+
+        // The hub.
+
+        /// <summary>The home base between runs. Every way out of a run's results comes back here.</summary>
+        private void ShowHub()
+        {
+            _runs.Clear();
+            _world.Hide();
+            _tree.Close();
+            Profile profile = _profiles.Current.Profile;
+            _ui.Hub.Present(
+                HubSummary.Title(profile, _definition),
+                HubSummary.Goal(profile, _definition),
+                HubSummary.Lines(profile, _settings.Notation),
+                HubSummary.UpgradesReady(profile) > 0);
+            ShowOnly(_ui.Hub);
+            _ui.Hub.RestoreFocus();
+            _place = Place.Hub;
+        }
+
+        private void OnHubLaunch()
+        {
+            if (_place == Place.Hub)
+            {
+                StartRun();
+            }
+        }
+
+        private void OnHubTree()
+        {
+            if (_place == Place.Hub)
+            {
                 ShowTree();
+            }
+        }
+
+        private void OnHubSettings()
+        {
+            if (_place == Place.Hub)
+            {
+                OpenSettings(_ui.Hub);
+            }
+        }
+
+        private void OnHubMenu()
+        {
+            if (_place == Place.Hub)
+            {
+                EnterMenu();
             }
         }
 
@@ -562,7 +622,7 @@ namespace IncrementalGalaxy.Runtime.App
         {
             if (_place == Place.Victory)
             {
-                ShowTree();
+                ShowHub();
             }
         }
 
@@ -659,6 +719,10 @@ namespace IncrementalGalaxy.Runtime.App
             else if (_place == Place.Slots)
             {
                 OnSlotsBack();
+            }
+            else if (_place == Place.Tree)
+            {
+                OnTreeBack();
             }
             else if (_place == Place.Run && _runs.IsPaused)
             {

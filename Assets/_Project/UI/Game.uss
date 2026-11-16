@@ -512,6 +512,41 @@
     color: var(--color-danger);
 }
 
+/* ---------- Hub ---------- */
+
+.hub {
+    justify-content: center;
+    align-items: center;
+    background-color: var(--color-dim);
+}
+
+.hub__panel {
+    width: 680px;
+    padding: 38px 44px;
+    background-color: var(--color-panel);
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 16px;
+}
+
+.root .hub__goal {
+    font-size: 21px;
+    color: var(--color-gold);
+    white-space: normal;
+    margin-bottom: 20px;
+}
+
+.hub__buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.hub__buttons .button {
+    width: 48%;
+    margin-bottom: 12px;
+}
+
 /* ---------- Results and victory ---------- */
 
 .summary {

@@ -18,7 +18,7 @@ namespace IncrementalGalaxy.Runtime.UI
         private readonly Label _subtitle;
         private readonly VisualElement _lines;
         private readonly VisualElement _discoveries;
-        private readonly Button _tree;
+        private readonly Button _continue;
         private readonly Button _again;
         private readonly List<Label> _valueLabels = new List<Label>();
         private readonly List<SummaryLine> _current = new List<SummaryLine>();
@@ -32,24 +32,24 @@ namespace IncrementalGalaxy.Runtime.UI
             _subtitle = Ui.Text(string.Empty, "summary__subtitle");
             _lines = Ui.Box("summary__lines");
             _discoveries = Ui.Box("summary__discoveries");
-            _tree = Ui.Action("Skill Tree", () => TreeClicked?.Invoke(), "button--primary");
+            _continue = Ui.Action("Continue", () => ContinueClicked?.Invoke(), "button--primary");
             _again = Ui.Action("Run Again", () => AgainClicked?.Invoke());
             Add(Ui.Box("summary__panel").With(
                 _title,
                 _subtitle,
                 _lines,
                 _discoveries,
-                Ui.Box("dialog__buttons").With(_again, _tree)));
+                Ui.Box("dialog__buttons").With(_again, _continue)));
 
             RegisterCallback<PointerDownEvent>(SkipCounting, TrickleDown.TrickleDown);
             RegisterCallback<NavigationSubmitEvent>(SkipCounting, TrickleDown.TrickleDown);
         }
 
-        public event Action TreeClicked;
+        public event Action ContinueClicked;
 
         public event Action AgainClicked;
 
-        protected override Focusable DefaultFocus => _tree;
+        protected override Focusable DefaultFocus => _continue;
 
         public void Present(string title, string subtitle, IReadOnlyList<SummaryLine> lines, IReadOnlyList<string> discoveries)
         {

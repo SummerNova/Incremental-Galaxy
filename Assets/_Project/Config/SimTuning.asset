@@ -108,6 +108,8 @@ MonoBehaviour:
     HitInvulnerability: 1.5
     MaxRunSeconds: 300
     EvolveStardustSeconds: 8
+    ViewHalfHeight: 9
+    ViewSwellShare: 0.25
     SpawnInnerRadius: 19.5
     SpawnOuterRadius: 28
     DespawnRadius: 34

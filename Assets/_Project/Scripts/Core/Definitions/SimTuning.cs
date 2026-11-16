@@ -374,6 +374,16 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>Stardust paid on every evolution, in seconds of a standard orbiter's income.</summary>
         public float EvolveStardustSeconds = 8f;
 
+        // ---- View
+        /// <summary>Half the height of the view, in player radii, when the player is at its smallest on screen.</summary>
+        public float ViewHalfHeight = 9f;
+
+        /// <summary>
+        /// The share of growth inside a stage that shows as the player swelling on screen. The
+        /// rest becomes zooming out, and each evolution releases the swell in one pull back.
+        /// </summary>
+        public float ViewSwellShare = 0.25f;
+
         // ---- Spawning
         /// <summary>Bodies appear no closer than this, which is just outside the view.</summary>
         public float SpawnInnerRadius = 19.5f;

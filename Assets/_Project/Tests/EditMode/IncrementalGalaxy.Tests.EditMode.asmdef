@@ -4,6 +4,7 @@
   "references": [
     "IncrementalGalaxy.Core",
     "IncrementalGalaxy.Runtime",
+    "IncrementalGalaxy.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

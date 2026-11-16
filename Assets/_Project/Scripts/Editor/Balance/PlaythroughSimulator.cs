@@ -59,6 +59,28 @@ namespace IncrementalGalaxy.Editor.Balance
         /// </summary>
         public PlaythroughRun PlayWithFullTree(uint seed)
         {
+            return PlayRun(FullTreeSession(), 1, seed, false);
+        }
+
+        /// <summary>
+        /// Plays "runs" runs from a new profile, shopping after each, and returns the session as
+        /// it then stands. It gives other tools a realistic profile for any point in the game.
+        /// </summary>
+        public GameSession PlaySession(uint seed, int runs)
+        {
+            GameSession session = NewSession();
+            XorShiftRandom seeds = new XorShiftRandom(seed);
+            for (int index = 0; index < runs; index++)
+            {
+                PlayRun(session, index + 1, (uint)seeds.Range(1, int.MaxValue), true);
+            }
+
+            return session;
+        }
+
+        /// <summary>A session whose profile owns every skill node at its top level and has reached the last stage.</summary>
+        public GameSession FullTreeSession()
+        {
             GameSession session = NewSession();
             foreach (SkillNodeDef node in _definition.Tree.Nodes)
             {
@@ -66,7 +88,7 @@ namespace IncrementalGalaxy.Editor.Balance
             }
 
             session.Profile.BestStage = _definition.Stages.Count - 1;
-            return PlayRun(session, 1, seed, false);
+            return session;
         }
 
         private GameSession NewSession()

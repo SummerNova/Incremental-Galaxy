@@ -30,6 +30,9 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>Bodies captured since entering the current stage. The last stage's win goal counts these.</summary>
         public int StageCaptures { get; internal set; }
 
+        /// <summary>The galaxy the player has gathered, counted once a step: every body in its system, bigger ones 3 or 5.</summary>
+        public int GalaxyScore { get; internal set; }
+
         public bool HasEnded => EndReason != RunEndReason.None;
 
         public RunEndReason EndReason { get; internal set; }

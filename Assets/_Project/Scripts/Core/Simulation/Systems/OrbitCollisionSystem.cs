@@ -15,56 +15,85 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         private const float MinDirection = 0.0001f;
 
-        /// <summary>How far apart the halves of a split start, centre to centre, in half radii either side.</summary>
-        private const float SplitSpacing = 1.05f;
+        private readonly List<int> _owned = new List<int>(64);
+        private readonly List<int> _near = new List<int>(64);
+        private bool[] _isOwned = new bool[256];
 
-        private readonly List<int> _owned = new List<int>(32);
-
+        /// <summary>
+        /// Checks each of the player's bodies against the bodies near it, found through the grid,
+        /// and against the few bodies too big to absorb, which can be anywhere in reach.
+        /// </summary>
         public void Update(SimContext ctx)
         {
             BodyStore bodies = ctx.Bodies;
-            _owned.Clear();
-            for (int i = 0; i < bodies.Count; i++)
-            {
-                if (OrbitRings.IsPlayers(bodies, i))
-                {
-                    _owned.Add(i);
-                }
-            }
-
+            CollectOwned(bodies);
+            float smallReach = ctx.Stats.AbsorbRatio;
+            List<int> large = ctx.LargeBodies;
             for (int o = 0; o < _owned.Count; o++)
             {
                 int moon = _owned[o];
-                for (int other = 0; other < bodies.Count; other++)
+                ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
+                for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
                 {
-                    if (!OrbitRings.IsPlayers(bodies, moon))
-                    {
-                        // Taken or broken earlier in this pass.
-                        break;
-                    }
+                    TryCollide(ctx, moon, _near[k]);
+                }
 
-                    if (!CanCollide(ctx, moon, other) || !Overlaps(bodies, moon, other))
-                    {
-                        continue;
-                    }
-
-                    // Two of the player's own bodies only combine in a real impact. A gentle touch,
-                    // as in a crowded orbit, just pushes them apart, so a galaxy can stay dense.
-                    if (OrbitRings.IsPlayers(bodies, other) && ClosingSpeed(bodies, moon, other) < ctx.Tuning.MoonMergeSpeed)
-                    {
-                        PushApart(bodies, moon, other);
-                        continue;
-                    }
-
-                    Merge(ctx, moon, other);
+                for (int k = 0; k < large.Count && IsLive(bodies, moon); k++)
+                {
+                    TryCollide(ctx, moon, large[k]);
                 }
             }
         }
 
-        private static bool CanCollide(SimContext ctx, int moon, int other)
+        /// <summary>The player's bodies at the start of the pass, worked out once rather than for every pair.</summary>
+        private void CollectOwned(BodyStore bodies)
+        {
+            if (_isOwned.Length < bodies.Count)
+            {
+                _isOwned = new bool[bodies.Count * 2];
+            }
+
+            _owned.Clear();
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                _isOwned[i] = OrbitRings.IsPlayers(bodies, i);
+                if (_isOwned[i])
+                {
+                    _owned.Add(i);
+                }
+            }
+        }
+
+        /// <summary>False once a body has been taken or merged away earlier in this pass.</summary>
+        private static bool IsLive(BodyStore bodies, int index)
+        {
+            BodyPhase phase = bodies.Phase[index];
+            return phase == BodyPhase.Orbiting || phase == BodyPhase.Moon;
+        }
+
+        private void TryCollide(SimContext ctx, int moon, int other)
         {
             BodyStore bodies = ctx.Bodies;
-            if (other == moon || bodies.Timer[other] > 0f || bodies.Timer[moon] > 0f || OrbitRings.AreRelated(bodies, moon, other))
+            if (!CanCollide(ctx, moon, other) || !Overlaps(bodies, moon, other))
+            {
+                return;
+            }
+
+            // Two of the player's own bodies only combine in a real impact. A gentle touch, as in
+            // a crowded orbit, just pushes them apart, so a galaxy can stay dense.
+            if (_isOwned[other] && ClosingSpeed(bodies, moon, other) < ctx.Tuning.MoonMergeSpeed)
+            {
+                PushApart(bodies, moon, other);
+                return;
+            }
+
+            Merge(ctx, moon, other);
+        }
+
+        private bool CanCollide(SimContext ctx, int moon, int other)
+        {
+            BodyStore bodies = ctx.Bodies;
+            if (other == moon || bodies.Timer[other] > 0f || bodies.Timer[moon] > 0f)
             {
                 return false;
             }
@@ -81,8 +110,13 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return false;
             }
 
-            // Two of the player's moons meet once, not twice.
-            return !OrbitRings.IsPlayers(bodies, other) || other > moon;
+            // Two of the player's moons meet once, not twice, and a body never hits its own host or moon.
+            if (_isOwned[other] && other < moon)
+            {
+                return false;
+            }
+
+            return !OrbitRings.AreRelated(bodies, moon, other);
         }
 
         /// <summary>How fast two bodies are coming together along the line between them. Negative when parting.</summary>
@@ -141,121 +175,21 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 grown = MathF.Max(bodies.Rad[winner], MathF.Min(grown, ctx.Tuning.ForagerMaxRadius));
             }
 
-            Remove(ctx, loser);
-            bodies.Rad[winner] = grown;
-            ctx.Events.Add(new AbsorbEvent(bodies.Pos[loser], bodies.Rad[loser], bodies.Type[loser], 0f));
+            // The loser's moons go to whoever took it, so no system is flung loose.
+            Vec2 lost = bodies.Pos[loser];
+            float lostRadius = bodies.Rad[loser];
+            int lostType = bodies.Type[loser];
+            OrbitRings.HandOverMoons(ctx, loser, winner);
+            SystemShaping.Remove(ctx, loser);
+            ctx.Events.Add(new AbsorbEvent(lost, lostRadius, lostType, 0f));
 
             if (!winnerIsPlayers)
             {
+                bodies.Rad[winner] = grown;
                 return;
             }
 
-            if (grown > OrbitRings.SizeLimit(ctx, winner))
-            {
-                Split(ctx, winner);
-                return;
-            }
-
-            UpdateValue(ctx, winner);
-        }
-
-        private static void UpdateValue(SimContext ctx, int index)
-        {
-            BodyStore bodies = ctx.Bodies;
-            double value = OrbitRings.ValueOf(ctx, index);
-            bodies.OrbitValue[index] = bodies.Phase[index] == BodyPhase.Moon ? value * ctx.Tuning.MoonValueShare : value;
-        }
-
-        private static void Remove(SimContext ctx, int index)
-        {
-            BodyStore bodies = ctx.Bodies;
-            if (bodies.Phase[index] == BodyPhase.Orbiting)
-            {
-                OrbitRings.Release(ctx, index);
-            }
-            else if (bodies.Phase[index] == BodyPhase.Moon)
-            {
-                OrbitRings.ReleaseMoon(ctx, index);
-            }
-
-            bodies.Phase[index] = BodyPhase.Removed;
-        }
-
-        /// <summary>
-        /// An overgrown body splits into two halves of equal area, side by side along its orbit,
-        /// and both stay where it was in the system. They can't merge again for a moment, so the
-        /// crowd's pressure can move them apart. If that leaves the system with more bodies than
-        /// it has room for, the smallest is taken in to make room, which can be one of the halves.
-        /// </summary>
-        private static void Split(SimContext ctx, int index)
-        {
-            BodyStore bodies = ctx.Bodies;
-            bool isMoon = bodies.Phase[index] == BodyPhase.Moon;
-            int host = isMoon ? bodies.Host[index] : BodyStore.NoHost;
-            Vec2 parent = isMoon ? bodies.Pos[host] : ctx.Player.Position;
-            Vec2 center = bodies.Pos[index];
-            Vec2 outward = center - parent;
-            Vec2 direction = outward.LengthSquared > MinDirection ? outward.Normalized : Vec2.Right;
-            Vec2 along = new Vec2(-direction.Y, direction.X);
-            float radius = bodies.Rad[index];
-            float half = radius / MathF.Sqrt(2f);
-
-            bodies.Rad[index] = half;
-            bodies.Pos[index] = center - (along * (half * SplitSpacing));
-            int twin = bodies.Add(center + (along * (half * SplitSpacing)), bodies.Vel[index], half, bodies.Type[index], ctx.Random.NextFloat());
-            if (isMoon)
-            {
-                bodies.Phase[twin] = BodyPhase.Moon;
-                bodies.Host[twin] = host;
-                bodies.MoonCount[host]++;
-            }
-            else
-            {
-                bodies.Phase[twin] = BodyPhase.Orbiting;
-                ctx.State.OrbitCount++;
-            }
-
-            bodies.Timer[index] = ctx.Tuning.SplitGraceSeconds;
-            bodies.Timer[twin] = ctx.Tuning.SplitGraceSeconds;
-            UpdateValue(ctx, index);
-            UpdateValue(ctx, twin);
-            ctx.Events.Add(new ShatterEvent(center, radius, bodies.Type[index], along, false));
-            MakeRoom(ctx, host);
-        }
-
-        /// <summary>Takes in the smallest bodies of a system until it fits its slots again.</summary>
-        private static void MakeRoom(SimContext ctx, int host)
-        {
-            BodyStore bodies = ctx.Bodies;
-            if (host == BodyStore.NoHost)
-            {
-                while (ctx.State.OrbitCount > ctx.OrbitSlots)
-                {
-                    int smallest = OrbitRings.FindSmallest(bodies, BodyStore.NoHost);
-                    if (smallest < 0)
-                    {
-                        return;
-                    }
-
-                    OrbitRings.Release(ctx, smallest);
-                    ContactSystem.Absorb(ctx, smallest);
-                }
-
-                return;
-            }
-
-            while (bodies.MoonCount[host] > ctx.Tuning.MoonSlots)
-            {
-                int smallest = OrbitRings.FindSmallest(bodies, host);
-                if (smallest < 0)
-                {
-                    return;
-                }
-
-                bodies.Rad[host] = MathF.Sqrt((bodies.Rad[host] * bodies.Rad[host]) + (bodies.Rad[smallest] * bodies.Rad[smallest]));
-                ctx.Events.Add(new AbsorbEvent(bodies.Pos[smallest], bodies.Rad[smallest], bodies.Type[smallest], 0f));
-                Remove(ctx, smallest);
-            }
+            SystemShaping.Grow(ctx, winner, grown);
         }
     }
 }

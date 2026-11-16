@@ -37,6 +37,64 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.OrbitValue[index] = value;
             OrbitPhysicsSystem.SetCircularOrbit(bodies, index, ctx.Player.Position, ctx.Player.Velocity, ctx.Tuning.OrbitGravity);
             ctx.State.OrbitCount++;
+
+            // A captured system brings its moons, and from now on they earn for the player.
+            RevalueMoons(ctx, index);
+        }
+
+        /// <summary>Sets what every moon in a body's system earns, at any depth.</summary>
+        public static void RevalueMoons(SimContext ctx, int root)
+        {
+            BodyStore bodies = ctx.Bodies;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (bodies.Phase[i] == BodyPhase.Moon && RootOf(bodies, i) == root)
+                {
+                    bodies.OrbitValue[i] = ValueOf(ctx, i) * ctx.Tuning.MoonValueShare;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Hands a body's moons to another host, so taking a body in never flings its system loose.
+        /// With no new host, they join the player's orbit where there is room, and fly free where not.
+        /// </summary>
+        public static void HandOverMoons(SimContext ctx, int from, int to)
+        {
+            BodyStore bodies = ctx.Bodies;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (bodies.Phase[i] != BodyPhase.Moon || bodies.Host[i] != from)
+                {
+                    continue;
+                }
+
+                ReleaseMoon(ctx, i);
+                if (to != BodyStore.NoHost)
+                {
+                    bodies.Phase[i] = BodyPhase.Moon;
+                    bodies.Host[i] = to;
+                    bodies.MoonCount[to]++;
+                }
+                else if (ctx.State.OrbitCount < ctx.OrbitSlots)
+                {
+                    Place(ctx, i, ValueOf(ctx, i));
+                }
+                else
+                {
+                    bodies.Phase[i] = BodyPhase.Free;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The Hill radius: how far a body's own gravity wins over its parent's, so a smaller body
+        /// inside it can orbit it. r_H = d * cbrt(m / 3M), with mass as area.
+        /// </summary>
+        public static float HillRadius(float distanceToParent, float radius, float parentRadius)
+        {
+            float massRatio = (radius * radius) / MathF.Max(parentRadius * parentRadius, 0.0001f);
+            return distanceToParent * MathF.Pow(massRatio / 3f, 1f / 3f);
         }
 
         /// <summary>Frees the place of a body that is leaving the player's orbit.</summary>

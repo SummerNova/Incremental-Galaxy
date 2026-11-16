@@ -137,7 +137,11 @@ namespace IncrementalGalaxy.Runtime.Rendering
             ReadOnlySpan<Vec2> previous = bodies.PreviousPositions;
             ReadOnlySpan<BodyPhase> phases = bodies.Phases;
             ReadOnlySpan<int> hosts = bodies.Hosts;
-            for (int i = 0; i < positions.Length && _count < Capacity - 64; i++)
+
+            // Tethers are drawn first, so they sit under the bodies, but never take the room the
+            // bodies themselves need: each body can take one instance, plus its marker rings.
+            int tetherBudget = Capacity - (positions.Length * 2) - 64;
+            for (int i = 0; i < positions.Length && _count < tetherBudget; i++)
             {
                 Vector2 parent;
                 if (phases[i] == BodyPhase.Orbiting)

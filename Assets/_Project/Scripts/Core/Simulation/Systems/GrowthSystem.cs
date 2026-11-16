@@ -11,10 +11,15 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class GrowthSystem
     {
+        private int[] _depth = new int[256];
+
         public void Update(SimContext ctx)
         {
             ApplyGrowth(ctx);
             Evolve(ctx);
+
+            // Counted once a step: the progress bar and the win both read it.
+            ctx.State.GalaxyScore = GalaxyCount.Score(ctx);
             CheckVictory(ctx);
         }
 
@@ -24,7 +29,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             StageDef stage = ctx.CurrentStage;
             if (ctx.IsLastStage && stage.GalaxyTarget > 0)
             {
-                return MathUtil.Clamp01(GalaxyCount.Score(ctx) / (float)stage.GalaxyTarget);
+                return MathUtil.Clamp01(ctx.State.GalaxyScore / (float)stage.GalaxyTarget);
             }
 
             return (float)MathUtil.Clamp01(LogGrowth(ctx) / LogGrowthNeeded(ctx, stage));
@@ -56,7 +61,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return Math.Log(Math.Max(1.01d, stage.MassFactor)) * ctx.Stats.EvolveEffort;
         }
 
-        private static void ApplyGrowth(SimContext ctx)
+        private void ApplyGrowth(SimContext ctx)
         {
             if (ctx.PendingMassGain == 0d)
             {
@@ -82,14 +87,27 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             // Moons are held relative to their host while everything is rescaled. Hosts can be
             // moons too, so the deepest go first, while each host is still where it really is.
-            int deepest = ctx.Tuning.MaxMoonDepth;
+            // Depth is worked out once per body, and every depth that occurs is covered.
+            if (_depth.Length < bodies.Count)
+            {
+                _depth = new int[bodies.Count * 2];
+            }
+
+            int deepest = 0;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                bool isHeldMoon = bodies.Phase[i] == BodyPhase.Moon && bodies.Host[i] != BodyStore.NoHost;
+                _depth[i] = isHeldMoon ? OrbitRings.DepthOf(bodies, i) : 0;
+                deepest = Math.Max(deepest, _depth[i]);
+            }
+
             for (int depth = deepest; depth >= 1; depth--)
             {
                 for (int i = 0; i < bodies.Count; i++)
                 {
-                    int host = bodies.Host[i];
-                    if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost && OrbitRings.DepthOf(bodies, i) == depth)
+                    if (_depth[i] == depth)
                     {
+                        int host = bodies.Host[i];
                         bodies.Pos[i] -= bodies.Pos[host];
                         bodies.PrevPos[i] -= bodies.PrevPos[host];
                         bodies.Vel[i] -= bodies.Vel[host];
@@ -100,7 +118,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             for (int i = 0; i < bodies.Count; i++)
             {
                 bodies.Rad[i] *= shrink;
-                if (bodies.Phase[i] == BodyPhase.Orbiting || (bodies.Phase[i] == BodyPhase.Moon && bodies.Host[i] != BodyStore.NoHost))
+                if (bodies.Phase[i] == BodyPhase.Orbiting || _depth[i] > 0)
                 {
                     // The player's gravity is the same in player radii whatever its size, so
                     // bodies in its orbit keep their distance and speed.
@@ -120,9 +138,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 for (int i = 0; i < bodies.Count; i++)
                 {
-                    int host = bodies.Host[i];
-                    if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost && OrbitRings.DepthOf(bodies, i) == depth)
+                    if (_depth[i] == depth)
                     {
+                        int host = bodies.Host[i];
                         bodies.Pos[i] = bodies.Pos[host] + (bodies.Pos[i] * shrink);
                         bodies.PrevPos[i] = bodies.PrevPos[host] + (bodies.PrevPos[i] * shrink);
                         bodies.Vel[i] = bodies.Vel[host] + (bodies.Vel[i] * speedScale);
@@ -138,6 +156,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 player.Stage++;
                 player.StageStartMass = player.Mass;
+                ctx.Ladder.RecordStageStart(player.Stage, player.LogScale);
                 StageDef stage = ctx.CurrentStage;
                 ctx.ResolveStats();
 
@@ -166,7 +185,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private static void CheckVictory(SimContext ctx)
         {
             StageDef stage = ctx.CurrentStage;
-            if (ctx.IsLastStage && stage.GalaxyTarget > 0 && GalaxyCount.Score(ctx) >= stage.GalaxyTarget)
+            if (ctx.IsLastStage && stage.GalaxyTarget > 0 && ctx.State.GalaxyScore >= stage.GalaxyTarget)
             {
                 ctx.EndRun(RunEndReason.Victory);
             }

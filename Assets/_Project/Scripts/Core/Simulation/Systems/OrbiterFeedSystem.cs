@@ -11,6 +11,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     internal sealed class OrbiterFeedSystem
     {
         private readonly List<int> _hosts = new List<int>(32);
+        private readonly List<int> _near = new List<int>(64);
 
         public void Update(SimContext ctx)
         {
@@ -38,19 +39,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
+            // Each host looks only at the free bodies near it, through the grid.
             float absorbLimit = ctx.Stats.AbsorbRatio;
-            for (int i = 0; i < bodies.Count; i++)
+            for (int h = 0; h < _hosts.Count; h++)
             {
-                if (bodies.Phase[i] != BodyPhase.Free || bodies.Timer[i] > 0f || bodies.Rad[i] > absorbLimit)
+                int host = _hosts[h];
+                ctx.Grid.FindNear(bodies.Pos[host], bodies.Rad[host] * ctx.Tuning.MoonCaptureReach, _near);
+                for (int k = 0; k < _near.Count && bodies.MoonCount[host] < ctx.Tuning.MoonSlots; k++)
                 {
-                    continue;
-                }
-
-                for (int h = 0; h < _hosts.Count; h++)
-                {
-                    if (TryCaptureMoon(ctx, _hosts[h], i))
+                    int body = _near[k];
+                    if (bodies.Phase[body] == BodyPhase.Free && bodies.Timer[body] <= 0f && bodies.Rad[body] <= absorbLimit)
                     {
-                        break;
+                        TryCaptureMoon(ctx, host, body);
                     }
                 }
             }

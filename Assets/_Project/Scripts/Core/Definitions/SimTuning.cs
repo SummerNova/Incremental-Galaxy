@@ -72,6 +72,9 @@ namespace IncrementalGalaxy.Core.Definitions
         // DESIGN-TBD: how long split halves stay apart.
         public float SplitGraceSeconds = 1f;
 
+        /// <summary>How far each half of a split starts from where the body was, in the halves' radii.</summary>
+        public float SplitSpacing = 1.05f;
+
         /// <summary>
         /// Two of the player's bodies only combine when they meet at least this fast. Slower touches,
         /// as in a crowded orbit, just push them apart, so a galaxy can stay dense.
@@ -193,6 +196,12 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>How deep systems can nest: 1 is a moon, 2 a moon's moon, and so on.</summary>
         public int MaxMoonDepth = 3;
 
+        /// <summary>
+        /// A moon steps up to its host's parent once it is this many times outside its host's Hill
+        /// sphere and no longer bound to it. Above 1, so a moon on the edge doesn't flip back and forth.
+        /// </summary>
+        public float PromoteMargin = 1.3f;
+
         /// <summary>The smallest moon, as a fraction of its host's radius. Smaller bodies are absorbed instead.</summary>
         public float MoonMinRatio = 0.15f;
 
@@ -206,13 +215,34 @@ namespace IncrementalGalaxy.Core.Definitions
         public float SlotsPerMassDoubling = 4f;
 
         /// <summary>
-        /// The galaxy count weighs every body in the player's system by size: 1 below this share of
-        /// the absorb limit, then 3, and 5 above <see cref="GalaxyLargeShare"/>.
+        /// The galaxy count weighs every body in the player's system by size: small below this share
+        /// of the absorb limit, large above <see cref="GalaxyLargeShare"/>, medium between.
         /// </summary>
         public float GalaxyMediumShare = 0.35f;
 
-        /// <summary>Above this share of the absorb limit, a body counts 5 in the galaxy.</summary>
+        /// <summary>Above this share of the absorb limit, a body counts as large in the galaxy.</summary>
         public float GalaxyLargeShare = 0.7f;
+
+        /// <summary>What a small body counts in the galaxy.</summary>
+        public int GalaxySmallWorth = 1;
+
+        /// <summary>What a medium body counts in the galaxy.</summary>
+        public int GalaxyMediumWorth = 3;
+
+        /// <summary>What a large body counts in the galaxy.</summary>
+        public int GalaxyLargeWorth = 5;
+
+        /// <summary>The moons a spawned system starts with sit between these distances from their host, in its radii.</summary>
+        public float SystemMoonNear = 1.6f;
+
+        public float SystemMoonFar = 2.4f;
+
+        // ---- Performance
+        /// <summary>
+        /// The cell size of the grid used to find nearby bodies, in player radii. About the size of
+        /// a query: smaller means more cells per query, bigger means more bodies per cell.
+        /// </summary>
+        public float GridCellSize = 1f;
 
         /// <summary>A body this close to a host's centre, in the host's radii, can become its moon.</summary>
         public float MoonCaptureReach = 2.6f;

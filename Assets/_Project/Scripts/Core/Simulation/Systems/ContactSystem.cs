@@ -177,10 +177,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // The weakest orbiting body falls in and is absorbed, and the better one takes its place.
-            OrbitRings.Release(ctx, _lowestOrbitIndex);
-            Absorb(ctx, _lowestOrbitIndex);
+            int replaced = _lowestOrbitIndex;
+            OrbitRings.Release(ctx, replaced);
+            Absorb(ctx, replaced);
             _lowestOrbitKnown = false;
             Capture(ctx, index, value);
+
+            // The weaker body's moons stay in the system: they join the orbit if there's room.
+            OrbitRings.HandOverMoons(ctx, replaced, BodyStore.NoHost);
             return true;
         }
 

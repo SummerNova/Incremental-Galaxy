@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b630dc71ab3444ba924294eb3f3bf2, type: 3}
+  m_Name: SimTuning
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.SimTuningConfig
+  _tuning:
+    MoveDrag: 8
+    FieldDrag: 2.2
+    PullFalloffPower: 1.5
+    HeavyPullFloor: 0.12
+    AbsorbContactDepth: 0.4
+    CaptureMinRatio: 0.17
+    HazardMinRatio: 1.25
+    MinBodyRadius: 0.035
+    AbsorbAnimationTime: 0.14
+    FirstRingRadius: 1.9
+    RingSpacing: 0.62
+    SlotArc: 1.05
+    OrbitAngularSpeed: 1.7
+    OrbitSettleRate: 5
+    CaptureMargin: 0.35
+    BaseOrbitValue: 1
+    ReferenceOrbitMass: 0.1
+    IncomePerStage: 3
+    SlingshotValue: 0.6
+    SlingshotOrbitShare: 0.25
+    SlingshotGapMin: 0.35
+    SlingshotGapMax: 3.6
+    SlingshotClosenessBonus: 1.5
+    HazardSurfaceGravity: 15
+    HazardInfluence: 5
+    HazardSpeedMin: 0.25
+    HazardSpeedMax: 1
+    ShatterSpeed: 2.4
+    LargeBodyShatterSpeed: 0.9
+    MinBounceSpeed: 5
+    OrbitReplaceMargin: 1.2
+    ChipFraction: 0.4
+    ChipFragments: 4
+    Restitution: 0.55
+    FragmentSpeed: 3.2
+    DashSpeed: 26
+    DashDuration: 0.16
+    SurgeReachMultiplier: 2.6
+    SurgePullMultiplier: 3.5
+    SurgeHalfAngleDegrees: 34
+    ShockwavePush: 10
+    EvolveInvulnerability: 1.6
+    HitInvulnerability: 1.5
+    MaxRunSeconds: 300
+    EvolveStardustSeconds: 8
+    SpawnInnerRadius: 19.5
+    SpawnOuterRadius: 28
+    DespawnRadius: 34
+    SafeRadius: 6
+    DustCount: 190
+    RockCount: 46
+    DustMinRadius: 0.06
+    DustMaxRadius: 0.15
+    RockMinRadius: 0.2
+    RockMaxRadius: 0.55
+    RivalMinRadius: 0.75
+    RivalMaxRadius: 1.15
+    HazardMinRadius: 1.6
+    HazardMaxRadius: 3.4
+    DriftSpeedMax: 0.9
+    SpawnInterval: 0.2
+    MaxBodies: 4096
+    CometInterval: 13
+    CometSpeed: 8.5
+    CometRadius: 0.32

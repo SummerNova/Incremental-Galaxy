@@ -1,0 +1,251 @@
+using System;
+using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Events;
+
+namespace IncrementalGalaxy.Core.Simulation.Systems
+{
+    /// <summary>
+    /// What happens when a body reaches the player. It depends only on the body's size:
+    /// small ones are captured or absorbed, similar ones bounce and break, bigger ones are lethal.
+    /// </summary>
+    internal sealed class ContactSystem
+    {
+        private const float MinDistance = 0.0001f;
+        private const float PushOutMargin = 0.02f;
+        private const float MinGrowthCost = 0.0001f;
+
+        private int _lowestOrbitIndex;
+        private bool _lowestOrbitKnown;
+
+        public void Update(SimContext ctx)
+        {
+            PlayerState player = ctx.Player;
+            if (!player.IsAlive)
+            {
+                return;
+            }
+
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            ResolvedStats stats = ctx.Stats;
+            float captureRadius = OrbitRings.CaptureRadius(ctx);
+            _lowestOrbitKnown = false;
+
+            // Fragments made during this pass wait until the next tick.
+            int count = bodies.Count;
+            for (int i = 0; i < count; i++)
+            {
+                if (bodies.Phase[i] != BodyPhase.Free)
+                {
+                    continue;
+                }
+
+                float radius = bodies.Rad[i];
+                Vec2 offset = bodies.Pos[i] - player.Position;
+                float distance = offset.Length;
+
+                if (radius >= tuning.HazardMinRatio)
+                {
+                    if (distance < 1f + radius)
+                    {
+                        HitHazard(ctx, i, offset, distance);
+                        if (!player.IsAlive)
+                        {
+                            return;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (radius > stats.AbsorbRatio)
+                {
+                    if (distance < 1f + radius)
+                    {
+                        HitRival(ctx, i, offset, distance);
+                    }
+
+                    continue;
+                }
+
+                bool inCaptureZone = radius >= tuning.CaptureMinRatio && distance <= captureRadius && distance > 1f + radius;
+                if (inCaptureZone && TryCapture(ctx, i))
+                {
+                    captureRadius = OrbitRings.CaptureRadius(ctx);
+                    continue;
+                }
+
+                if (distance <= 1f + (radius * (1f - tuning.AbsorbContactDepth)))
+                {
+                    Absorb(ctx, i);
+                }
+            }
+        }
+
+        /// <summary>Starts absorbing a body: the player gains its mass and it sinks in.</summary>
+        internal static void Absorb(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            BodyTypeDef type = ctx.Definition.BodyTypes[bodies.Type[index]];
+            float radius = bodies.Rad[index];
+            float gain = type.Density * radius * radius * ctx.Stats.MassGain / MathF.Max(MinGrowthCost, ctx.CurrentStage.GrowthCost);
+            Vec2 position = bodies.Pos[index];
+
+            ctx.PendingMassGain += gain;
+            ctx.State.Absorbed++;
+
+            if (type.AddsTime && ctx.Stats.CometTimeBonus > 0f)
+            {
+                float added = ctx.AddTime(ctx.Stats.CometTimeBonus);
+                if (added > 0f)
+                {
+                    ctx.Events.Add(new TimeBonusEvent(position, added));
+                }
+            }
+
+            if (type.AbsorbStardustSeconds > 0f)
+            {
+                double amount = ctx.Tuning.BaseOrbitValue * ctx.EconomyScale * type.AbsorbStardustSeconds * ctx.Stats.StardustGain;
+                ctx.State.StardustEarned += amount;
+                ctx.Events.Add(new IncomeEvent(position, amount, IncomeSource.Absorb));
+            }
+
+            bodies.Phase[index] = BodyPhase.Absorbing;
+            bodies.Timer[index] = ctx.Tuning.AbsorbAnimationTime;
+            ctx.Events.Add(new AbsorbEvent(position, radius, bodies.Type[index], gain));
+        }
+
+        /// <summary>
+        /// Captures a body into orbit. When the orbit is full, a body worth clearly more than the
+        /// weakest one takes its place, so the player's income keeps up with its growth.
+        /// </summary>
+        private bool TryCapture(SimContext ctx, int index)
+        {
+            double value = OrbitRings.ValueOf(ctx, index);
+            if (ctx.State.OrbitCount < ctx.Stats.OrbitSlots)
+            {
+                Capture(ctx, index, value);
+                return true;
+            }
+
+            if (ctx.Stats.OrbitSlots <= 0)
+            {
+                return false;
+            }
+
+            if (!_lowestOrbitKnown)
+            {
+                _lowestOrbitIndex = OrbitRings.FindLowestValue(ctx);
+                _lowestOrbitKnown = true;
+            }
+
+            BodyStore bodies = ctx.Bodies;
+            if (_lowestOrbitIndex < 0 || value <= bodies.OrbitValue[_lowestOrbitIndex] * ctx.Tuning.OrbitReplaceMargin)
+            {
+                return false;
+            }
+
+            // The weakest orbiting body falls in and is absorbed, and the better one takes its place.
+            OrbitRings.Release(ctx, _lowestOrbitIndex);
+            Absorb(ctx, _lowestOrbitIndex);
+            _lowestOrbitKnown = false;
+            Capture(ctx, index, value);
+            return true;
+        }
+
+        private static void Capture(SimContext ctx, int index, double value)
+        {
+            BodyStore bodies = ctx.Bodies;
+            OrbitRings.Place(ctx, index, value);
+            ctx.State.Captured++;
+            ctx.State.StageCaptures++;
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[index], bodies.Rad[index], bodies.Type[index], value));
+        }
+
+        private static void HitRival(SimContext ctx, int index, Vec2 offset, float distance)
+        {
+            BodyStore bodies = ctx.Bodies;
+            PlayerState player = ctx.Player;
+            SimTuning tuning = ctx.Tuning;
+            float radius = bodies.Rad[index];
+            Vec2 normal = distance > MinDistance ? offset / distance : Vec2.Right;
+            float bodyMass = ctx.Definition.BodyTypes[bodies.Type[index]].Density * radius * radius;
+            float totalMass = 1f + bodyMass;
+            float overlap = (1f + radius) - distance;
+            player.Position -= normal * (overlap * bodyMass / totalMass);
+            bodies.Pos[index] += normal * (overlap / totalMass);
+
+            float closing = -Vec2.Dot(bodies.Vel[index] - player.Velocity, normal);
+            if (closing <= 0f)
+            {
+                return;
+            }
+
+            float impulse = (1f + tuning.Restitution) * closing / (1f + (1f / bodyMass));
+            player.Velocity -= normal * impulse;
+            bodies.Vel[index] += normal * (impulse / bodyMass);
+            ctx.Events.Add(new BounceEvent(player.Position + normal, closing));
+
+            if (player.IsDashing)
+            {
+                // A dash breaks a rival apart completely.
+                Fragments.Chip(ctx, index, 1f, normal);
+            }
+            else if (closing >= tuning.ShatterSpeed)
+            {
+                Fragments.Chip(ctx, index, tuning.ChipFraction, normal);
+            }
+        }
+
+        private static void HitHazard(SimContext ctx, int index, Vec2 offset, float distance)
+        {
+            BodyStore bodies = ctx.Bodies;
+            PlayerState player = ctx.Player;
+            SimTuning tuning = ctx.Tuning;
+            Vec2 normal = distance > MinDistance ? offset / distance : Vec2.Right;
+
+            if (player.InvulnerableTime > 0f)
+            {
+                BounceOff(ctx, index, normal);
+                return;
+            }
+
+            player.InvulnerableTime = tuning.HitInvulnerability;
+            BounceOff(ctx, index, normal);
+            if (player.ShieldCharges > 0)
+            {
+                player.ShieldCharges--;
+                ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], 0f, false));
+                return;
+            }
+
+            // Time is the player's health: a hit costs seconds, and only an empty clock ends the run.
+            float timeLost = MathF.Min(ctx.Stats.ImpactTimeLoss, ctx.State.TimeLeft);
+            ctx.State.TimeLeft -= timeLost;
+            bool destroyed = ctx.State.TimeLeft <= 0f;
+            ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], timeLost, destroyed));
+            if (destroyed)
+            {
+                ctx.State.TimeLeft = 0f;
+                player.IsAlive = false;
+                player.Velocity = Vec2.Zero;
+                ctx.EndRun(RunEndReason.Destroyed);
+            }
+        }
+
+        /// <summary>Pushes the player out of a bigger body and sends it away, without moving the body.</summary>
+        private static void BounceOff(SimContext ctx, int index, Vec2 normal)
+        {
+            BodyStore bodies = ctx.Bodies;
+            PlayerState player = ctx.Player;
+            SimTuning tuning = ctx.Tuning;
+            player.Position = bodies.Pos[index] - (normal * (1f + bodies.Rad[index] + PushOutMargin));
+            float closing = Vec2.Dot(player.Velocity - bodies.Vel[index], normal);
+            float pushOff = MathF.Max((1f + tuning.Restitution) * MathF.Max(closing, 0f), tuning.MinBounceSpeed);
+            player.Velocity -= normal * pushOff;
+            player.DashTimeLeft = 0f;
+            ctx.Events.Add(new BounceEvent(player.Position + normal, MathF.Max(closing, 0f)));
+        }
+    }
+}

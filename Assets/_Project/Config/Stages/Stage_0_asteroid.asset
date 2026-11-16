@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27346e3e590ef341bc21035197ea91a, type: 3}
+  m_Name: Stage_0_asteroid
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
+  _id: asteroid
+  _displayName: Asteroid
+  _traitText: A lone rock. Pull in dust to grow.
+  _materialName: 
+  _realMassStartKg: 1000000000000000
+  _realMassEndKg: 5e+20
+  _massFactor: 100
+  _growthCost: 1
+  _elementsAward: 0
+  _galaxyTarget: 0
+  _hazardCount: 3
+  _rivalCount: 6
+  _spawns:
+  - _type: {fileID: 11400000, guid: 71db6db26551bad48a79b932129e9644, type: 2}
+    _category: 0
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 53bc8e4ec3416f64da24bb6e6fb414e2, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 5e2e8495a7f509f48818de2a93c54847, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 1b3ed2a170d66204480cd323854cdb26, type: 2}
+    _category: 2
+    _weight: 1
+  - _type: {fileID: 11400000, guid: e138699e4b6b313409fa7e91bcc59654, type: 2}
+    _category: 3
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+    _category: 4
+    _weight: 1
+  _traits: []
+  _playerLook: 0
+  _playerColorA: {r: 0.8, g: 0.72, b: 0.62, a: 1}
+  _playerColorB: {r: 0.46, g: 0.39, b: 0.34, a: 1}
+  _playerGlow: 0.05
+  _accentColor: {r: 0.86, g: 0.76, b: 0.62, a: 1}

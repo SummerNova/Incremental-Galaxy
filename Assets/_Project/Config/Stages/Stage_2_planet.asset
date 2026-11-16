@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27346e3e590ef341bc21035197ea91a, type: 3}
+  m_Name: Stage_2_planet
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
+  _id: planet
+  _displayName: Rocky Planet
+  _traitText: An atmosphere forms. Your pull reaches 15% further.
+  _materialName: Iron
+  _realMassStartKg: 3e+23
+  _realMassEndKg: 6e+25
+  _massFactor: 110
+  _growthCost: 9
+  _elementsAward: 1
+  _galaxyTarget: 0
+  _hazardCount: 3
+  _rivalCount: 6
+  _spawns:
+  - _type: {fileID: 11400000, guid: 1b3ed2a170d66204480cd323854cdb26, type: 2}
+    _category: 0
+    _weight: 1
+  - _type: {fileID: 11400000, guid: e138699e4b6b313409fa7e91bcc59654, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: f461fdd9caf4d734b97a66c2f615653e, type: 2}
+    _category: 1
+    _weight: 1
+  - _type: {fileID: 11400000, guid: d6514427815f9644c9780937f8a7ac23, type: 2}
+    _category: 2
+    _weight: 1
+  - _type: {fileID: 11400000, guid: d0c9237a0f6ab2c4984f6e0d4fcb5d6a, type: 2}
+    _category: 3
+    _weight: 1
+  - _type: {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+    _category: 4
+    _weight: 1
+  _traits:
+  - _stat: 1
+    _op: 1
+    _value: 0.15
+  _playerLook: 2
+  _playerColorA: {r: 0.2, g: 0.5, b: 0.86, a: 1}
+  _playerColorB: {r: 0.36, g: 0.72, b: 0.36, a: 1}
+  _playerGlow: 0.3
+  _accentColor: {r: 0.42, g: 0.76, b: 1, a: 1}

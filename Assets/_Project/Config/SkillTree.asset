@@ -1,0 +1,784 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fcc6f537860cef439b3133ec7987401, type: 3}
+  m_Name: SkillTree
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.SkillTreeConfig
+  _nodes:
+  - _id: core
+    _displayName: First Light
+    _description: Your pull reaches 0.3 further.
+    _branch: 0
+    _position: {x: 0, y: 0}
+    _requires: []
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 250
+    _costGrowth: 1.6
+    _modifiers:
+    - _stat: 1
+      _op: 0
+      _value: 0.3
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_reach
+    _displayName: Wider Pull
+    _description: +0.3 reach per level.
+    _branch: 1
+    _position: {x: -0.00000006556708, y: 1.5}
+    _requires:
+    - core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 600
+    _costGrowth: 1.55
+    _modifiers:
+    - _stat: 1
+      _op: 0
+      _value: 0.3
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_pull
+    _displayName: Stronger Pull
+    _description: +15% pull strength per level.
+    _branch: 1
+    _position: {x: -0.00000012020632, y: 2.75}
+    _requires:
+    - g_reach
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 4500
+    _costGrowth: 1.6
+    _modifiers:
+    - _stat: 2
+      _op: 1
+      _value: 0.15
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_calm
+    _displayName: Steady Course
+    _description: Bigger bodies pull you 10% less per level.
+    _branch: 1
+    _position: {x: -1.2000002, y: 2.75}
+    _requires:
+    - g_reach
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 30000
+    _costGrowth: 1.8
+    _modifiers:
+    - _stat: 22
+      _op: 1
+      _value: -0.1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_well
+    _displayName: Deep Well
+    _description: +8% reach per level.
+    _branch: 1
+    _position: {x: -0.00000017484555, y: 4}
+    _requires:
+    - g_pull
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 160000
+    _costGrowth: 1.9
+    _modifiers:
+    - _stat: 1
+      _op: 1
+      _value: 0.08
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_grip
+    _displayName: Tidal Grip
+    _description: Absorb bodies 0.04 bigger per level.
+    _branch: 1
+    _position: {x: -0.00000022948478, y: 5.25}
+    _requires:
+    - g_well
+    _maxLevel: 3
+    _currency: 0
+    _baseCost: 2800000
+    _costGrowth: 2.3
+    _modifiers:
+    - _stat: 4
+      _op: 0
+      _value: 0.04
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: g_crush
+    _displayName: Crushing Gravity
+    _description: +25% pull strength per level.
+    _branch: 1
+    _position: {x: -0.000000284124, y: 6.5}
+    _requires:
+    - g_grip
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 120000000
+    _costGrowth: 2.1
+    _modifiers:
+    - _stat: 2
+      _op: 1
+      _value: 0.25
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_core
+    _displayName: Dense Core
+    _description: +12% mass from everything you absorb, per level.
+    _branch: 2
+    _position: {x: -1.299038, y: 0.7500001}
+    _requires:
+    - core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 500
+    _costGrowth: 1.55
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 0.12
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_spark
+    _displayName: Fusion Spark
+    _description: Twice the mass from everything you absorb.
+    _branch: 2
+    _position: {x: -1.7815697, y: 2.4142306}
+    _requires:
+    - m_core
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 1
+  - _id: m_accrete
+    _displayName: Accretion
+    _description: +15% mass per level.
+    _branch: 2
+    _position: {x: -2.3815699, y: 1.3750001}
+    _requires:
+    - m_core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 16000
+    _costGrowth: 1.7
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 0.15
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_ease
+    _displayName: Easy Evolution
+    _description: Each stage needs 4% less growth per level.
+    _branch: 2
+    _position: {x: -3.4641016, y: 2.0000002}
+    _requires:
+    - m_accrete
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 150000
+    _costGrowth: 1.9
+    _modifiers:
+    - _stat: 10
+      _op: 1
+      _value: -0.04
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_runaway
+    _displayName: Runaway Growth
+    _description: +25% mass per level.
+    _branch: 2
+    _position: {x: -4.5466332, y: 2.6250002}
+    _requires:
+    - m_ease
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 5600000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 0.25
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_furnace
+    _displayName: Stellar Furnace
+    _description: 2.5 times the mass from everything you absorb.
+    _branch: 2
+    _position: {x: -3.946633, y: 3.6642308}
+    _requires:
+    - m_runaway
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 2
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 1.5
+    _unlocks: 0
+    _requiredStage: 4
+  - _id: m_compress
+    _displayName: Compression
+    _description: Each stage needs 5% less growth per level.
+    _branch: 2
+    _position: {x: -5.629165, y: 3.2500005}
+    _requires:
+    - m_runaway
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 280000000
+    _costGrowth: 2.2
+    _modifiers:
+    - _stat: 10
+      _op: 1
+      _value: -0.05
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: m_singularity
+    _displayName: Singularity
+    _description: Three times the mass from everything you absorb.
+    _branch: 2
+    _position: {x: -6.7116966, y: 3.8750005}
+    _requires:
+    - m_compress
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 3
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 2
+    _unlocks: 0
+    _requiredStage: 6
+  - _id: o_slot
+    _displayName: Extra Orbit
+    _description: +1 orbit slot per level.
+    _branch: 3
+    _position: {x: -1.299038, y: -0.74999994}
+    _requires:
+    - core
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 750
+    _costGrowth: 1.9
+    _modifiers:
+    - _stat: 5
+      _op: 0
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_income
+    _displayName: Rich Orbits
+    _description: +20% stardust from orbiting bodies per level.
+    _branch: 3
+    _position: {x: -2.3815699, y: -1.3749999}
+    _requires:
+    - o_slot
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 3500
+    _costGrowth: 1.6
+    _modifiers:
+    - _stat: 6
+      _op: 1
+      _value: 0.2
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_sling
+    _displayName: Slingshot
+    _description: +50% stardust from orbiting bigger bodies per level.
+    _branch: 3
+    _position: {x: -1.78157, y: -2.4142303}
+    _requires:
+    - o_slot
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 28000
+    _costGrowth: 1.8
+    _modifiers:
+    - _stat: 7
+      _op: 1
+      _value: 0.5
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_heavy
+    _displayName: Heavy Moons
+    _description: +25% stardust from orbiting bodies per level.
+    _branch: 3
+    _position: {x: -3.4641016, y: -1.9999999}
+    _requires:
+    - o_income
+    _maxLevel: 3
+    _currency: 0
+    _baseCost: 80000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 6
+      _op: 1
+      _value: 0.25
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_rings
+    _displayName: Moon Rings
+    _description: +2 orbit slots per level.
+    _branch: 3
+    _position: {x: -4.5466332, y: -2.6249998}
+    _requires:
+    - o_heavy
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 1000000
+    _costGrowth: 2.2
+    _modifiers:
+    - _stat: 5
+      _op: 0
+      _value: 2
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_resonance
+    _displayName: Resonance
+    _description: 2.5 times the stardust from orbiting bodies.
+    _branch: 3
+    _position: {x: -5.146633, y: -1.5857693}
+    _requires:
+    - o_rings
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 6
+      _op: 1
+      _value: 1.5
+    _unlocks: 0
+    _requiredStage: 3
+  - _id: o_prism
+    _displayName: Stardust Prism
+    _description: +15% of all stardust per level.
+    _branch: 3
+    _position: {x: -5.629165, y: -3.2499998}
+    _requires:
+    - o_rings
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 17600000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 14
+      _op: 1
+      _value: 0.15
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: o_golden
+    _displayName: Golden Age
+    _description: Three times all stardust.
+    _branch: 3
+    _position: {x: -5.0291653, y: -4.2892303}
+    _requires:
+    - o_prism
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 2
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 14
+      _op: 1
+      _value: 2
+    _unlocks: 0
+    _requiredStage: 5
+  - _id: o_arms
+    _displayName: Galactic Arms
+    _description: +6 orbit slots per level.
+    _branch: 3
+    _position: {x: -6.7116966, y: -3.8749998}
+    _requires:
+    - o_prism
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 3200000000
+    _costGrowth: 2.5
+    _modifiers:
+    - _stat: 5
+      _op: 0
+      _value: 6
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: t_long
+    _displayName: Long Night
+    _description: +6 seconds on the clock per level.
+    _branch: 4
+    _position: {x: 0.00000001788732, y: -1.5}
+    _requires:
+    - core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 1000
+    _costGrowth: 1.7
+    _modifiers:
+    - _stat: 8
+      _op: 0
+      _value: 6
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: t_wind
+    _displayName: Second Wind
+    _description: +2 seconds restored at each evolution, per level.
+    _branch: 4
+    _position: {x: 0.000000032793423, y: -2.75}
+    _requires:
+    - t_long
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 13000
+    _costGrowth: 1.7
+    _modifiers:
+    - _stat: 9
+      _op: 0
+      _value: 2
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: t_skin
+    _displayName: Thick Crust
+    _description: Lose 1 second less per impact, per level.
+    _branch: 4
+    _position: {x: 1.2, y: -2.75}
+    _requires:
+    - t_long
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 26000
+    _costGrowth: 1.8
+    _modifiers:
+    - _stat: 13
+      _op: 0
+      _value: -1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: t_comets
+    _displayName: Comets
+    _description: Comets cross space. Absorb one for 3 more seconds.
+    _branch: 4
+    _position: {x: 0.000000047699523, y: -4}
+    _requires:
+    - t_wind
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 120000
+    _costGrowth: 1
+    _modifiers: []
+    _unlocks: 4
+    _requiredStage: 0
+  - _id: t_shield
+    _displayName: Magnetosphere
+    _description: The first impact of each run costs no time.
+    _branch: 4
+    _position: {x: 1.2, y: -4}
+    _requires:
+    - t_skin
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 20
+      _op: 0
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 2
+  - _id: t_tails
+    _displayName: Comet Tails
+    _description: +1 second per comet, per level.
+    _branch: 4
+    _position: {x: 0.00000006260562, y: -5.25}
+    _requires:
+    - t_comets
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 1280000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 21
+      _op: 0
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: t_deep
+    _displayName: Deep Time
+    _description: +15 seconds on the clock per level.
+    _branch: 4
+    _position: {x: 0.00000007751172, y: -6.5}
+    _requires:
+    - t_tails
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 25600000
+    _costGrowth: 2.1
+    _modifiers:
+    - _stat: 8
+      _op: 0
+      _value: 15
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: c_dust
+    _displayName: Dust Clouds
+    _description: +12% more matter in space per level.
+    _branch: 5
+    _position: {x: 1.2990379, y: -0.75000024}
+    _requires:
+    - core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 900
+    _costGrowth: 1.6
+    _modifiers:
+    - _stat: 11
+      _op: 1
+      _value: 0.12
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: c_veins
+    _displayName: Rich Veins
+    _description: +4% chance of rich matter per level.
+    _branch: 5
+    _position: {x: 2.3815696, y: -1.3750005}
+    _requires:
+    - c_dust
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 9500
+    _costGrowth: 1.7
+    _modifiers:
+    - _stat: 12
+      _op: 0
+      _value: 0.04
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: c_fields
+    _displayName: Dense Fields
+    _description: +20% more matter per level.
+    _branch: 5
+    _position: {x: 3.4641013, y: -2.0000007}
+    _requires:
+    - c_veins
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 1040000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 11
+      _op: 1
+      _value: 0.2
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: c_nebula
+    _displayName: Nebula
+    _description: 60% more matter in space.
+    _branch: 5
+    _position: {x: 2.864101, y: -3.0392313}
+    _requires:
+    - c_fields
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 11
+      _op: 1
+      _value: 0.6
+    _unlocks: 0
+    _requiredStage: 3
+  - _id: c_belt
+    _displayName: Treasure Belt
+    _description: +6% chance of rich matter per level.
+    _branch: 5
+    _position: {x: 4.546633, y: -2.625001}
+    _requires:
+    - c_fields
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 26000000
+    _costGrowth: 2.1
+    _modifiers:
+    - _stat: 12
+      _op: 0
+      _value: 0.06
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: c_core
+    _displayName: Galactic Core
+    _description: +30% more matter per level.
+    _branch: 5
+    _position: {x: 5.6291647, y: -3.2500012}
+    _requires:
+    - c_belt
+    _maxLevel: 3
+    _currency: 0
+    _baseCost: 1200000000
+    _costGrowth: 2.4
+    _modifiers:
+    - _stat: 11
+      _op: 1
+      _value: 0.3
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_thrust
+    _displayName: Thrusters
+    _description: +6% speed per level.
+    _branch: 6
+    _position: {x: 1.299038, y: 0.75}
+    _requires:
+    - core
+    _maxLevel: 5
+    _currency: 0
+    _baseCost: 1250
+    _costGrowth: 1.6
+    _modifiers:
+    - _stat: 0
+      _op: 1
+      _value: 0.06
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_dash
+    _displayName: Dash
+    _description: A burst of speed that breaks rivals apart.
+    _branch: 6
+    _position: {x: 2.3815699, y: 1.375}
+    _requires:
+    - a_thrust
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers: []
+    _unlocks: 1
+    _requiredStage: 1
+  - _id: a_dash_cd
+    _displayName: Quick Dash
+    _description: Dash recharges 0.5 seconds faster per level.
+    _branch: 6
+    _position: {x: 2.9815698, y: 0.33576953}
+    _requires:
+    - a_dash
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 52000
+    _costGrowth: 1.8
+    _modifiers:
+    - _stat: 15
+      _op: 0
+      _value: -0.5
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_surge
+    _displayName: Gravity Surge
+    _description: Aim a burst of pull that reaches much further.
+    _branch: 6
+    _position: {x: 3.4641016, y: 2}
+    _requires:
+    - a_dash
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 1
+    _costGrowth: 1
+    _modifiers: []
+    _unlocks: 2
+    _requiredStage: 2
+  - _id: a_surge_len
+    _displayName: Long Surge
+    _description: +0.5 seconds of surge per level.
+    _branch: 6
+    _position: {x: 4.0641017, y: 0.96076953}
+    _requires:
+    - a_surge
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 840000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 17
+      _op: 0
+      _value: 0.5
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_surge_cd
+    _displayName: Surge Recharge
+    _description: Surge recharges 1 second faster per level.
+    _branch: 6
+    _position: {x: 2.8641014, y: 3.0392303}
+    _requires:
+    - a_surge
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 1700000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 16
+      _op: 0
+      _value: -1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_shock
+    _displayName: Shockwave
+    _description: A blast that shatters rivals and shoves bigger bodies away.
+    _branch: 6
+    _position: {x: 4.5466332, y: 2.625}
+    _requires:
+    - a_surge
+    _maxLevel: 1
+    _currency: 1
+    _baseCost: 2
+    _costGrowth: 1
+    _modifiers: []
+    _unlocks: 3
+    _requiredStage: 3
+  - _id: a_shock_r
+    _displayName: Wide Shockwave
+    _description: +1 shockwave reach per level.
+    _branch: 6
+    _position: {x: 5.146633, y: 1.5857695}
+    _requires:
+    - a_shock
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 16800000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 19
+      _op: 0
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: a_shock_cd
+    _displayName: Shockwave Recharge
+    _description: Shockwave recharges 2 seconds faster per level.
+    _branch: 6
+    _position: {x: 3.9466333, y: 3.6642303}
+    _requires:
+    - a_shock
+    _maxLevel: 4
+    _currency: 0
+    _baseCost: 25600000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 18
+      _op: 0
+      _value: -2
+    _unlocks: 0
+    _requiredStage: 0

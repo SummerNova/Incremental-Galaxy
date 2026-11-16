@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using IncrementalGalaxy.Core.Economy;
+using IncrementalGalaxy.Core.Stats;
+
+namespace IncrementalGalaxy.Core.Definitions
+{
+    /// <summary>
+    /// Checks a game definition for mistakes that would break play, such as a skill node nobody
+    /// can reach or a milestone currency that can't pay for everything it buys.
+    /// </summary>
+    public static class DefinitionValidator
+    {
+        private static readonly SpawnCategory[] RequiredCategories =
+        {
+            SpawnCategory.Dust, SpawnCategory.Rock, SpawnCategory.Rival, SpawnCategory.Hazard,
+        };
+
+        private static readonly StatId[] RequiredPositiveStats =
+        {
+            StatId.MoveSpeed, StatId.GravityReach, StatId.GravityPull, StatId.MassGain, StatId.AbsorbRatio,
+            StatId.OrbitSlots, StatId.OrbitIncome, StatId.RunDuration, StatId.EvolveEffort,
+            StatId.MatterDensity, StatId.StardustGain,
+        };
+
+        /// <summary>Returns every problem found. An empty list means the definition is sound.</summary>
+        public static List<string> Validate(GameDefinition definition)
+        {
+            List<string> errors = new List<string>();
+            if (definition == null)
+            {
+                errors.Add("The game definition is missing.");
+                return errors;
+            }
+
+            ValidateStats(definition, errors);
+            ValidateStages(definition, errors);
+            ValidateTree(definition, errors);
+            return errors;
+        }
+
+        private static void ValidateStats(GameDefinition definition, List<string> errors)
+        {
+            foreach (StatId stat in RequiredPositiveStats)
+            {
+                if (!definition.BaseStats.TryGetValue(stat, out float value) || value <= 0f)
+                {
+                    errors.Add($"Base stat {stat} must be above zero.");
+                }
+            }
+        }
+
+        private static void ValidateStages(GameDefinition definition, List<string> errors)
+        {
+            if (definition.Stages.Count < 2)
+            {
+                errors.Add("The game needs at least two growth stages.");
+                return;
+            }
+
+            for (int s = 0; s < definition.Stages.Count; s++)
+            {
+                StageDef stage = definition.Stages[s];
+                bool isLast = s == definition.Stages.Count - 1;
+                if (string.IsNullOrWhiteSpace(stage.Id))
+                {
+                    errors.Add($"Stage {s} has no id.");
+                }
+
+                if (!isLast && stage.MassFactor <= 1f)
+                {
+                    errors.Add($"Stage '{stage.Id}' needs a mass factor above 1.");
+                }
+
+                if (stage.GrowthCost <= 0f)
+                {
+                    errors.Add($"Stage '{stage.Id}' needs a growth cost above 0.");
+                }
+
+                if (stage.RealMassStartKg <= 0d || stage.RealMassEndKg <= stage.RealMassStartKg)
+                {
+                    errors.Add($"Stage '{stage.Id}' needs a real mass range that goes up.");
+                }
+
+                if (isLast && stage.GalaxyTarget <= 0)
+                {
+                    errors.Add($"The last stage '{stage.Id}' needs a galaxy target, or the game can't be won.");
+                }
+
+                foreach (SpawnCategory category in RequiredCategories)
+                {
+                    if (!HasPlainSpawn(definition, stage, category))
+                    {
+                        errors.Add($"Stage '{stage.Id}' has no ordinary body type to spawn as {category}.");
+                    }
+                }
+
+                for (int i = 0; i < stage.Spawns.Count; i++)
+                {
+                    SpawnEntryDef entry = stage.Spawns[i];
+                    if (entry.TypeIndex < 0 || entry.TypeIndex >= definition.BodyTypes.Count)
+                    {
+                        errors.Add($"Stage '{stage.Id}' spawn {i} points at a body type that doesn't exist.");
+                    }
+                    else if (entry.Weight <= 0f)
+                    {
+                        errors.Add($"Stage '{stage.Id}' spawn {i} needs a weight above zero.");
+                    }
+                }
+            }
+        }
+
+        private static bool HasPlainSpawn(GameDefinition definition, StageDef stage, SpawnCategory category)
+        {
+            for (int i = 0; i < stage.Spawns.Count; i++)
+            {
+                SpawnEntryDef entry = stage.Spawns[i];
+                bool inRange = entry.TypeIndex >= 0 && entry.TypeIndex < definition.BodyTypes.Count;
+                if (entry.Category == category && inRange && !definition.BodyTypes[entry.TypeIndex].IsRich)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void ValidateTree(GameDefinition definition, List<string> errors)
+        {
+            IReadOnlyList<SkillNodeDef> nodes = definition.Tree.Nodes;
+            HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+            bool hasRoot = false;
+            double elementsCost = 0d;
+
+            foreach (SkillNodeDef node in nodes)
+            {
+                if (string.IsNullOrWhiteSpace(node.Id))
+                {
+                    errors.Add("A skill node has no id.");
+                    continue;
+                }
+
+                if (!ids.Add(node.Id))
+                {
+                    errors.Add($"Skill node id '{node.Id}' is used twice.");
+                }
+
+                hasRoot |= node.Requires.Count == 0;
+                if (node.MaxLevel < 1)
+                {
+                    errors.Add($"Skill node '{node.Id}' needs at least one level.");
+                }
+
+                if (node.BaseCost <= 0d || node.CostGrowth < 1d)
+                {
+                    errors.Add($"Skill node '{node.Id}' needs a cost above zero that never shrinks.");
+                }
+
+                if (node.RequiredStage < 0 || node.RequiredStage >= definition.Stages.Count)
+                {
+                    errors.Add($"Skill node '{node.Id}' requires a stage that doesn't exist.");
+                }
+
+                if (node.Modifiers.Count == 0 && node.Unlocks == FeatureId.None)
+                {
+                    errors.Add($"Skill node '{node.Id}' does nothing.");
+                }
+
+                foreach (string required in node.Requires)
+                {
+                    if (!definition.Tree.TryGet(required, out _))
+                    {
+                        errors.Add($"Skill node '{node.Id}' requires '{required}', which doesn't exist.");
+                    }
+                }
+
+                if (node.Currency == CurrencyType.Elements)
+                {
+                    for (int level = 0; level < node.MaxLevel; level++)
+                    {
+                        elementsCost += CostFormula.NodeCost(node.BaseCost, node.CostGrowth, level);
+                    }
+                }
+            }
+
+            if (nodes.Count > 0 && !hasRoot)
+            {
+                errors.Add("The skill tree has no starting node (one that requires nothing).");
+            }
+
+            ValidateReachability(definition, errors);
+
+            // Elements are only awarded once per stage, so the supply is fixed. Every node bought
+            // with them must stay affordable, or a player could be locked out for good.
+            double elementsSupply = 0d;
+            foreach (StageDef stage in definition.Stages)
+            {
+                elementsSupply += Math.Max(0, stage.ElementsAward);
+            }
+
+            if (elementsCost > elementsSupply)
+            {
+                errors.Add($"Element nodes cost {elementsCost} in total, but the stages only award {elementsSupply}.");
+            }
+        }
+
+        private static void ValidateReachability(GameDefinition definition, List<string> errors)
+        {
+            IReadOnlyList<SkillNodeDef> nodes = definition.Tree.Nodes;
+            HashSet<string> reached = new HashSet<string>(StringComparer.Ordinal);
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (SkillNodeDef node in nodes)
+                {
+                    if (reached.Contains(node.Id))
+                    {
+                        continue;
+                    }
+
+                    bool open = node.Requires.Count == 0;
+                    for (int i = 0; i < node.Requires.Count && !open; i++)
+                    {
+                        open = reached.Contains(node.Requires[i]);
+                    }
+
+                    if (open)
+                    {
+                        reached.Add(node.Id);
+                        grew = true;
+                    }
+                }
+            }
+
+            foreach (SkillNodeDef node in nodes)
+            {
+                if (!string.IsNullOrWhiteSpace(node.Id) && !reached.Contains(node.Id))
+                {
+                    errors.Add($"Skill node '{node.Id}' can never be reached from a starting node.");
+                }
+            }
+        }
+    }
+}

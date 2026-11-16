@@ -40,6 +40,37 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>How long a body takes to sink into the player once absorbed.</summary>
         public float AbsorbAnimationTime = 0.14f;
 
+        // ---- Mass damage
+        // DESIGN-TBD: which sizes are safe to absorb by touch, how much a risky touch costs, how much
+        // mass a hit by a bigger body costs, and what an orbiting body can absorb.
+
+        /// <summary>
+        /// Food up to this size, in player radii, is safe: the player's pull takes it in without a
+        /// touch, and touching it costs nothing. Bigger food still absorbs on touch, but chips mass off.
+        /// </summary>
+        public float SafeAbsorbRatio = 0.35f;
+
+        /// <summary>Safe food this close to the player's centre is absorbed without touching it.</summary>
+        public float PassiveAbsorbReach = 1.5f;
+
+        /// <summary>
+        /// Absorbing a body at the absorb limit by touch breaks off this share of the mass it gave.
+        /// The share falls to nothing at the safe size.
+        /// </summary>
+        public float TouchDamageShare = 0.5f;
+
+        /// <summary>
+        /// A hit by a bigger body breaks this much mass off the pair, split so that the bigger of the
+        /// two loses the smaller share of its own mass.
+        /// </summary>
+        public float HitMassLoss = 0.15f;
+
+        /// <summary>A body in orbit absorbs free bodies up to this fraction of its own radius, for the player.</summary>
+        public float OrbiterAbsorbRatio = 0.6f;
+
+        /// <summary>Seconds before mass broken off the player can be pulled back in, so the loss is felt.</summary>
+        public float EjectGraceSeconds = 1f;
+
         // ---- Orbits
         public float FirstRingRadius = 1.9f;
 

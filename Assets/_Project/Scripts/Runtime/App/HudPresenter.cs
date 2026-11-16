@@ -43,6 +43,10 @@ namespace IncrementalGalaxy.Runtime.App
         /// <summary>Where income numbers appear, in player radii from the player: on one side, then the other.</summary>
         private const float IncomeTextSide = 1.5f;
         private const float IncomeTextRise = 1.1f;
+        private const double PercentPerUnit = 100d;
+
+        /// <summary>Mass losses under one percent are left out of the hit text.</summary>
+        private const double MinShownPercent = 1d;
 
         private readonly HudView _hud;
         private readonly FloatingTextLayer _floating;
@@ -114,6 +118,13 @@ namespace IncrementalGalaxy.Runtime.App
         private static string Seconds(float seconds)
         {
             return seconds.ToString("0.#", CultureInfo.InvariantCulture) + "s";
+        }
+
+        /// <summary>The share of mass a hit cost, as "  -12% mass", or nothing when it cost none worth showing.</summary>
+        private static string MassText(double share)
+        {
+            double percent = share * PercentPerUnit;
+            return percent < MinShownPercent ? string.Empty : "  -" + percent.ToString("0", CultureInfo.InvariantCulture) + "% mass";
         }
 
         private static string Elements(double amount)
@@ -228,7 +239,8 @@ namespace IncrementalGalaxy.Runtime.App
             {
                 PlayerHitEvent hit = hits[i];
                 bool shielded = hit.TimeLost <= 0f;
-                _floating.Spawn(_camera, hit.Position.ToVector2(), shielded ? "Shielded" : "-" + Seconds(hit.TimeLost), shielded ? FloatingStyle.Time : FloatingStyle.Damage);
+                string text = shielded ? "Shielded" : "-" + Seconds(hit.TimeLost) + MassText(hit.MassLost);
+                _floating.Spawn(_camera, hit.Position.ToVector2(), text, shielded ? FloatingStyle.Time : FloatingStyle.Damage);
             }
 
             if (_isNewPlayer && !_promptedCapture && events.Captures.Count > 0)

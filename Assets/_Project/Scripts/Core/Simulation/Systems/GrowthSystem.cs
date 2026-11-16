@@ -58,15 +58,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         private static void ApplyGrowth(SimContext ctx)
         {
-            if (ctx.PendingMassGain <= 0d)
+            if (ctx.PendingMassGain == 0d)
             {
                 return;
             }
 
             PlayerState player = ctx.Player;
             double oldMass = player.Mass;
-            player.Mass = oldMass * (1d + ctx.PendingMassGain);
+            // Mass can be lost too, but never below the stage's starting mass, so no stage is ever lost.
+            player.Mass = Math.Max(player.StageStartMass, oldMass * (1d + ctx.PendingMassGain));
             ctx.PendingMassGain = 0d;
+            if (player.Mass == oldMass)
+            {
+                return;
+            }
 
             // Mass is area, so the radius grows with the square root.
             float shrink = (float)Math.Sqrt(oldMass / player.Mass);

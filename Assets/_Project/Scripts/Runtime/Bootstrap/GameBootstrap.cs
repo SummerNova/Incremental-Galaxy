@@ -48,6 +48,7 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
         private SettingsApplier _settingsApplier;
         private SettingsPresenter _settingsPresenter;
         private TreePresenter _treePresenter;
+        private TutorialPresenter _tutorials;
         private GameFlow _flow;
 
         /// <summary>When true, the autopilot plays instead of the player.</summary>
@@ -90,10 +91,11 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             _settingsApplier = new SettingsApplier(settings, _cameraRig, _backdrop, ui.Floating);
             _settingsPresenter = new SettingsPresenter(ui.Settings, settings, _bindings, ui.Dialog);
             _treePresenter = new TreePresenter(ui.Tree, definition, settings);
+            _tutorials = new TutorialPresenter(ui.Tutorial, _hints);
             HudPresenter hud = new HudPresenter(ui.Hud, ui.Floating, _config, _cameraRig.Camera, _hints, settings);
             PlayerProfiles profiles = new PlayerProfiles(definition, saves, time, log);
 
-            _flow = new GameFlow(definition, ui, _input, _runs, world, profiles, settings, hud, _treePresenter, _settingsPresenter, time);
+            _flow = new GameFlow(definition, ui, _input, _runs, world, profiles, settings, hud, _treePresenter, _settingsPresenter, _tutorials, time);
             _flow.Start();
         }
 
@@ -134,6 +136,7 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             _flow.Shutdown();
             _flow.Dispose();
             _treePresenter.Dispose();
+            _tutorials.Dispose();
             _settingsPresenter.Dispose();
             _settingsApplier.Dispose();
             _hints.Dispose();

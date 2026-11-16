@@ -65,45 +65,73 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float HitMassLoss = 0.15f;
 
-        /// <summary>A body in orbit absorbs free bodies up to this fraction of its own radius, for the player.</summary>
-        public float OrbiterAbsorbRatio = 0.6f;
+        /// <summary>
+        /// A moon that merges past the player's absorb limit breaks apart. Its pieces fly out at
+        /// this share of the normal fragment speed, so they stay near the orbit to be caught again.
+        /// </summary>
+        // DESIGN-TBD: how hard an overgrown moon breaks apart.
+        public float MergeBreakSpeed = 0.3f;
 
         /// <summary>Seconds before mass broken off the player can be pulled back in, so the loss is felt.</summary>
         public float EjectGraceSeconds = 1f;
 
         // ---- Orbits
-        // DESIGN-TBD: the size that counts as "significant mass", how many share a ring, the moon
-        // limits, and how loosely the orbit follows the player.
+        // Every captured body really orbits what it was captured by: gravity is integrated each
+        // step, so orbits can be elliptical, speed up near their parent and slow down far out, and
+        // bend when the parent moves. On top of the physics, bodies push each other apart like a
+        // gas, and each one gently steers so its orbit doesn't crash into its parent.
+        // DESIGN-TBD: every orbit value here.
 
-        /// <summary>The belt: the innermost ring, which small bodies all share.</summary>
-        public float FirstRingRadius = 1.9f;
+        /// <summary>A body whose surface comes this close to the player's surface can be captured.</summary>
+        public float CaptureReach = 1.2f;
 
-        /// <summary>Bodies at least this big, in player radii, take a ring of their own outside the belt.</summary>
-        public float MajorOrbiterRatio = 0.4f;
+        /// <summary>
+        /// The player's gravity in orbit units (G times mass). A circular orbit at radius r turns at
+        /// sqrt(this / r^3) radians a second. A body's own gravity scales with its area.
+        /// </summary>
+        public float OrbitGravity = 46f;
 
-        /// <summary>The gap between the rings of big bodies, starting from the belt.</summary>
-        public float MajorRingSpacing = 1.1f;
+        /// <summary>Softening length that keeps gravity finite very close to the centre.</summary>
+        public float OrbitSoftening = 0.15f;
 
-        /// <summary>How many big bodies one ring holds.</summary>
-        public int BodiesPerMajorRing = 1;
+        /// <summary>Physics steps per simulation step for orbits, so close, fast orbits stay accurate.</summary>
+        public int OrbitSubsteps = 2;
 
-        /// <summary>Angular speed on the first ring, in radians per second. Outer rings turn slower.</summary>
-        public float OrbitAngularSpeed = 1.7f;
+        /// <summary>
+        /// The share of the parent's own acceleration its orbiting bodies are carried along with.
+        /// 1 moves them rigidly with it. Lower lets the orbit swing and stretch when the parent moves.
+        /// </summary>
+        public float OrbitCarry = 0.85f;
 
-        /// <summary>How fast a captured body settles onto its ring.</summary>
-        public float OrbitSettleRate = 5f;
+        /// <summary>The most the parent's movement can push its orbit, per second squared, so a dash bends it but doesn't throw it away.</summary>
+        public float OrbitMaxShake = 12f;
 
-        /// <summary>How far outside the belt a body can be and still get captured. Big bodies then move out to their own ring.</summary>
-        public float CaptureMargin = 0.35f;
+        /// <summary>Bodies closer than this many times their summed radii push each other apart.</summary>
+        public float PressureRange = 2.2f;
 
-        /// <summary>How fast the centre of the rings catches up with the player. Lower trails further behind.</summary>
-        public float OrbitFollowRate = 4f;
+        /// <summary>How hard bodies push apart at contact. It fades to nothing at the pressure range.</summary>
+        public float PressureStrength = 8f;
 
-        /// <summary>How hard an orbiting body is pulled back to its place on the ring.</summary>
-        public float OrbitSpringRate = 10f;
+        /// <summary>The gap above the parent's surface an orbit's lowest point tries to keep, in the parent's radii.</summary>
+        public float SafePeriapsisGap = 0.15f;
 
-        /// <summary>An orbiting body this far from its place on the ring breaks away and flies free.</summary>
-        public float OrbitBreakDistance = 2.5f;
+        /// <summary>The most a body can thrust to raise a low orbit, per second squared.</summary>
+        public float OrbitKeepThrust = 14f;
+
+        /// <summary>How quickly a low orbit closes the gap to circular speed, per second.</summary>
+        public float OrbitKeepGain = 5f;
+
+        /// <summary>How fast an orbit's in-and-out motion is damped, which slowly rounds ellipses off.</summary>
+        public float OrbitRounding = 0.4f;
+
+        /// <summary>
+        /// A slight drag on each orbit, so bodies settle inward until the crowd's pressure holds
+        /// them. It makes the orbit densest close to its parent.
+        /// </summary>
+        public float OrbitSettling = 0.03f;
+
+        /// <summary>A body further than this from its parent, in the parent's radii, has escaped and flies free.</summary>
+        public float OrbitEscapeRadius = 6f;
 
         // ---- Moons
         /// <summary>How many moons a body in the player's orbit can hold.</summary>
@@ -118,18 +146,12 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>A body this close to a host's centre, in the host's radii, can become its moon.</summary>
         public float MoonCaptureReach = 2.6f;
 
-        /// <summary>The radius moons circle at, in their host's radii.</summary>
-        public float MoonRingFactor = 1.9f;
-
-        /// <summary>Angular speed of moons, in radians per second.</summary>
-        public float MoonAngularSpeed = 3f;
-
         /// <summary>The share of a body's normal orbit income it earns as a moon. Keeps the game's length near its target.</summary>
         public float MoonValueShare = 0.3f;
 
         // ---- Economy
         /// <summary>Stardust per second from a standard orbiting body at the start of a run.</summary>
-        public float BaseOrbitValue = 1f;
+        public float BaseOrbitValue = 3f;
 
         /// <summary>The relative mass of a "standard" orbiting body.</summary>
         public float ReferenceOrbitMass = 0.1f;
@@ -167,7 +189,7 @@ namespace IncrementalGalaxy.Core.Definitions
         public float HazardSurfaceGravity = 15f;
 
         /// <summary>How far a bigger body's pull reaches, in its own radii.</summary>
-        public float HazardInfluence = 5f;
+        public float HazardInfluence = 3f;
 
         public float HazardSpeedMin = 0.25f;
 
@@ -192,7 +214,7 @@ namespace IncrementalGalaxy.Core.Definitions
         public float ForagerGrowthShare = 0.5f;
 
         /// <summary>It stops growing at this radius, in player radii, so the field stays readable.</summary>
-        public float ForagerMaxRadius = 4f;
+        public float ForagerMaxRadius = 9f;
 
         /// <summary>Food this close to the player is left alone, so foragers never come at the player.</summary>
         public float ForagerPlayerBuffer = 6f;
@@ -260,7 +282,7 @@ namespace IncrementalGalaxy.Core.Definitions
         public float DespawnRadius = 34f;
 
         /// <summary>Nothing dangerous starts a run closer than this.</summary>
-        public float SafeRadius = 6f;
+        public float SafeRadius = 8f;
 
         public int DustCount = 190;
 
@@ -272,15 +294,15 @@ namespace IncrementalGalaxy.Core.Definitions
 
         public float RockMinRadius = 0.2f;
 
-        public float RockMaxRadius = 0.55f;
+        public float RockMaxRadius = 0.4f;
 
         public float RivalMinRadius = 0.75f;
 
         public float RivalMaxRadius = 1.15f;
 
-        public float HazardMinRadius = 1.6f;
+        public float HazardMinRadius = 3f;
 
-        public float HazardMaxRadius = 3.4f;
+        public float HazardMaxRadius = 7.5f;
 
         public float DriftSpeedMax = 0.9f;
 

@@ -308,6 +308,17 @@ Shader "IncrementalGalaxy/Bodies"
                 return float4(color.rgb * alpha, alpha * 0.25);
             }
 
+            // A line through the middle of the quad, from -direction to +direction. Used for the
+            // tether between a body and what it orbits.
+            float4 Tether(float2 local, float4 color, float thickness, float2 direction)
+            {
+                float along = clamp(dot(local, direction), -1.0, 1.0);
+                float distance = length(local - along * direction);
+                float soft = max(fwidth(distance), 0.0001);
+                float alpha = smoothstep(thickness + soft, thickness * 0.3, distance) * color.a;
+                return float4(color.rgb * alpha, alpha * 0.6);
+            }
+
             float4 Frag(Varyings input) : SV_Target
             {
                 float look = input.data.x;
@@ -333,7 +344,8 @@ Shader "IncrementalGalaxy/Bodies"
                 else if (look < 20.5) { result = Ring(distance, input.colorA, param); }
                 else if (look < 21.5) { result = Glow(distance, input.colorA, param); }
                 else if (look < 22.5) { result = Cone(input.local, distance, input.colorA, param, input.colorB.x); }
-                else { result = Band(distance, input.colorA, param); }
+                else if (look < 23.5) { result = Band(distance, input.colorA, param); }
+                else { result = Tether(input.local, input.colorA, param, input.colorB.xy); }
 
                 return result * input.data.w;
             }

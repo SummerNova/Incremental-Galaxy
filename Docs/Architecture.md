@@ -26,7 +26,7 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 | Area | Types | Notes |
 |---|---|---|
 | Definitions | `GameDefinition`, `StageDef`, `BodyTypeDef`, `SkillNodeDef`, `SimTuning`, `DefinitionValidator` | Plain data the rules run on. Built from config assets at start-up. |
-| Simulation | `RunSimulation`, `SimContext`, `BodyStore`, the `Systems` | One run. Fixed 60 Hz step, seeded random, no engine calls. See ADR 0002. Orbit rings, moons and the trailing orbit: ADR 0006. |
+| Simulation | `RunSimulation`, `SimContext`, `BodyStore`, the `Systems` | One run. Fixed 60 Hz step, seeded random, no engine calls. See ADR 0002. Moons of moons: ADR 0006. Physical orbits, pressure, tethers and merging: ADR 0007. |
 | Events | `SimEvents` and its structs | What happened this step. Views read the lists once a frame, then clear them. |
 | Stats | `StatBlock`, `ResolvedStats`, `FeatureSet` | (base + added) x multipliers. Skill nodes and stage traits are modifiers. |
 | Progression | `SkillTreeState`, `CostFormula`, `Wallet` | What the player owns and what the next level costs. |
@@ -35,7 +35,7 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 | Settings | `SettingsService`, `SettingsData` | One settings file shared by all slots. |
 | Formatting | `NumberFormatter`, `MassFormatter`, `TimeFormatter` | The only places a number becomes text. |
 
-A simulation step runs the systems in this order: player movement, body movement and gravity (orbits and moons included), foraging (rivals and bigger bodies turn toward food, eat, catch moons, and lose moons the player out-pulls), collisions between bigger bodies, contacts (absorb, capture, bounce, hit), the orbit feeding itself (moons and absorbing), shockwave, income, growth and evolution, spawning. The player's radius is always 1: growing shrinks everything else.
+A simulation step runs the systems in this order: player movement, free bodies and gravity, orbit physics (gravity, pressure, orbit keeping, falling in and escaping), foraging (rivals and bigger bodies turn toward food, eat, catch moons, and lose moons the player out-pulls), collisions between bigger bodies, contacts (absorb, capture, bounce, hit), moons catching moons of their own, moon collisions (merging, breaking apart, being taken), shockwave, income, growth and evolution, spawning. The player's radius is always 1: growing shrinks everything else.
 
 ## Runtime
 

@@ -18,6 +18,8 @@ namespace IncrementalGalaxy.Core.Simulation
         private const float RivalCrowdDistance = 2.5f;
         private const int RivalsForShockwave = 2;
         private const float DistanceBias = 0.5f;
+        private const float RivalAvoidGap = 1.5f;
+        private const float RivalAvoidStrength = 1.5f;
 
         public PlayerIntent Decide(RunSimulation simulation)
         {
@@ -38,6 +40,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Vec2 target = Vec2.Zero;
             float bestScore = 0f;
             int rivalsNear = 0;
+            float orbitReach = OrbitReach(simulation);
 
             for (int i = 0; i < positions.Length; i++)
             {
@@ -52,7 +55,8 @@ namespace IncrementalGalaxy.Core.Simulation
 
                 if (radius >= hazardRatio)
                 {
-                    float gap = distance - radius - 1f;
+                    // Keep the whole orbit clear, not just the player's body: bigger bodies take moons.
+                    float gap = distance - radius - orbitReach;
                     if (gap < AvoidGap)
                     {
                         float urgency = (AvoidGap - MathF.Max(gap, 0f)) / AvoidGap;
@@ -67,6 +71,14 @@ namespace IncrementalGalaxy.Core.Simulation
                     if (distance - radius < RivalCrowdDistance)
                     {
                         rivalsNear++;
+                    }
+
+                    // Rivals take moons too, so the orbit gives them a smaller berth.
+                    float rivalGap = distance - radius - orbitReach;
+                    if (rivalGap < RivalAvoidGap)
+                    {
+                        float urgency = (RivalAvoidGap - MathF.Max(rivalGap, 0f)) / RivalAvoidGap;
+                        avoid -= offset * (urgency * urgency * RivalAvoidStrength / distance);
                     }
 
                     continue;
@@ -86,6 +98,26 @@ namespace IncrementalGalaxy.Core.Simulation
             bool surge = bestScore > 0f && simulation.HasFeature(FeatureId.Surge) && player.SurgeCooldownLeft <= 0f;
             bool shockwave = rivalsNear >= RivalsForShockwave && simulation.HasFeature(FeatureId.Shockwave) && player.ShockwaveCooldownLeft <= 0f;
             return new PlayerIntent(move, target, dash, surge, shockwave);
+        }
+
+        /// <summary>How far the player's orbit reaches from its centre: its body, or its outermost moon.</summary>
+        private static float OrbitReach(RunSimulation simulation)
+        {
+            BodyStore bodies = simulation.Bodies;
+            ReadOnlySpan<Vec2> positions = bodies.Positions;
+            ReadOnlySpan<float> radii = bodies.Radii;
+            ReadOnlySpan<BodyPhase> phases = bodies.Phases;
+            Vec2 center = simulation.Player.Position;
+            float reach = 1f;
+            for (int i = 0; i < positions.Length; i++)
+            {
+                if (phases[i] == BodyPhase.Orbiting)
+                {
+                    reach = MathF.Max(reach, (positions[i] - center).Length + radii[i]);
+                }
+            }
+
+            return reach;
         }
     }
 }

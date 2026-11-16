@@ -79,20 +79,46 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             BodyStore bodies = ctx.Bodies;
             Vec2 center = player.Position;
-            player.OrbitCenter = center + ((player.OrbitCenter - center) * shrink);
-            player.PreviousOrbitCenter = center + ((player.PreviousOrbitCenter - center) * shrink);
+
+            // Moons of moons are held relative to their host while everything is rescaled.
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                int host = bodies.Host[i];
+                if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost)
+                {
+                    bodies.Pos[i] -= bodies.Pos[host];
+                    bodies.PrevPos[i] -= bodies.PrevPos[host];
+                    bodies.Vel[i] -= bodies.Vel[host];
+                }
+            }
+
             for (int i = 0; i < bodies.Count; i++)
             {
                 bodies.Rad[i] *= shrink;
-                if (bodies.Phase[i] == BodyPhase.Orbiting)
+                if (bodies.Phase[i] == BodyPhase.Orbiting || (bodies.Phase[i] == BodyPhase.Moon && bodies.Host[i] != BodyStore.NoHost))
                 {
-                    // Rings are measured in player radii, so orbiting bodies keep their distance.
+                    // The player's gravity is the same in player radii whatever its size, so
+                    // bodies in its orbit keep their distance and speed.
                     continue;
                 }
 
                 bodies.Pos[i] = center + ((bodies.Pos[i] - center) * shrink);
                 bodies.PrevPos[i] = center + ((bodies.PrevPos[i] - center) * shrink);
                 bodies.Vel[i] *= shrink;
+            }
+
+            // A host's gravity scales with its area, so a moon's circular speed scales with the
+            // square root of the shrink while its distance scales with the shrink itself.
+            float speedScale = MathF.Sqrt(shrink);
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                int host = bodies.Host[i];
+                if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost)
+                {
+                    bodies.Pos[i] = bodies.Pos[host] + (bodies.Pos[i] * shrink);
+                    bodies.PrevPos[i] = bodies.PrevPos[host] + (bodies.PrevPos[i] * shrink);
+                    bodies.Vel[i] = bodies.Vel[host] + (bodies.Vel[i] * speedScale);
+                }
             }
         }
 

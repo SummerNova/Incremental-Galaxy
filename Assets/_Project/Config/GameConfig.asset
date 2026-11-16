@@ -51,7 +51,7 @@ MonoBehaviour:
   - _stat: 2
     _value: 12
   - _stat: 3
-    _value: 1
+    _value: 3.5
   - _stat: 4
     _value: 0.6
   - _stat: 5

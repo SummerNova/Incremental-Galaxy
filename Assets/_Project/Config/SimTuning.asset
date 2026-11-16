@@ -22,13 +22,32 @@ MonoBehaviour:
     HazardMinRatio: 1.25
     MinBodyRadius: 0.035
     AbsorbAnimationTime: 0.14
-    FirstRingRadius: 1.9
-    RingSpacing: 0.62
-    SlotArc: 1.05
-    OrbitAngularSpeed: 1.7
-    OrbitSettleRate: 5
-    CaptureMargin: 0.35
-    BaseOrbitValue: 1
+    SafeAbsorbRatio: 0.35
+    PassiveAbsorbReach: 1.5
+    TouchDamageShare: 0.5
+    HitMassLoss: 0.15
+    MergeBreakSpeed: 0.3
+    EjectGraceSeconds: 1
+    CaptureReach: 1.2
+    OrbitGravity: 46
+    OrbitSoftening: 0.15
+    OrbitSubsteps: 2
+    OrbitCarry: 0.85
+    OrbitMaxShake: 12
+    PressureRange: 2.2
+    PressureStrength: 8
+    SafePeriapsisGap: 0.15
+    OrbitKeepThrust: 14
+    OrbitKeepGain: 5
+    OrbitRounding: 0.4
+    OrbitSettling: 0.03
+    OrbitEscapeRadius: 6
+    MoonSlots: 2
+    MoonMinRatio: 0.15
+    MoonMaxRatio: 0.5
+    MoonCaptureReach: 2.6
+    MoonValueShare: 0.3
+    BaseOrbitValue: 3
     ReferenceOrbitMass: 0.1
     IncomePerStage: 3
     SlingshotValue: 0.6
@@ -37,9 +56,17 @@ MonoBehaviour:
     SlingshotGapMax: 3.6
     SlingshotClosenessBonus: 1.5
     HazardSurfaceGravity: 15
-    HazardInfluence: 5
+    HazardInfluence: 3
     HazardSpeedMin: 0.25
     HazardSpeedMax: 1
+    ForagerSight: 6
+    ForagerTurnRate: 0.8
+    ForagerPreyRatio: 0.5
+    ForagerSwallowDepth: 0.85
+    ForagerGrowthShare: 0.5
+    ForagerMaxRadius: 9
+    ForagerPlayerBuffer: 6
+    StealPullReference: 12
     ShatterSpeed: 2.4
     LargeBodyShatterSpeed: 0.9
     MinBounceSpeed: 5
@@ -61,17 +88,17 @@ MonoBehaviour:
     SpawnInnerRadius: 19.5
     SpawnOuterRadius: 28
     DespawnRadius: 34
-    SafeRadius: 6
+    SafeRadius: 8
     DustCount: 190
     RockCount: 46
     DustMinRadius: 0.06
     DustMaxRadius: 0.15
     RockMinRadius: 0.2
-    RockMaxRadius: 0.55
+    RockMaxRadius: 0.4
     RivalMinRadius: 0.75
     RivalMaxRadius: 1.15
-    HazardMinRadius: 1.6
-    HazardMaxRadius: 3.4
+    HazardMinRadius: 3
+    HazardMaxRadius: 7.5
     DriftSpeedMax: 0.9
     SpawnInterval: 0.2
     MaxBodies: 4096

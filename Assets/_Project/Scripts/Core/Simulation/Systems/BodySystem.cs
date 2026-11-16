@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
     /// Moves every body: free ones feel the player's pull and the pull of bigger bodies,
-    /// captured ones follow their rings, moons circle their hosts, and absorbed ones sink into the player.
+    /// and absorbed ones sink into the player. Orbits and moons are moved by <see cref="OrbitPhysicsSystem"/>.
     /// </summary>
     internal sealed class BodySystem
     {
@@ -27,22 +27,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             PlayerState player = ctx.Player;
-            SimTuning tuning = ctx.Tuning;
-            float settle = MathUtil.SmoothingFactor(tuning.OrbitSettleRate, dt);
-            float spring = MathUtil.SmoothingFactor(tuning.OrbitSpringRate, dt);
             float sink = MathUtil.SmoothingFactor(AbsorbSinkRate, dt);
             float shrink = MathUtil.SmoothingFactor(AbsorbShrinkRate, dt);
 
+            // Bodies in the player's orbit, and moons, are moved by the orbit layout system.
             for (int i = 0; i < bodies.Count; i++)
             {
                 switch (bodies.Phase[i])
                 {
                     case BodyPhase.Free:
                         UpdateFree(ctx, i, dt);
-                        break;
-
-                    case BodyPhase.Orbiting:
-                        UpdateOrbiting(ctx, i, settle, spring, dt);
                         break;
 
                     case BodyPhase.Absorbing:
@@ -57,64 +51,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                         break;
                 }
             }
-
-            // Moons move after every host has, so they circle where their host is now.
-            for (int i = 0; i < bodies.Count; i++)
-            {
-                if (bodies.Phase[i] == BodyPhase.Moon)
-                {
-                    UpdateMoon(ctx, i, settle, dt);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Moves a body in the player's orbit toward its place on its ring. The rings trail the
-        /// player, and the body is only sprung toward its place, so a sudden move can tear it away.
-        /// </summary>
-        private static void UpdateOrbiting(SimContext ctx, int index, float settle, float spring, float dt)
-        {
-            BodyStore bodies = ctx.Bodies;
-            SimTuning tuning = ctx.Tuning;
-            float ringRadius = OrbitRings.RingRadius(tuning, bodies.OrbitRing[index]);
-            bodies.OrbitRadius[index] += (ringRadius - bodies.OrbitRadius[index]) * settle;
-
-            // Kepler's third law: outer rings turn slower.
-            float angularSpeed = tuning.OrbitAngularSpeed * MathF.Pow(tuning.FirstRingRadius / ringRadius, 1.5f);
-            bodies.OrbitAngle[index] = MathUtil.WrapAngle(bodies.OrbitAngle[index] + (angularSpeed * dt));
-            Vec2 target = ctx.Player.OrbitCenter + (Vec2.FromAngle(bodies.OrbitAngle[index]) * bodies.OrbitRadius[index]);
-            Vec2 old = bodies.Pos[index];
-            Vec2 position = Vec2.Lerp(old, target, spring);
-            bodies.Pos[index] = position;
-            bodies.Vel[index] = (position - old) / dt;
-
-            if ((target - position).LengthSquared > tuning.OrbitBreakDistance * tuning.OrbitBreakDistance)
-            {
-                OrbitRings.Release(ctx, index);
-                bodies.Phase[index] = BodyPhase.Free;
-            }
-        }
-
-        /// <summary>Moves a moon around its host. A moon whose host has stopped existing flies free.</summary>
-        private static void UpdateMoon(SimContext ctx, int index, float settle, float dt)
-        {
-            BodyStore bodies = ctx.Bodies;
-            SimTuning tuning = ctx.Tuning;
-            int host = bodies.Host[index];
-            BodyPhase hostPhase = host == BodyStore.NoHost ? BodyPhase.Removed : bodies.Phase[host];
-            if (hostPhase != BodyPhase.Orbiting && hostPhase != BodyPhase.Free)
-            {
-                OrbitRings.ReleaseMoon(ctx, index);
-                bodies.Phase[index] = BodyPhase.Free;
-                return;
-            }
-
-            float moonRadius = bodies.Rad[host] * tuning.MoonRingFactor;
-            bodies.OrbitRadius[index] += (moonRadius - bodies.OrbitRadius[index]) * settle;
-            bodies.OrbitAngle[index] = MathUtil.WrapAngle(bodies.OrbitAngle[index] + (tuning.MoonAngularSpeed * dt));
-            Vec2 position = bodies.Pos[host] + (Vec2.FromAngle(bodies.OrbitAngle[index]) * bodies.OrbitRadius[index]);
-            bodies.Vel[index] = (position - bodies.Pos[index]) / dt;
-            bodies.Pos[index] = position;
         }
 
         private static void UpdateFree(SimContext ctx, int index, float dt)

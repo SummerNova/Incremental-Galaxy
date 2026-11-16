@@ -53,5 +53,8 @@ namespace IncrementalGalaxy.Runtime.Config
 
         /// <summary>A wide band between two radii. Used for the earning zone around bigger bodies.</summary>
         Band = 23,
+
+        /// <summary>A straight line. Used for the tether from a body to what it orbits. Its direction goes in colour B.</summary>
+        Tether = 24,
     }
 }

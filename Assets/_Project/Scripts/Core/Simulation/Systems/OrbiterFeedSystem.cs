@@ -5,32 +5,33 @@ using IncrementalGalaxy.Core.Simulation.Events;
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
-    /// What the player's orbit does by itself. Bodies in it catch smaller free bodies as moons,
-    /// which earn too, and absorb the ones they touch, for the player. It is the safe way to
-    /// take matter in: the orbit does the touching, not the player's own body.
+    /// Once the player's orbit is full, bodies in it catch smaller free bodies that pass close as moons of their
+    /// own, which earn too. What a moon touches instead is merged by <see cref="OrbitCollisionSystem"/>.
     /// </summary>
     internal sealed class OrbiterFeedSystem
     {
-        private readonly List<int> _orbiters = new List<int>(32);
+        private readonly List<int> _hosts = new List<int>(32);
 
         public void Update(SimContext ctx)
         {
-            if (!ctx.Player.IsAlive)
+            // Moons only catch moons of their own once the player's orbit is full. Before that,
+            // what passes belongs to the player's own capture, which earns in full.
+            if (!ctx.Player.IsAlive || ctx.State.OrbitCount < ctx.Stats.OrbitSlots)
             {
                 return;
             }
 
             BodyStore bodies = ctx.Bodies;
-            _orbiters.Clear();
+            _hosts.Clear();
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies.Phase[i] == BodyPhase.Orbiting || OrbitRings.IsPlayersMoon(bodies, i))
+                if (bodies.Phase[i] == BodyPhase.Orbiting && bodies.MoonCount[i] < ctx.Tuning.MoonSlots)
                 {
-                    _orbiters.Add(i);
+                    _hosts.Add(i);
                 }
             }
 
-            if (_orbiters.Count == 0)
+            if (_hosts.Count == 0)
             {
                 return;
             }
@@ -43,9 +44,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                for (int o = 0; o < _orbiters.Count; o++)
+                for (int h = 0; h < _hosts.Count; h++)
                 {
-                    if (TryCaptureMoon(ctx, _orbiters[o], i) || TryAbsorb(ctx, _orbiters[o], i))
+                    if (TryCaptureMoon(ctx, _hosts[h], i))
                     {
                         break;
                     }
@@ -58,7 +59,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
-            if (bodies.Phase[host] != BodyPhase.Orbiting || bodies.MoonCount[host] >= tuning.MoonSlots)
+            if (bodies.MoonCount[host] >= tuning.MoonSlots)
             {
                 return false;
             }
@@ -80,27 +81,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             OrbitRings.PlaceMoon(ctx, body, host, value);
             ctx.State.Captured++;
             ctx.Events.Add(new CaptureEvent(bodies.Pos[body], radius, bodies.Type[body], value));
-            return true;
-        }
-
-        private static bool TryAbsorb(SimContext ctx, int orbiter, int body)
-        {
-            BodyStore bodies = ctx.Bodies;
-            SimTuning tuning = ctx.Tuning;
-            float orbiterRadius = bodies.Rad[orbiter];
-            float radius = bodies.Rad[body];
-            if (radius > orbiterRadius * tuning.OrbiterAbsorbRatio)
-            {
-                return false;
-            }
-
-            float reach = orbiterRadius + (radius * (1f - tuning.AbsorbContactDepth));
-            if ((bodies.Pos[body] - bodies.Pos[orbiter]).LengthSquared > reach * reach)
-            {
-                return false;
-            }
-
-            ContactSystem.Absorb(ctx, body);
             return true;
         }
     }

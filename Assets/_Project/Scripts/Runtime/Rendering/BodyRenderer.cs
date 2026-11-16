@@ -7,6 +7,7 @@ using IncrementalGalaxy.Runtime.Common;
 using IncrementalGalaxy.Runtime.Config;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 namespace IncrementalGalaxy.Runtime.Rendering
 {
@@ -23,6 +24,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private const float WorldBoundsSize = 100000f;
         private const float PlayerSeed = 0.37f;
 
+        /// <summary>Tether width, in player radii.</summary>
+        private const float TetherWidth = 0.025f;
+        private const float MinLineLength = 0.01f;
+
         private static readonly int BodiesId = Shader.PropertyToID("_Bodies");
         private static readonly int GameTimeId = Shader.PropertyToID("_GameTime");
 
@@ -37,7 +42,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
 
         [Tooltip("The band around a bigger body where the player earns stardust.")]
         [SerializeField] private Color _slingshotColor = new Color(1f, 0.85f, 0.35f, 0.3f);
-        [SerializeField] private Color _orbitRingColor = new Color(0.7f, 0.85f, 1f, 0.16f);
+        [Tooltip("The line from each body in orbit to what it orbits.")]
+        [FormerlySerializedAs("_orbitRingColor")]
+        [SerializeField] private Color _tetherColor = new Color(0.7f, 0.85f, 1f, 0.16f);
         [SerializeField] private Color _shieldColor = new Color(0.45f, 0.9f, 1f, 0.9f);
 
         private readonly BodyInstance[] _instances = new BodyInstance[Capacity];
@@ -105,14 +112,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
             // A faint glow shows how far the player's pull reaches.
             Add(playerPosition, simulation.Stats.GravityReach, 0f, WithAlpha(accent, 0.09f), default, BodyLook.Glow, 1.6f, 1f);
 
-            // The rings trail the player while it moves.
+            AddTethers(simulation, playerPosition, alpha);
+
             PlayerState player = simulation.Player;
-            Vector2 ringCenter = Vec2.Lerp(player.PreviousOrbitCenter, player.OrbitCenter, alpha).ToVector2();
-            int rings = Mathf.Max(simulation.OrbitRingCount, simulation.State.OrbitCount < simulation.Stats.OrbitSlots ? 1 : 0);
-            for (int ring = 0; ring < rings; ring++)
-            {
-                Add(ringCenter, simulation.RingRadius(ring), 0f, _orbitRingColor, default, BodyLook.Ring, 0.012f, 1f);
-            }
 
             if (player.IsSurging)
             {
@@ -122,6 +124,52 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 Vector4 shape = new Vector4(tuning.SurgeHalfAngleDegrees * Mathf.Deg2Rad, 0f, 0f, 0f);
                 Add(playerPosition, reach, 0f, WithAlpha(accent, 0.5f), shape, BodyLook.Cone, direction, 1f);
             }
+        }
+
+        /// <summary>
+        /// A line from every body in the player's orbit to the player, and from every moon to its
+        /// host. Orbits are free to cross, so the lines are what show who belongs to whom.
+        /// </summary>
+        private void AddTethers(RunSimulation simulation, Vector2 playerPosition, float alpha)
+        {
+            BodyStore bodies = simulation.Bodies;
+            ReadOnlySpan<Vec2> positions = bodies.Positions;
+            ReadOnlySpan<Vec2> previous = bodies.PreviousPositions;
+            ReadOnlySpan<BodyPhase> phases = bodies.Phases;
+            ReadOnlySpan<int> hosts = bodies.Hosts;
+            for (int i = 0; i < positions.Length && _count < Capacity - 64; i++)
+            {
+                Vector2 parent;
+                if (phases[i] == BodyPhase.Orbiting)
+                {
+                    parent = playerPosition;
+                }
+                else if (phases[i] == BodyPhase.Moon && hosts[i] >= 0)
+                {
+                    parent = Vec2.Lerp(previous[hosts[i]], positions[hosts[i]], alpha).ToVector2();
+                }
+                else
+                {
+                    continue;
+                }
+
+                Vector2 child = Vec2.Lerp(previous[i], positions[i], alpha).ToVector2();
+                AddLine(parent, child, _tetherColor, TetherWidth);
+            }
+        }
+
+        /// <summary>A line from "from" to "to", as one quad centred between them.</summary>
+        private void AddLine(Vector2 from, Vector2 to, Color color, float width)
+        {
+            Vector2 span = to - from;
+            float halfLength = span.magnitude * 0.5f;
+            if (halfLength < MinLineLength)
+            {
+                return;
+            }
+
+            Vector4 direction = new Vector4(span.x / (2f * halfLength), span.y / (2f * halfLength), 0f, 0f);
+            Add((from + to) * 0.5f, halfLength, 0f, color, direction, BodyLook.Tether, width / halfLength, 1f);
         }
 
         private void AddBodies(RunSimulation simulation, float alpha, Vector2 playerPosition)

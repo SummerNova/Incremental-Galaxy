@@ -22,9 +22,6 @@ namespace IncrementalGalaxy.Core.Simulation
         internal BodyPhase[] Phase = new BodyPhase[InitialCapacity];
         internal float[] Seed = new float[InitialCapacity];
         internal float[] Timer = new float[InitialCapacity];
-        internal float[] OrbitAngle = new float[InitialCapacity];
-        internal float[] OrbitRadius = new float[InitialCapacity];
-        internal int[] OrbitRing = new int[InitialCapacity];
         internal double[] OrbitValue = new double[InitialCapacity];
 
         /// <summary>For a moon, the index of the body it circles. Kept right through every sweep.</summary>
@@ -55,6 +52,9 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>A fixed random value per body, from 0 to 1, for visual variety.</summary>
         public ReadOnlySpan<float> Seeds => new ReadOnlySpan<float>(Seed, 0, Count);
 
+        /// <summary>For a moon of another body, that body's index. -1 for everything else, bodies in the player's orbit included.</summary>
+        public ReadOnlySpan<int> Hosts => new ReadOnlySpan<int>(Host, 0, Count);
+
         internal int Add(Vec2 position, Vec2 velocity, float radius, int type, float seed)
         {
             if (Count == Pos.Length)
@@ -71,9 +71,6 @@ namespace IncrementalGalaxy.Core.Simulation
             Phase[index] = BodyPhase.Free;
             Seed[index] = seed;
             Timer[index] = 0f;
-            OrbitAngle[index] = 0f;
-            OrbitRadius[index] = 0f;
-            OrbitRing[index] = 0;
             OrbitValue[index] = 0d;
             Host[index] = NoHost;
             MoonCount[index] = 0;
@@ -145,9 +142,6 @@ namespace IncrementalGalaxy.Core.Simulation
             Phase[to] = Phase[from];
             Seed[to] = Seed[from];
             Timer[to] = Timer[from];
-            OrbitAngle[to] = OrbitAngle[from];
-            OrbitRadius[to] = OrbitRadius[from];
-            OrbitRing[to] = OrbitRing[from];
             OrbitValue[to] = OrbitValue[from];
             Host[to] = Host[from];
             MoonCount[to] = MoonCount[from];
@@ -164,9 +158,6 @@ namespace IncrementalGalaxy.Core.Simulation
             Array.Resize(ref Phase, capacity);
             Array.Resize(ref Seed, capacity);
             Array.Resize(ref Timer, capacity);
-            Array.Resize(ref OrbitAngle, capacity);
-            Array.Resize(ref OrbitRadius, capacity);
-            Array.Resize(ref OrbitRing, capacity);
             Array.Resize(ref OrbitValue, capacity);
             Array.Resize(ref Host, capacity);
             Array.Resize(ref MoonCount, capacity);

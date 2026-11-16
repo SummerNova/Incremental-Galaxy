@@ -60,9 +60,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>
         /// Adds fragments with a total area of "area", each small enough to absorb. "allAround"
         /// scatters them in every direction instead of a cone along "direction". Pieces broken off
-        /// the player ("fromPlayer") start outside it and can't be absorbed for a moment.
+        /// the player or its orbit ("fromPlayer") start outside what broke and can't be absorbed for a moment.
+        /// "speedScale" slows the pieces down, for breaks whose pieces should stay close.
         /// </summary>
-        public static void Eject(SimContext ctx, Vec2 origin, float originRadius, Vec2 baseVelocity, float area, int type, Vec2 direction, bool allAround, bool fromPlayer)
+        public static void Eject(SimContext ctx, Vec2 origin, float originRadius, Vec2 baseVelocity, float area, int type, Vec2 direction, bool allAround, bool fromPlayer, float speedScale = 1f)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
@@ -85,7 +86,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 float spread = allAround ? ctx.Random.Range(-MathF.PI, MathF.PI) : ctx.Random.Range(-ChipSpread, ChipSpread);
                 Vec2 fragmentDirection = Vec2.FromAngle(baseAngle + spread);
-                float speed = tuning.FragmentSpeed * ctx.Random.Range(MinSpeedFactor, MaxSpeedFactor);
+                float speed = tuning.FragmentSpeed * speedScale * ctx.Random.Range(MinSpeedFactor, MaxSpeedFactor);
                 Vec2 position = origin + (fragmentDirection * (originRadius * ctx.Random.Range(minDepth, maxDepth)));
                 int added = bodies.Add(position, baseVelocity + (fragmentDirection * speed), fragmentRadius, type, ctx.Random.NextFloat());
                 if (fromPlayer)

@@ -80,7 +80,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
         public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f)
         {
             float bigBodies = populated ? 3f : 0f;
-            SimTuning usedTuning = tuning ?? (populated ? new SimTuning() : new SimTuning { DustCount = 0, RockCount = 0 });
+            // Income tests work in units of one stardust per standard orbiter, whatever the real balance is.
+            SimTuning usedTuning = tuning ?? (populated ? new SimTuning { BaseOrbitValue = 1f } : new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f });
             StageDef[] stages = new StageDef[StageCount];
             for (int i = 0; i < StageCount; i++)
             {

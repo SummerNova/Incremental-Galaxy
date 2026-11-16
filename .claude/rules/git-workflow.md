@@ -52,6 +52,7 @@ The script fast-forwards `design` to `stage` without creating a commit or force-
 - Force-push (`--force`, `--force-with-lease`, `+refspec`) anywhere.
 - Run `git reset --hard`, `git clean`, `git stash`, `git checkout -- .`, `git restore .`, or `git switch --discard-changes`. They can destroy the designer's uncommitted vault work.
 - Delete or rename `main`, `stage`, or `design`.
+- Run a delete in the background or queue it to run later. Look at what is there first, then delete it in the foreground.
 - Use `gh` to change repo settings, branch protection, secrets, auth, or releases, or to write to `gh api`.
 
 ## Sharing the working folder with the designer

@@ -23,6 +23,10 @@ namespace IncrementalGalaxy.Runtime.App
     {
         private const int NoSlot = -1;
 
+        /// <summary>The constants of a standard linear step from one run's seed to the next.</summary>
+        private const uint SeedMultiplier = 1664525u;
+        private const uint SeedIncrement = 1013904223u;
+
         private readonly GameDefinition _definition;
         private readonly GameUi _ui;
         private readonly InputReader _input;
@@ -215,7 +219,7 @@ namespace IncrementalGalaxy.Runtime.App
         private IRandom NextRandom()
         {
             // A simple step to a new seed, so every run of a session lays space out differently.
-            _seed = (_seed * 1664525u) + 1013904223u;
+            _seed = (_seed * SeedMultiplier) + SeedIncrement;
             return new XorShiftRandom(_seed);
         }
 

@@ -13,7 +13,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         private const float InputEpsilon = 0.0001f;
 
-        public void Update(SimContext ctx, in PlayerInput input, float dt)
+        public void Update(SimContext ctx, in PlayerIntent input, float dt)
         {
             PlayerState player = ctx.Player;
             player.PreviousPosition = player.Position;
@@ -54,7 +54,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             player.Position += velocity * dt;
         }
 
-        private static Vec2 ResolveAim(in PlayerInput input, Vec2 move, Vec2 facing)
+        private static Vec2 ResolveAim(in PlayerIntent input, Vec2 move, Vec2 facing)
         {
             if (input.Aim.LengthSquared > InputEpsilon)
             {
@@ -64,7 +64,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return move.LengthSquared > InputEpsilon ? move.Normalized : facing;
         }
 
-        private static void StartAbilities(SimContext ctx, in PlayerInput input, Vec2 move, Vec2 aim)
+        private static void StartAbilities(SimContext ctx, in PlayerIntent input, Vec2 move, Vec2 aim)
         {
             PlayerState player = ctx.Player;
             if (input.Dash && ctx.Features.Has(FeatureId.Dash) && player.DashCooldownLeft <= 0f)

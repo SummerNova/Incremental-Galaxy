@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 892dac10e7591aa4f8efefa8ccff0b64, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.GameConfig
+  _stages:
+  - {fileID: 11400000, guid: a7b77047bb6079a48b7982909f05040a, type: 2}
+  - {fileID: 11400000, guid: 39e1500423fd02c41a091d4dac4b4455, type: 2}
+  - {fileID: 11400000, guid: a7afdd0fdbf3db04d827254e34974d9e, type: 2}
+  - {fileID: 11400000, guid: c3c7a72c981609d48a7f1743d615d522, type: 2}
+  - {fileID: 11400000, guid: c12121a5526a7de488c0d158f8771e64, type: 2}
+  - {fileID: 11400000, guid: dc9137692ce6139408b3a63252e4c805, type: 2}
+  - {fileID: 11400000, guid: fea46fbb96986374f90c4f9cbfda53fe, type: 2}
+  - {fileID: 11400000, guid: e66aa822b23c2ed4fad5bda7b76e5ebb, type: 2}
+  _bodyTypes:
+  - {fileID: 11400000, guid: 71db6db26551bad48a79b932129e9644, type: 2}
+  - {fileID: 11400000, guid: 53bc8e4ec3416f64da24bb6e6fb414e2, type: 2}
+  - {fileID: 11400000, guid: 5e2e8495a7f509f48818de2a93c54847, type: 2}
+  - {fileID: 11400000, guid: 1b3ed2a170d66204480cd323854cdb26, type: 2}
+  - {fileID: 11400000, guid: 0b4cc4593497a4144868a946ca8d3f82, type: 2}
+  - {fileID: 11400000, guid: e138699e4b6b313409fa7e91bcc59654, type: 2}
+  - {fileID: 11400000, guid: f461fdd9caf4d734b97a66c2f615653e, type: 2}
+  - {fileID: 11400000, guid: d6514427815f9644c9780937f8a7ac23, type: 2}
+  - {fileID: 11400000, guid: 7f09ce3c4500fa942aee1aa672614002, type: 2}
+  - {fileID: 11400000, guid: d0c9237a0f6ab2c4984f6e0d4fcb5d6a, type: 2}
+  - {fileID: 11400000, guid: 5d6be8aba00801348a202e174ed7726d, type: 2}
+  - {fileID: 11400000, guid: dbc2f457cbbd99244929d29131a78cf7, type: 2}
+  - {fileID: 11400000, guid: f765d93f687d74a45954dceaa222f79b, type: 2}
+  - {fileID: 11400000, guid: 3baaca3bc8c985f4495a295cc0c768be, type: 2}
+  - {fileID: 11400000, guid: 7ea5502ed09bce04db853cca26f0d80c, type: 2}
+  - {fileID: 11400000, guid: 145157b98822c6849beeef688acce3d5, type: 2}
+  - {fileID: 11400000, guid: 1ee455d4e2482f549a652a95e28c7d62, type: 2}
+  - {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}
+  - {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
+  _skillTree: {fileID: 11400000, guid: 72bacbb25aa1c4c4bbae15d91f1c6487, type: 2}
+  _tuning: {fileID: 11400000, guid: 6c3fed0289a33bc41b7668c82bc7867a, type: 2}
+  _baseStats:
+  - _stat: 0
+    _value: 7
+  - _stat: 1
+    _value: 3.2
+  - _stat: 2
+    _value: 12
+  - _stat: 3
+    _value: 1
+  - _stat: 4
+    _value: 0.6
+  - _stat: 5
+    _value: 3
+  - _stat: 6
+    _value: 1
+  - _stat: 7
+    _value: 1
+  - _stat: 8
+    _value: 60
+  - _stat: 9
+    _value: 6
+  - _stat: 10
+    _value: 1
+  - _stat: 11
+    _value: 1
+  - _stat: 12
+    _value: 0
+  - _stat: 13
+    _value: 8
+  - _stat: 14
+    _value: 1
+  - _stat: 15
+    _value: 4
+  - _stat: 16
+    _value: 9
+  - _stat: 17
+    _value: 2.5
+  - _stat: 18
+    _value: 14
+  - _stat: 19
+    _value: 6
+  - _stat: 20
+    _value: 0
+  - _stat: 21
+    _value: 3
+  - _stat: 22
+    _value: 1

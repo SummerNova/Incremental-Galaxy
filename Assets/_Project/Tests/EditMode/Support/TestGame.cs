@@ -166,7 +166,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             return run.Bodies.Add(position, new Vec2(velocityX, velocityY), radius, type, 0.5f);
         }
 
-        public static void Tick(RunSimulation run, int steps, PlayerInput input = default)
+        public static void Tick(RunSimulation run, int steps, PlayerIntent input = default)
         {
             for (int i = 0; i < steps; i++)
             {

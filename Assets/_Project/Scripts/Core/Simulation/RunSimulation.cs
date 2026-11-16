@@ -93,6 +93,21 @@ namespace IncrementalGalaxy.Core.Simulation
             return _ctx.Features.Has(feature);
         }
 
+        /// <summary>How many orbit rings hold at least one body, counted from the innermost.</summary>
+        public int OrbitRingCount
+        {
+            get
+            {
+                int count = _ctx.RingCounts.Count;
+                while (count > 0 && _ctx.RingCounts[count - 1] == 0)
+                {
+                    count--;
+                }
+
+                return count;
+            }
+        }
+
         /// <summary>Radius of the given orbit ring, in player radii.</summary>
         public float RingRadius(int ring)
         {
@@ -100,7 +115,7 @@ namespace IncrementalGalaxy.Core.Simulation
         }
 
         /// <summary>Advances the run by one step. Does nothing once the run has ended.</summary>
-        public void Tick(float deltaSeconds, in PlayerInput input)
+        public void Tick(float deltaSeconds, in PlayerIntent input)
         {
             if (_ctx.State.HasEnded || deltaSeconds <= 0f)
             {

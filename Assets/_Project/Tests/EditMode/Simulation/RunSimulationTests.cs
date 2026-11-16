@@ -18,7 +18,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             GameDefinition definition = TestGame.Create(populated: true);
             RunSimulation first = TestGame.NewRun(definition, seed: 77u);
             RunSimulation second = TestGame.NewRun(definition, seed: 77u);
-            PlayerInput input = new PlayerInput(new Vec2(1f, 0.3f), Vec2.Zero, false, false, false);
+            PlayerIntent input = new PlayerIntent(new Vec2(1f, 0.3f), Vec2.Zero, false, false, false);
 
             TestGame.Tick(first, 600, input);
             TestGame.Tick(second, 600, input);
@@ -48,7 +48,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             run.Abandon();
             float elapsed = run.State.Elapsed;
 
-            TestGame.Tick(run, 10, new PlayerInput(Vec2.Right, Vec2.Zero, false, false, false));
+            TestGame.Tick(run, 10, new PlayerIntent(Vec2.Right, Vec2.Zero, false, false, false));
 
             Assert.That(run.State.EndReason, Is.EqualTo(RunEndReason.Abandoned));
             Assert.That(run.State.Elapsed, Is.EqualTo(elapsed));
@@ -148,12 +148,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Contact_BetterRockWithOrbitUpgrade_ReplacesTheWeakestOrbiter()
+        public void Contact_BetterRockWhenOrbitIsFull_ReplacesTheWeakestOrbiter()
         {
-            RunSimulation run = TestGame.NewRun(
-                TestGame.Create(),
-                stats => stats.SetBase(StatId.OrbitSlots, 1f),
-                new[] { FeatureId.OrbitUpgrade });
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 1f));
             TestGame.AddBody(run, 2.1f, 0f, 0.2f);
             TestGame.Tick(run, 1);
 
@@ -166,13 +163,14 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Contact_SameBetterRockWithoutOrbitUpgrade_LeavesTheOrbitAlone()
+        public void Contact_SimilarRockWhenOrbitIsFull_LeavesTheOrbitAlone()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 1f));
-            TestGame.AddBody(run, 2.1f, 0f, 0.2f);
+            TestGame.AddBody(run, 2.1f, 0f, 0.3f);
             TestGame.Tick(run, 1);
 
-            TestGame.AddBody(run, -2.1f, 0f, 0.5f);
+            // Only clearly better bodies replace one in orbit, or the orbit would churn constantly.
+            TestGame.AddBody(run, -2.1f, 0f, 0.31f);
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.Captured, Is.EqualTo(1));
@@ -363,8 +361,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             RunSimulation run = TestGame.NewRun(definition, features: new[] { FeatureId.Dash });
             TestGame.AddBody(run, 2.2f, 0f, 0.9f);
 
-            TestGame.Tick(run, 1, new PlayerInput(Vec2.Right, Vec2.Zero, true, false, false));
-            TestGame.Tick(run, 8, new PlayerInput(Vec2.Right, Vec2.Zero, false, false, false));
+            TestGame.Tick(run, 1, new PlayerIntent(Vec2.Right, Vec2.Zero, true, false, false));
+            TestGame.Tick(run, 8, new PlayerIntent(Vec2.Right, Vec2.Zero, false, false, false));
 
             bool destroyed = false;
             for (int i = 0; i < run.Events.Shatters.Count; i++)
@@ -385,7 +383,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
 
-            TestGame.Tick(run, 1, new PlayerInput(Vec2.Right, Vec2.Zero, true, false, false));
+            TestGame.Tick(run, 1, new PlayerIntent(Vec2.Right, Vec2.Zero, true, false, false));
 
             Assert.That(run.Events.Abilities.Count, Is.EqualTo(0));
             Assert.That(run.Player.IsDashing, Is.False);
@@ -398,7 +396,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.AddBody(run, 3f, 0f, 0.9f);
             int hazard = TestGame.AddBody(run, 0f, 6f, 2f);
 
-            TestGame.Tick(run, 1, new PlayerInput(Vec2.Zero, Vec2.Zero, false, false, true));
+            TestGame.Tick(run, 1, new PlayerIntent(Vec2.Zero, Vec2.Zero, false, false, true));
 
             Assert.That(run.Bodies.Velocities[hazard].Y, Is.GreaterThan(0f), "The bigger body is shoved away.");
             Assert.That(run.Bodies.Radii[hazard], Is.LessThan(2f), "And it loses some pieces.");
@@ -414,8 +412,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             RunSimulation idle = TestGame.NewRun(TestGame.Create());
             int still = TestGame.AddBody(idle, 6f, 0f, 0.1f);
 
-            TestGame.Tick(surging, 1, new PlayerInput(Vec2.Zero, Vec2.Right, false, true, false));
-            TestGame.Tick(surging, 29, new PlayerInput(Vec2.Zero, Vec2.Right, false, false, false));
+            TestGame.Tick(surging, 1, new PlayerIntent(Vec2.Zero, Vec2.Right, false, true, false));
+            TestGame.Tick(surging, 29, new PlayerIntent(Vec2.Zero, Vec2.Right, false, false, false));
             TestGame.Tick(idle, 30);
 
             Assert.That(idle.Bodies.Positions[still].X, Is.EqualTo(6f).Within(Tolerance), "It is beyond the normal reach.");
@@ -427,7 +425,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
 
-            TestGame.Tick(run, 120, new PlayerInput(Vec2.Right, Vec2.Zero, false, false, false));
+            TestGame.Tick(run, 120, new PlayerIntent(Vec2.Right, Vec2.Zero, false, false, false));
 
             Assert.That(run.Player.Velocity.X, Is.EqualTo(7f).Within(0.05f));
         }
@@ -437,7 +435,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
 
-            TestGame.Tick(run, 15, new PlayerInput(Vec2.Right, Vec2.Zero, false, false, false));
+            TestGame.Tick(run, 15, new PlayerIntent(Vec2.Right, Vec2.Zero, false, false, false));
 
             Assert.That(run.Player.Velocity.X, Is.GreaterThan(7f * 0.8f), "Controls must feel direct, not floaty.");
         }

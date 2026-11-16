@@ -19,8 +19,5 @@ namespace IncrementalGalaxy.Core.Stats
 
         /// <summary>Comets fly through space and add time when absorbed.</summary>
         Comets = 4,
-
-        /// <summary>A full orbit swaps its least valuable body for a better one.</summary>
-        OrbitUpgrade = 5,
     }
 }

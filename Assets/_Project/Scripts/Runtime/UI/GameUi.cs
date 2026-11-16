@@ -22,6 +22,7 @@ namespace IncrementalGalaxy.Runtime.UI
             Menu = new MainMenuView();
             Slots = new SaveSlotsView();
             Tree = new SkillTreeView(tree);
+            Hub = new HubView();
             Summary = new SummaryView();
             Victory = new VictoryView();
             Pause = new PauseView();
@@ -33,6 +34,7 @@ namespace IncrementalGalaxy.Runtime.UI
             root.Add(Menu);
             root.Add(Slots);
             root.Add(Tree);
+            root.Add(Hub);
             root.Add(Summary);
             root.Add(Victory);
             root.Add(Pause);
@@ -49,6 +51,8 @@ namespace IncrementalGalaxy.Runtime.UI
         public SaveSlotsView Slots { get; }
 
         public SkillTreeView Tree { get; }
+
+        public HubView Hub { get; }
 
         public SummaryView Summary { get; }
 

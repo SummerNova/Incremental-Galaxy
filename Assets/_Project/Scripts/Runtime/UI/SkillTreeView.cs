@@ -40,7 +40,7 @@ namespace IncrementalGalaxy.Runtime.UI
         private readonly Label _detailBody;
         private readonly Label _detailStatus;
         private readonly Button _launch;
-        private readonly Button _menu;
+        private readonly Button _back;
         private IVisualElementScheduledItem _glide;
         private Vector2 _pan;
         private Vector2 _panGoal;
@@ -63,9 +63,9 @@ namespace IncrementalGalaxy.Runtime.UI
             _elements = Ui.Text("0", "tree__amount", "tree__amount--elements");
             _bestStage = Ui.Text(string.Empty, "tree__best");
             _launch = Ui.Action("Launch Run", () => LaunchClicked?.Invoke(), "button--primary", "tree__launch");
-            _menu = Ui.Action("Menu", () => MenuClicked?.Invoke(), "button--quiet");
+            _back = Ui.Action("Back", () => BackClicked?.Invoke(), "button--quiet");
             _launch.RegisterCallback<NavigationMoveEvent>(OnHeaderNavigate);
-            _menu.RegisterCallback<NavigationMoveEvent>(OnHeaderNavigate);
+            _back.RegisterCallback<NavigationMoveEvent>(OnHeaderNavigate);
 
             _edges = new SkillEdgeLayer();
             _canvas = Ui.Box("tree__canvas");
@@ -88,7 +88,7 @@ namespace IncrementalGalaxy.Runtime.UI
                 Ui.Box("tree__wallet").With(Ui.Text("ELEMENTS", "hud__label"), _elements),
                 _bestStage,
                 Ui.Box("tree__spacer"),
-                _menu,
+                _back,
                 _launch));
             Add(Ui.Box("detail").With(_detailName, _detailBody, _detailStatus));
 
@@ -107,7 +107,7 @@ namespace IncrementalGalaxy.Runtime.UI
 
         public event Action LaunchClicked;
 
-        public event Action MenuClicked;
+        public event Action BackClicked;
 
         protected override Focusable DefaultFocus => _launch;
 

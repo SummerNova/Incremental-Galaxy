@@ -33,6 +33,12 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>The galaxy the player has gathered, counted once a step: every body in its system, bigger ones 3 or 5.</summary>
         public int GalaxyScore { get; internal set; }
 
+        /// <summary>
+        /// How far the player's system reaches from its centre when at rest: its outermost lane and
+        /// what sits in it. 1, the player's own radius, when nothing orbits.
+        /// </summary>
+        public float OrbitReach { get; internal set; } = 1f;
+
         public bool HasEnded => EndReason != RunEndReason.None;
 
         public RunEndReason EndReason { get; internal set; }

@@ -13,8 +13,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class OrbitCollisionSystem
     {
-        private const float MinDirection = 0.0001f;
-
         private readonly List<int> _owned = new List<int>(64);
         private readonly List<int> _near = new List<int>(64);
         private bool[] _isOwned = new bool[256];
@@ -79,15 +77,22 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            // Two of the player's own bodies only combine in a real impact. A gentle touch, as in
-            // a crowded orbit, just pushes them apart, so a galaxy can stay dense.
-            if (_isOwned[other] && ClosingSpeed(bodies, moon, other) < ctx.Tuning.MoonMergeSpeed)
+            // Two of the player's bodies only meet when their orbits cross, which takes rough
+            // steering. Bodies sharing a lane never combine: like real co-orbital bodies, they
+            // trade places without touching. Nor does one still travelling to its lane.
+            bool isSpared = SharesLane(bodies, moon, other) || bodies.Transit[moon] > 0f || bodies.Transit[other] > 0f;
+            if (_isOwned[other] && isSpared)
             {
-                PushApart(bodies, moon, other);
                 return;
             }
 
             Merge(ctx, moon, other);
+        }
+
+        /// <summary>True for two bodies on the same lane around the same parent.</summary>
+        private static bool SharesLane(BodyStore bodies, int a, int b)
+        {
+            return bodies.Phase[a] == bodies.Phase[b] && bodies.Host[a] == bodies.Host[b] && bodies.Lane[a] == bodies.Lane[b];
         }
 
         private bool CanCollide(SimContext ctx, int moon, int other)
@@ -117,37 +122,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             return !OrbitRings.AreRelated(bodies, moon, other);
-        }
-
-        /// <summary>How fast two bodies are coming together along the line between them. Negative when parting.</summary>
-        private static float ClosingSpeed(BodyStore bodies, int a, int b)
-        {
-            Vec2 apart = bodies.Pos[b] - bodies.Pos[a];
-            float distance = apart.Length;
-            if (distance < MinDirection)
-            {
-                return float.MaxValue;
-            }
-
-            return -Vec2.Dot(bodies.Vel[b] - bodies.Vel[a], apart / distance);
-        }
-
-        /// <summary>Moves two touching bodies apart until they only just touch, the lighter one further.</summary>
-        private static void PushApart(BodyStore bodies, int a, int b)
-        {
-            Vec2 apart = bodies.Pos[b] - bodies.Pos[a];
-            float distance = apart.Length;
-            if (distance < MinDirection)
-            {
-                return;
-            }
-
-            float overlap = bodies.Rad[a] + bodies.Rad[b] - distance;
-            float massA = bodies.Rad[a] * bodies.Rad[a];
-            float massB = bodies.Rad[b] * bodies.Rad[b];
-            Vec2 normal = apart / distance;
-            bodies.Pos[a] -= normal * (overlap * massB / (massA + massB));
-            bodies.Pos[b] += normal * (overlap * massA / (massA + massB));
         }
 
         private static bool Overlaps(BodyStore bodies, int a, int b)

@@ -82,7 +82,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             double value = OrbitRings.ValueOf(ctx, body) * tuning.MoonValueShare;
             OrbitRings.PlaceMoon(ctx, body, host, value);
             ctx.State.Captured++;
-            ctx.Events.Add(new CaptureEvent(bodies.Pos[body], radius, bodies.Type[body], value));
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[body], radius, bodies.Type[body], value * ctx.EconomyScale));
             return true;
         }
     }

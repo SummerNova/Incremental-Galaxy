@@ -1,17 +1,75 @@
 using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
     /// The bookkeeping of the player's orbit: who may join it, what each body earns, and joining
-    /// and leaving. How each body then moves is <see cref="OrbitPhysicsSystem"/>'s job.
+    /// and leaving. How each body then moves is <see cref="OrbitMotionSystem"/>'s job.
     /// </summary>
     internal static class OrbitRings
     {
         /// <summary>The longest chain of hosts walked, a guard against a broken chain looping.</summary>
         private const int MaxChain = 16;
+
+        private const float MinDistance = 0.0001f;
+
+        /// <summary>The player's gravity on the bodies in its orbit (G times mass), in orbit units.</summary>
+        public static float PlayerGravity(SimTuning tuning)
+        {
+            return tuning.OrbitGravity;
+        }
+
+        /// <summary>A host body's gravity on its moons. It scales with the host's area.</summary>
+        public static float HostGravity(SimTuning tuning, float hostRadius)
+        {
+            return tuning.OrbitGravity * hostRadius * hostRadius * tuning.MoonGravityScale;
+        }
+
+        /// <summary>
+        /// Reads a body's orbit from where it is and how it is moving, relative to its parent.
+        /// Call it after putting a body of a system somewhere by hand. When its motion describes
+        /// no usable orbit, it gets a circle from where it is.
+        /// </summary>
+        public static void Seat(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
+            bool isUsable = KeplerOrbit.TryFromState(bodies.Pos[index] - position, bodies.Vel[index] - velocity, gravity, out KeplerOrbit orbit)
+                && orbit.Eccentricity <= ctx.Tuning.OrbitMaxEccentricity
+                && orbit.Periapsis >= radius + bodies.Rad[index];
+            if (isUsable)
+            {
+                bodies.Orbit[index] = orbit;
+                bodies.Lane[index] = BodyStore.NoLane;
+                return;
+            }
+
+            SeatCircular(ctx, index);
+        }
+
+        /// <summary>
+        /// Puts a body on a circular orbit around its parent from where it is, going round the
+        /// same way as every other orbit. A body inside its parent is moved out to its surface.
+        /// </summary>
+        public static void SeatCircular(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
+            Vec2 offset = bodies.Pos[index] - position;
+            float distance = offset.Length;
+            float angle = distance > MinDistance ? MathF.Atan2(offset.Y, offset.X) : bodies.Seed[index] * 2f * MathF.PI;
+            float clear = radius + bodies.Rad[index] + (ctx.Tuning.OrbitLaneGap * radius);
+            KeplerOrbit orbit = KeplerOrbit.Circular(MathF.Max(distance, clear), angle);
+            bodies.Orbit[index] = orbit;
+            bodies.Lane[index] = BodyStore.NoLane;
+
+            orbit.GetState(gravity, out Vec2 seated, out Vec2 orbital);
+            bodies.Pos[index] = position + seated;
+            bodies.Vel[index] = velocity + orbital;
+        }
 
         /// <summary>A body this close to the player's centre can be captured.</summary>
         public static float CaptureRadius(SimContext ctx)
@@ -19,14 +77,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return 1f + ctx.Tuning.CaptureReach;
         }
 
-        /// <summary>Stardust per second a body would earn in orbit, before the player's multipliers.</summary>
+        /// <summary>
+        /// Stardust per second a body would earn in orbit at the start of a run, before the
+        /// player's multipliers. What it pays now is this times the run's income scale, so a
+        /// body kept in orbit keeps up with the player's growth.
+        /// </summary>
         public static double ValueOf(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
             BodyTypeDef type = ctx.Definition.BodyTypes[bodies.Type[index]];
             float radius = bodies.Rad[index];
             double relativeMass = type.Density * radius * radius;
-            return ctx.Tuning.BaseOrbitValue * (relativeMass / ctx.Tuning.ReferenceOrbitMass) * type.OrbitValue * ctx.EconomyScale;
+            return ctx.Tuning.BaseOrbitValue * (relativeMass / ctx.Tuning.ReferenceOrbitMass) * type.OrbitValue;
         }
 
         /// <summary>Puts a free body into the player's orbit, on a circular orbit from where it is.</summary>
@@ -34,8 +96,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             bodies.Phase[index] = BodyPhase.Orbiting;
+            bodies.Host[index] = BodyStore.NoHost;
             bodies.OrbitValue[index] = value;
-            OrbitPhysicsSystem.SetCircularOrbit(bodies, index, ctx.Player.Position, ctx.Player.Velocity, ctx.Tuning.OrbitGravity);
+            SeatCircular(ctx, index);
             ctx.State.OrbitCount++;
 
             // A captured system brings its moons, and from now on they earn for the player.
@@ -75,6 +138,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     bodies.Phase[i] = BodyPhase.Moon;
                     bodies.Host[i] = to;
                     bodies.MoonCount[to]++;
+                    Seat(ctx, i);
                 }
                 else if (ctx.State.OrbitCount < ctx.OrbitSlots)
                 {
@@ -111,7 +175,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Host[index] = host;
             bodies.OrbitValue[index] = value;
             bodies.MoonCount[host]++;
-            OrbitPhysicsSystem.SetCircularOrbit(bodies, index, bodies.Pos[host], bodies.Vel[host], OrbitPhysicsSystem.GravityOf(ctx.Tuning, bodies.Rad[host]));
+            SeatCircular(ctx, index);
         }
 
         /// <summary>Frees a moon's place around its host.</summary>
@@ -238,6 +302,26 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             return smallest;
+        }
+
+        /// <summary>What a body orbits: its host for a moon, the player for everything else.</summary>
+        private static void ParentOf(SimContext ctx, int index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity)
+        {
+            BodyStore bodies = ctx.Bodies;
+            int host = bodies.Host[index];
+            if (bodies.Phase[index] == BodyPhase.Moon && host != BodyStore.NoHost)
+            {
+                position = bodies.Pos[host];
+                velocity = bodies.Vel[host];
+                radius = bodies.Rad[host];
+                gravity = HostGravity(ctx.Tuning, radius);
+                return;
+            }
+
+            position = ctx.Player.Position;
+            velocity = ctx.Player.Velocity;
+            radius = 1f;
+            gravity = PlayerGravity(ctx.Tuning);
         }
 
         /// <summary>True when "upper" is a host of "lower", at any depth.</summary>

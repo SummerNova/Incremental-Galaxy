@@ -10,8 +10,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal static class GalaxyCount
     {
-        /// <summary>Guards against dividing by zero for a player with no mass or a zero absorb limit.</summary>
-        private const double MinMass = 1e-9d;
+        /// <summary>Guards against dividing by zero for a zero absorb limit.</summary>
         private const float MinAbsorbRatio = 0.01f;
 
         public static int Score(SimContext ctx)
@@ -30,15 +29,13 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// A body's worth by its size. Size is measured against the player as it was when it
-        /// entered its stage, so the player growing doesn't shrink the count.
+        /// A body's worth by its size against the player. The player's bodies keep that size as
+        /// it grows, so growing never shrinks the count.
         /// </summary>
         public static int WorthOf(SimContext ctx, float radius)
         {
             SimTuning tuning = ctx.Tuning;
-            PlayerState player = ctx.Player;
-            float scale = (float)Math.Sqrt(player.Mass / Math.Max(player.StageStartMass, MinMass));
-            float share = radius * scale / Math.Max(ctx.Stats.AbsorbRatio, MinAbsorbRatio);
+            float share = radius / Math.Max(ctx.Stats.AbsorbRatio, MinAbsorbRatio);
             if (share >= tuning.GalaxyLargeShare)
             {
                 return tuning.GalaxyLargeWorth;

@@ -4,6 +4,7 @@ using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Economy;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Stats;
 
 namespace IncrementalGalaxy.Tests.EditMode.Support
@@ -174,6 +175,34 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             {
                 run.Tick(Step, in input);
             }
+        }
+
+        /// <summary>
+        /// Tuning with empty space in which every orbiting body gets a lane of its own, so a test
+        /// can make two orbits cross. Bodies sharing a lane never collide.
+        /// </summary>
+        public static SimTuning OneBodyPerLane()
+        {
+            return new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f, OrbitLaneFill = 0.05f };
+        }
+
+        /// <summary>Five seconds: long enough for new orbiting bodies to reach their lanes and be able to collide.</summary>
+        public static void Settle(RunSimulation run)
+        {
+            Tick(run, 300);
+        }
+
+        /// <summary>
+        /// Bends the orbit of a body in the player's orbit so its closest point is where another
+        /// one is right now, and puts it there. On the next step the two overlap.
+        /// </summary>
+        public static void DropOnto(RunSimulation run, int outer, int inner)
+        {
+            Vec2 offset = run.Bodies.Positions[inner] - run.Player.Position;
+            float angle = MathF.Atan2(offset.Y, offset.X);
+            float size = run.Bodies.Orbit[outer].SemiMajorAxis;
+            float eccentricity = 1f - (offset.Length / size);
+            run.Bodies.Orbit[outer] = new KeplerOrbit(size, Vec2.FromAngle(angle) * eccentricity, angle);
         }
     }
 }

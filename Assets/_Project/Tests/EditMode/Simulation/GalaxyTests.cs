@@ -31,7 +31,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             run.Context.PendingMassGain = 1d;
             TestGame.Tick(run, 1);
 
-            Assert.That(run.Bodies.Radii[moon], Is.LessThan(0.3f), "The world shrank around the player.");
+            Assert.That(run.Bodies.Radii[moon], Is.EqualTo(0.3f).Within(0.0001f), "The player's bodies keep their size as it grows.");
             Assert.That(run.GalaxyScore, Is.EqualTo(before));
         }
 

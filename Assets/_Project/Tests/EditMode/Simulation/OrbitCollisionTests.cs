@@ -17,7 +17,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             // One slot, already taken, and no moons of moons, so the rock merges instead of being caught.
             RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: new SimTuning { DustCount = 0, RockCount = 0, MoonSlots = 0, BaseOrbitValue = 1f }), stats => stats.SetBase(StatId.OrbitSlots, 1f));
             int moon = TestGame.AddBody(run, 2.0f, 0f, 0.4f);
-            TestGame.Tick(run, 2);
+            TestGame.Settle(run);
 
             run.Bodies.Add(run.Bodies.Positions[moon], Vec2.Zero, 0.2f, TestGame.PlainType, 0.5f);
             TestGame.Tick(run, 1);
@@ -31,7 +31,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int moon = TestGame.AddBody(run, 2.0f, 0f, 0.4f);
-            TestGame.Tick(run, 2);
+            TestGame.Settle(run);
 
             run.Bodies.Add(run.Bodies.Positions[moon], Vec2.Zero, 0.05f, TestGame.PlainType, 0.5f);
             TestGame.Tick(run, 1);
@@ -40,33 +40,60 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Merge_TwoMoonsColliding_BecomeOneBiggerMoon()
+        public void Merge_TwoMoonsWhoseOrbitsCross_BecomeOneBiggerMoon()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: TestGame.OneBodyPerLane()));
+            int inner = TestGame.AddBody(run, 2.0f, 0f, 0.25f);
+            int outer = TestGame.AddBody(run, -2.0f, 0f, 0.25f);
+            TestGame.Settle(run);
+
+            TestGame.DropOnto(run, outer, inner);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.State.OrbitCount, Is.EqualTo(1));
+            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.3536f).Within(Tolerance));
+        }
+
+        [Test]
+        public void Merge_TwoMoonsOnTheSameLane_NeverCombine()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int first = TestGame.AddBody(run, 2.0f, 0f, 0.25f);
             int second = TestGame.AddBody(run, -2.0f, 0f, 0.25f);
-            TestGame.Tick(run, 2);
+            TestGame.Settle(run);
 
-            // Fired into the first one, fast enough to count as an impact.
-            run.Bodies.Pos[second] = run.Bodies.Pos[first] + new Vec2(0.2f, 0f);
-            run.Bodies.Vel[second] = run.Bodies.Velocities[first] + new Vec2(-4f, 0f);
+            // Put on top of each other. Lane-mates trade places like co-orbital moons: they don't merge.
+            run.Bodies.Orbit[second] = run.Bodies.Orbit[first];
             TestGame.Tick(run, 1);
 
-            Assert.That(run.State.OrbitCount, Is.EqualTo(1));
-            Assert.That(run.Bodies.Radii[first], Is.EqualTo(0.3536f).Within(Tolerance));
+            Assert.That(run.State.OrbitCount, Is.EqualTo(2));
+            Assert.That(run.Bodies.Radii[first], Is.EqualTo(0.25f).Within(Tolerance));
+        }
+
+        [Test]
+        public void Merge_BodyStillTravellingToItsLane_DoesNotCombineYet()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: TestGame.OneBodyPerLane()));
+            int inner = TestGame.AddBody(run, 2.0f, 0f, 0.25f);
+            int outer = TestGame.AddBody(run, -2.0f, 0f, 0.25f);
+            TestGame.Tick(run, 2);
+
+            // Both were captured two steps ago, so both are still in transit.
+            TestGame.DropOnto(run, outer, inner);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.State.OrbitCount, Is.EqualTo(2));
         }
 
         [Test]
         public void Merge_PastTheAbsorbLimit_SplitsIntoTwoMoonsThatBothStay()
         {
-            RunSimulation run = TestGame.NewRun(TestGame.Create());
-            int first = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
-            int second = TestGame.AddBody(run, -2.0f, 0f, 0.45f);
-            TestGame.Tick(run, 2);
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: TestGame.OneBodyPerLane()));
+            int inner = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
+            int outer = TestGame.AddBody(run, -2.0f, 0f, 0.45f);
+            TestGame.Settle(run);
 
-            // Fired into the first one, fast enough to count as an impact.
-            run.Bodies.Pos[second] = run.Bodies.Pos[first] + new Vec2(0.2f, 0f);
-            run.Bodies.Vel[second] = run.Bodies.Velocities[first] + new Vec2(-4f, 0f);
+            TestGame.DropOnto(run, outer, inner);
             TestGame.Tick(run, 1);
 
             // sqrt(0.2025 + 0.2025) = 0.64, over the 0.6 absorb limit, so it splits into two of 0.45.
@@ -87,7 +114,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int grower = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
             TestGame.AddBody(run, -2.0f, 0f, 0.45f);
-            TestGame.Tick(run, 2);
+            TestGame.Settle(run);
 
             run.Bodies.Add(run.Bodies.Positions[grower], Vec2.Zero, 0.4f, TestGame.PlainType, 0.5f);
             TestGame.Tick(run, 1);
@@ -102,7 +129,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int moon = TestGame.AddBody(run, 2.0f, 0f, 0.3f);
-            TestGame.Tick(run, 2);
+            TestGame.Settle(run);
 
             Vec2 outward = (run.Bodies.Positions[moon] - run.Player.Position).Normalized;
             run.Bodies.Add(run.Bodies.Positions[moon] + (outward * 1.1f), Vec2.Zero, 0.9f, TestGame.PlainType, 0.5f);

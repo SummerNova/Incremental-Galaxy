@@ -56,6 +56,21 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.OrbitValue[index] = bodies.Phase[index] == BodyPhase.Moon ? value * ctx.Tuning.MoonValueShare : value;
         }
 
+        /// <summary>
+        /// Checks whether a body of the player's has grown into the next kind of body, now that
+        /// the player has grown. It keeps its size against the player, so its real size grew too.
+        /// </summary>
+        public static void Reconsider(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            int before = bodies.Type[index];
+            Evolve(ctx, index);
+            if (bodies.Type[index] != before)
+            {
+                UpdateValue(ctx, index);
+            }
+        }
+
         /// <summary>Moves a body up the ladder to the kind of body its size now is, if it has grown into one.</summary>
         private static void Evolve(SimContext ctx, int index)
         {
@@ -108,6 +123,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 ctx.State.OrbitCount++;
             }
 
+            // Each half takes the orbit its new place describes, so they start side by side on the same lane.
+            OrbitRings.Seat(ctx, index);
+            OrbitRings.Seat(ctx, twin);
             bodies.Timer[index] = ctx.Tuning.SplitGraceSeconds;
             bodies.Timer[twin] = ctx.Tuning.SplitGraceSeconds;
             UpdateValue(ctx, index);

@@ -76,21 +76,18 @@ namespace IncrementalGalaxy.Core.Definitions
         public float SplitSpacing = 1.05f;
 
         /// <summary>
-        /// Two of the player's bodies only combine when they meet at least this fast. Slower touches,
-        /// as in a crowded orbit, just push them apart, so a galaxy can stay dense.
+        /// Seconds a body that has just joined a lane, by capture or by moving from another lane,
+        /// can't collide with the player's other bodies, while it travels there and finds its place.
         /// </summary>
-        // DESIGN-TBD: how hard a hit makes moons combine.
-        public float MoonMergeSpeed = 3f;
+        public float OrbitTransitSeconds = 4f;
 
         /// <summary>Seconds before mass broken off the player can be pulled back in, so the loss is felt.</summary>
         public float EjectGraceSeconds = 1f;
 
         // ---- Orbits
-        // Every captured body really orbits what it was captured by: gravity is integrated each
-        // step, so orbits can be elliptical, speed up near their parent and slow down far out, and
-        // bend when the parent moves. On top of the physics, bodies push each other apart like a
-        // gas, and each one gently steers so its orbit doesn't crash into its parent.
-        // DESIGN-TBD: every orbit value here.
+        // Every body in a system runs on a true Kepler ellipse around its parent. Moving shakes
+        // the ellipses, and slow, real mechanisms steer them back into evenly filled lanes
+        // (ADR 0010). DESIGN-TBD: every orbit value here.
 
         /// <summary>A body whose surface comes this close to the player's surface can be captured.</summary>
         public float CaptureReach = 1.2f;
@@ -101,93 +98,80 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float OrbitGravity = 46f;
 
-        /// <summary>Softening length that keeps gravity finite very close to the centre.</summary>
-        public float OrbitSoftening = 0.15f;
-
-        /// <summary>Physics steps per simulation step for orbits, so close, fast orbits stay accurate.</summary>
-        public int OrbitSubsteps = 2;
+        /// <summary>
+        /// The share of the player's changes in velocity that its orbits follow. 1 moves them
+        /// rigidly with it. The rest hits every orbit as a kick, which stretches it into an ellipse.
+        /// It is set so that setting off and stopping sway the orbits inside their lanes
+        /// (<see cref="OrbitLaneSway"/>), and only a dash or a full reversal makes lanes cross.
+        /// </summary>
+        public float OrbitGrip = 0.975f;
 
         /// <summary>
-        /// The share of the parent's own acceleration its orbiting bodies are carried along with.
-        /// 1 moves them rigidly with it. Lower lets the orbit swing and stretch when the parent moves.
+        /// The fastest change in the player's velocity the orbits register, per second squared.
+        /// Anything sharper, such as a dash or a bounce, is spread out, so its start and its end
+        /// cancel and it leaves a wobble rather than throwing the orbits wide.
         /// </summary>
-        public float OrbitCarry = 0.85f;
+        public float OrbitFollowAcceleration = 60f;
 
-        /// <summary>The most the parent's movement can push its orbit, per second squared, so a dash bends it but doesn't throw it away.</summary>
-        public float OrbitMaxShake = 12f;
+        /// <summary>The share of the player's kick that moons of moons feel around their own host.</summary>
+        public float OrbitMoonSway = 0.35f;
 
-        /// <summary>Bodies closer than this many times their summed radii push each other apart.</summary>
-        public float PressureRange = 2.2f;
+        /// <summary>Seconds for an orbit's eccentricity to fade to about a third, as tides round real orbits off.</summary>
+        public float OrbitRoundingSeconds = 1.4f;
 
-        /// <summary>How hard bodies push apart at contact. It fades to nothing at the pressure range.</summary>
-        public float PressureStrength = 8f;
+        /// <summary>Seconds for an orbit's size to close about two thirds of the gap to its lane.</summary>
+        public float OrbitMigrationSeconds = 1.2f;
 
         /// <summary>The gap above the parent's surface an orbit's lowest point tries to keep, in the parent's radii.</summary>
-        public float SafePeriapsisGap = 0.25f;
+        public float OrbitSafeGap = 0.25f;
 
-        /// <summary>The most a body can thrust to raise a low orbit, per second squared.</summary>
-        public float OrbitKeepThrust = 14f;
+        /// <summary>An orbit whose lowest point is below the safe gap rounds off this many times faster, so it tries not to crash.</summary>
+        public float OrbitRescueRate = 6f;
 
-        /// <summary>How quickly a low orbit closes the gap to circular speed, per second.</summary>
-        public float OrbitKeepGain = 5f;
+        /// <summary>No kick stretches an orbit past this eccentricity. A stronger kick is scaled down.</summary>
+        public float OrbitMaxEccentricity = 0.6f;
 
-        /// <summary>How fast an orbit's in-and-out motion is damped, which slowly rounds ellipses off.</summary>
-        public float OrbitRounding = 0.4f;
+        /// <summary>No kick carries an orbit's far point beyond this many times the outermost lane.</summary>
+        public float OrbitReachFactor = 1.5f;
 
-        /// <summary>
-        /// A slight drag on each orbit, so bodies settle inward until the crowd's pressure holds
-        /// them. It makes the orbit densest close to its parent.
-        /// </summary>
-        public float OrbitSettling = 0.03f;
+        // ---- Lanes
+        /// <summary>The innermost lane's radius, in parent radii, before it is widened to clear what sits in it.</summary>
+        public float OrbitFirstLane = 1.9f;
 
         /// <summary>
-        /// A body further than this from its parent, in the parent's radii, has escaped and flies
-        /// free. The tether's pull makes this rare: it is a safety net, not a rule of play.
+        /// Each lane is at least this many times wider than the one inside it. At 1.587 the inner
+        /// lane turns exactly twice for each turn of the next, the 2:1 rhythm of Jupiter's moons
+        /// Io, Europa and Ganymede.
         /// </summary>
-        public float OrbitEscapeRadius = 40f;
+        public float OrbitLaneRatio = 1.587f;
 
-        // ---- The tether
-        // A body in orbit is pulled back harder the further it strays, so moving can't fling it
-        // away. The distance where the pull starts grows with the number of bodies in the orbit,
-        // so a big orbit has room to spread into a galaxy.
-
-        /// <summary>The tether starts pulling at this many parent radii, with a single body in orbit.</summary>
-        public float TetherStart = 3f;
-
-        /// <summary>How much further out the tether starts per square root of the bodies in the orbit, in parent radii.</summary>
-        public float TetherStartPerBody = 0.6f;
+        /// <summary>Clear space kept between the bodies of neighbouring lanes, and above the parent's surface.</summary>
+        public float OrbitLaneGap = 0.15f;
 
         /// <summary>
-        /// How hard the tether pulls, as a share of the parent's gravity at the start distance. It
-        /// grows with the square of how far past the start the body is.
+        /// How far a body may swing in or out without reaching the next lane, as a share of its
+        /// lane's radius. Lanes are spaced to leave this much room, so gentle steering never
+        /// makes two lanes meet.
         /// </summary>
-        public float TetherStrength = 4f;
+        public float OrbitLaneSway = 0.08f;
 
-        /// <summary>How fast, per second, the tether damps a stray body's in-and-out speed, so it comes back gently.</summary>
-        public float TetherDamping = 2.5f;
+        /// <summary>The share of a lane's circumference its bodies may fill before the next lane opens.</summary>
+        public float OrbitLaneFill = 0.8f;
 
-        // ---- Galaxy shape
-        // A crowded orbit is nudged along the parent's turning into spiral arms, so a big enough
-        // orbit grows a dense centre and arms, like the Milky Way. The nudge fades in with the crowd.
-        // DESIGN-TBD: arm count, winding and strength.
+        /// <summary>How fast bodies sharing a lane even out the gaps between them, per second.</summary>
+        public float OrbitSpacingRate = 0.6f;
 
-        /// <summary>Below this many bodies around one parent, no arms form.</summary>
-        public int ArmMinBodies = 12;
+        /// <summary>
+        /// The most a body's orbit rises or drops to fall back or catch up along its lane, as a
+        /// share of the lane's radius. It keeps lanes thin.
+        /// </summary>
+        public float OrbitPhaseLift = 0.06f;
 
-        /// <summary>At this many bodies, the arms' nudge is at full strength.</summary>
-        public int ArmFullBodies = 80;
+        /// <summary>The lane moons share around their host, in the host's radii.</summary>
+        public float MoonLaneRadius = 1.9f;
 
-        /// <summary>The number of spiral arms.</summary>
-        public int ArmCount = 2;
-
-        /// <summary>How tightly the arms wind: their pitch angle, in degrees. The Milky Way's arms are about 12.</summary>
-        public float ArmPitchDegrees = 14f;
-
-        /// <summary>How hard bodies are nudged toward the nearest arm, as a share of the parent's gravity where they are.</summary>
-        public float ArmStrength = 0.12f;
-
-        /// <summary>How fast the arm pattern turns, in radians per second. Slower than the bodies, as real arms are.</summary>
-        public float ArmPatternSpeed = 0.25f;
+        /// <summary>A host's pull on its moons, against a body of the same area. Lower turns moons more slowly.</summary>
+        public float MoonGravityScale = 0.4f;
 
         // ---- Moons
         /// <summary>How many moons a body in the player's orbit can hold.</summary>
@@ -195,12 +179,6 @@ namespace IncrementalGalaxy.Core.Definitions
 
         /// <summary>How deep systems can nest: 1 is a moon, 2 a moon's moon, and so on.</summary>
         public int MaxMoonDepth = 3;
-
-        /// <summary>
-        /// A moon steps up to its host's parent once it is this many times outside its host's Hill
-        /// sphere and no longer bound to it. Above 1, so a moon on the edge doesn't flip back and forth.
-        /// </summary>
-        public float PromoteMargin = 1.3f;
 
         /// <summary>The smallest moon, as a fraction of its host's radius. Smaller bodies are absorbed instead.</summary>
         public float MoonMinRatio = 0.15f;
@@ -383,6 +361,18 @@ namespace IncrementalGalaxy.Core.Definitions
         /// rest becomes zooming out, and each evolution releases the swell in one pull back.
         /// </summary>
         public float ViewSwellShare = 0.25f;
+
+        /// <summary>
+        /// At the start of a stage the view's half height is at least this many times the reach
+        /// of the player's system, so the system takes under half of it and the rest is open space.
+        /// </summary>
+        public float ViewSystemRoom = 2.2f;
+
+        /// <summary>
+        /// However much the player swells, the view's half height stays at least this many times
+        /// the reach of its system, so the system never fills the screen.
+        /// </summary>
+        public float ViewSystemFloor = 1.7f;
 
         // ---- Spawning
         /// <summary>Bodies appear no closer than this, which is just outside the view.</summary>

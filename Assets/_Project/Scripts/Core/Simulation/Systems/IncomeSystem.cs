@@ -69,7 +69,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
             }
 
-            return total * ctx.Stats.OrbitIncome * ctx.Stats.StardustGain;
+            // Every body pays at the run's current income scale, however long ago it was captured.
+            return total * ctx.EconomyScale * ctx.Stats.OrbitIncome * ctx.Stats.StardustGain;
         }
 
         /// <summary>

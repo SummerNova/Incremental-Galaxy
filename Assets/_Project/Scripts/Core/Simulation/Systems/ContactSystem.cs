@@ -194,7 +194,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             OrbitRings.Place(ctx, index, value);
             ctx.State.Captured++;
             ctx.State.StageCaptures++;
-            ctx.Events.Add(new CaptureEvent(bodies.Pos[index], bodies.Rad[index], bodies.Type[index], value));
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[index], bodies.Rad[index], bodies.Type[index], value * ctx.EconomyScale));
         }
 
         private static void HitRival(SimContext ctx, int index, Vec2 offset, float distance)

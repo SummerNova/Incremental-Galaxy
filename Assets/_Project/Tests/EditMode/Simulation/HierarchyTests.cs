@@ -1,5 +1,6 @@
-using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
@@ -13,9 +14,11 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int host = PlaceInOrbit(run, 2f, 0.4f);
-            int sibling = PlaceInOrbit(run, 2.6f, 0.1f);
-            run.Bodies.Vel[sibling] = run.Bodies.Vel[host];
+            int sibling = PlaceInOrbit(run, -2f, 0.1f);
+            TestGame.Settle(run);
 
+            // Side by side on their lane: 0.38 apart, well inside the host's Hill sphere of 0.71.
+            PutBeside(run, sibling, host);
             TestGame.Tick(run, 1);
 
             Assert.That(run.Bodies.Phases[sibling], Is.EqualTo(BodyPhase.Moon));
@@ -24,15 +27,17 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Adopt_SiblingPassingTooFast_StaysInThePlayersOrbit()
+        public void Adopt_HostTooWeakToHoldASiblingPassingBy_LeavesItInThePlayersOrbit()
         {
-            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            // With almost no pull of its own, the host's escape speed is far below the speed the
+            // two pass each other at, so the sibling is not bound to it.
+            SimTuning tuning = new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f, MoonGravityScale = 0.0001f };
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: tuning));
             int host = PlaceInOrbit(run, 2f, 0.4f);
-            int sibling = PlaceInOrbit(run, 2.6f, 0.1f);
+            int sibling = PlaceInOrbit(run, -2f, 0.1f);
+            TestGame.Settle(run);
 
-            // Escape speed from the host there is about 5.
-            run.Bodies.Vel[sibling] = run.Bodies.Vel[host] + new Vec2(10f, 0f);
-
+            PutBeside(run, sibling, host);
             TestGame.Tick(run, 1);
 
             Assert.That(run.Bodies.Phases[sibling], Is.EqualTo(BodyPhase.Orbiting));
@@ -40,21 +45,17 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Promote_MoonUnboundFarOutsideTheHillSphere_JoinsThePlayersOrbit()
+        public void Adopt_BodyThatHasJustJoinedItsLane_IsLeftAloneUntilItSettles()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int host = PlaceInOrbit(run, 2f, 0.4f);
-            int moon = run.Bodies.Add(run.Bodies.Positions[host] + new Vec2(0f, 1.5f), Vec2.Zero, 0.1f, TestGame.PlainType, 0.5f);
-            OrbitRings.PlaceMoon(run.Context, moon, host, 1d);
+            int sibling = PlaceInOrbit(run, -2f, 0.1f);
+            TestGame.Tick(run, 2);
 
-            // The Hill radius is 0.75; at 1.5 the escape speed is about 3.
-            run.Bodies.Vel[moon] = run.Bodies.Vel[host] + new Vec2(0f, 10f);
-
+            PutBeside(run, sibling, host);
             TestGame.Tick(run, 1);
 
-            Assert.That(run.Bodies.Phases[moon], Is.EqualTo(BodyPhase.Orbiting));
-            Assert.That(run.Bodies.MoonCount[host], Is.EqualTo(0));
-            Assert.That(run.State.OrbitCount, Is.EqualTo(2));
+            Assert.That(run.Bodies.Phases[sibling], Is.EqualTo(BodyPhase.Orbiting));
         }
 
         private static int PlaceInOrbit(RunSimulation run, float offsetX, float radius)
@@ -62,6 +63,13 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int body = TestGame.AddBody(run, offsetX, 0f, radius);
             OrbitRings.Place(run.Context, body, 1d);
             return body;
+        }
+
+        /// <summary>Puts a body on its neighbour's orbit, a fifth of a radian ahead of it.</summary>
+        private static void PutBeside(RunSimulation run, int body, int neighbour)
+        {
+            KeplerOrbit orbit = run.Bodies.Orbit[neighbour];
+            run.Bodies.Orbit[body] = new KeplerOrbit(orbit.SemiMajorAxis, orbit.EccentricityVector, orbit.MeanLongitude + 0.2f);
         }
     }
 }

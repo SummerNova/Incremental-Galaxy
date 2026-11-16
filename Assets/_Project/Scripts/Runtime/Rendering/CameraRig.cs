@@ -1,4 +1,3 @@
-using System;
 using IncrementalGalaxy.Core.Simulation;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -24,6 +23,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
         [SerializeField] private float _zoomRate = 1.8f;
 
         private double _coverage;
+        private float _orbitReach = 1f;
         private float _orthoSize;
         private float _shakeScale = 1f;
         private bool _reducedMotion;
@@ -63,9 +63,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
         public void Snap(RunSimulation simulation, Vector2 playerPosition)
         {
             _coverage = ViewFraming.SettledCoverage(simulation);
+            _orbitReach = simulation.OrbitReach;
             _followTarget.position = playerPosition;
             _virtualCamera.ForceCameraPosition(new Vector3(playerPosition.x, playerPosition.y, _virtualCamera.transform.position.z), Quaternion.identity);
-            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage);
+            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage, _orbitReach);
         }
 
         public void Sync(RunSimulation simulation, Vector2 playerPosition, float deltaTime)
@@ -75,13 +76,17 @@ namespace IncrementalGalaxy.Runtime.Rendering
             if (_reducedMotion)
             {
                 _coverage = target;
+                _orbitReach = simulation.OrbitReach;
             }
             else
             {
-                _coverage += (target - _coverage) * (1d - Math.Exp(-_zoomRate * deltaTime));
+                // The orbit's reach steps when a lane opens or empties, so the view glides to it as well.
+                float settle = 1f - Mathf.Exp(-_zoomRate * deltaTime);
+                _coverage += (target - _coverage) * settle;
+                _orbitReach += (simulation.OrbitReach - _orbitReach) * settle;
             }
 
-            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage);
+            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage, _orbitReach);
         }
 
         /// <summary>Shakes the camera. Strength is roughly the kick in player radii.</summary>

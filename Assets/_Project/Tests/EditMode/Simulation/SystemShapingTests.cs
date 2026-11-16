@@ -14,27 +14,30 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         [Test]
         public void Merge_TwoPlainBodiesIntoAPlanetsSize_BecomesAPlanet()
         {
-            RunSimulation run = TestGame.NewRun(LadderGame.Create());
-            int first = PlaceInOrbit(run, 2f, 0f, 0.3f);
-            int second = PlaceInOrbit(run, -2f, 0f, 0.3f);
-            FireInto(run, second, first);
+            RunSimulation run = TestGame.NewRun(LadderGame.Create(TestGame.OneBodyPerLane()));
+            int inner = PlaceInOrbit(run, 2f, 0f, 0.3f);
+            int outer = PlaceInOrbit(run, -2f, 0f, 0.3f);
+            TestGame.Settle(run);
 
+            TestGame.DropOnto(run, outer, inner);
             TestGame.Tick(run, 1);
 
-            Assert.That(run.Bodies.Radii[first], Is.EqualTo(0.4243f).Within(Tolerance));
-            Assert.That(run.Bodies.Types[first], Is.EqualTo(LadderGame.Planet));
+            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.4243f).Within(Tolerance));
+            Assert.That(run.Bodies.Types[inner], Is.EqualTo(LadderGame.Planet));
         }
 
         [Test]
         public void Merge_LoserHadAMoon_TheWinnerKeepsIt()
         {
-            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: TestGame.OneBodyPerLane()));
             int winner = PlaceInOrbit(run, 2f, 0f, 0.3f);
             int loser = PlaceInOrbit(run, -2f, 0f, 0.2f);
-            int moon = run.Bodies.Add(run.Bodies.Positions[loser] + new Vec2(0f, -0.4f), Vec2.Zero, 0.07f, TestGame.PlainType, 0.5f);
+            int moon = run.Bodies.Add(run.Bodies.Positions[loser] + new Vec2(0f, -0.4f), Vec2.Zero, 0.05f, TestGame.PlainType, 0.5f);
             OrbitRings.PlaceMoon(run.Context, moon, loser, 1d);
-            FireInto(run, loser, winner);
+            TestGame.Settle(run);
 
+            // With its moon's lane the loser needs more room than the winner, so it sits further out.
+            TestGame.DropOnto(run, loser, winner);
             TestGame.Tick(run, 1);
 
             // The store sweeps the loser away, so the moon is found by what it is, not where it was.
@@ -55,16 +58,18 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         [Test]
         public void Merge_PastTheLimitWithTheBodyStoreFull_StaysWholeAtTheLimit()
         {
-            SimTuning tuning = new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f, MaxBodies = 33 };
+            SimTuning tuning = TestGame.OneBodyPerLane();
+            tuning.MaxBodies = 33;
             RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: tuning));
-            int first = PlaceInOrbit(run, 2f, 0f, 0.45f);
-            int second = PlaceInOrbit(run, -2f, 0f, 0.45f);
-            FireInto(run, second, first);
+            int inner = PlaceInOrbit(run, 2f, 0f, 0.45f);
+            int outer = PlaceInOrbit(run, -2f, 0f, 0.45f);
+            TestGame.Settle(run);
 
+            TestGame.DropOnto(run, outer, inner);
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.OrbitCount, Is.EqualTo(1));
-            Assert.That(run.Bodies.Radii[first], Is.EqualTo(0.6f).Within(Tolerance), "The absorb limit.");
+            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.6f).Within(Tolerance), "The absorb limit.");
         }
 
         [Test]
@@ -112,18 +117,25 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Assert.That(run.State.OrbitCount, Is.EqualTo(2));
         }
 
+        [Test]
+        public void Reconsider_PlayerHasGrownPastTheNextRung_TheBodyBecomesThatKind()
+        {
+            RunSimulation run = TestGame.NewRun(LadderGame.Create());
+            int moon = PlaceInOrbit(run, 2f, 0f, 0.3f);
+
+            // The moon keeps its size against the player. With the player e times bigger, its real
+            // size is 0.82, past the planet rung at 0.34 and the star rung at 0.68.
+            run.Context.Player.LogScale = 1d;
+            SystemShaping.Reconsider(run.Context, moon);
+
+            Assert.That(run.Bodies.Types[moon], Is.EqualTo(LadderGame.Star));
+        }
+
         private static int PlaceInOrbit(RunSimulation run, float offsetX, float offsetY, float radius)
         {
             int body = TestGame.AddBody(run, offsetX, offsetY, radius);
             OrbitRings.Place(run.Context, body, 1d);
             return body;
-        }
-
-        /// <summary>Puts one body against another, moving into it fast enough to count as an impact.</summary>
-        private static void FireInto(RunSimulation run, int bullet, int target)
-        {
-            run.Bodies.Pos[bullet] = run.Bodies.Pos[target] + new Vec2(0.2f, 0f);
-            run.Bodies.Vel[bullet] = run.Bodies.Vel[target] + new Vec2(-4f, 0f);
         }
     }
 }

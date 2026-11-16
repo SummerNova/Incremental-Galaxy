@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
@@ -16,7 +17,7 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly SimContext _ctx;
         private readonly PlayerSystem _playerSystem = new PlayerSystem();
         private readonly BodySystem _bodySystem = new BodySystem();
-        private readonly OrbitPhysicsSystem _orbitPhysicsSystem = new OrbitPhysicsSystem();
+        private readonly OrbitMotionSystem _orbitMotionSystem = new OrbitMotionSystem();
         private readonly LargeBodySystem _largeBodySystem = new LargeBodySystem();
         private readonly ForagerSystem _foragerSystem = new ForagerSystem();
         private readonly ContactSystem _contactSystem = new ContactSystem();
@@ -83,6 +84,15 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>The galaxy the player has gathered: every body in its system, bigger ones counting 3 or 5.</summary>
         public int GalaxyScore => _ctx.State.GalaxyScore;
 
+        /// <summary>The radii of the lanes the player's orbiting bodies share, innermost first, in player radii.</summary>
+        public IReadOnlyList<float> OrbitLaneRadii => _orbitMotionSystem.Lanes.Radii;
+
+        /// <summary>
+        /// How far the player's system reaches from its centre when at rest: its outermost lane
+        /// and what sits in it. 1, the player's own radius, when nothing orbits.
+        /// </summary>
+        public float OrbitReach => _ctx.State.OrbitReach;
+
         /// <summary>The player's mass in kilograms, mapped onto the real range of its stage. Display only.</summary>
         public double DisplayMassKg
         {
@@ -118,7 +128,7 @@ namespace IncrementalGalaxy.Core.Simulation
 
             _playerSystem.Update(_ctx, input, deltaSeconds);
             _bodySystem.Update(_ctx, deltaSeconds);
-            _orbitPhysicsSystem.Update(_ctx, deltaSeconds);
+            _orbitMotionSystem.Update(_ctx, deltaSeconds);
             _foragerSystem.Update(_ctx, deltaSeconds);
             _largeBodySystem.Update(_ctx);
             _contactSystem.Update(_ctx);

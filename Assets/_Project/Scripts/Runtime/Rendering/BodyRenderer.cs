@@ -90,7 +90,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             Vector2 playerPosition = Vec2.Lerp(player.PreviousPosition, player.Position, alpha).ToVector2();
             StageConfig stage = _stages[Mathf.Min(player.Stage, _stages.Count - 1)];
 
-            AddFieldMarkers(simulation, playerPosition, stage);
+            AddFieldMarkers(simulation, playerPosition, stage, alpha);
             AddBodies(simulation, alpha, playerPosition);
             AddPlayer(simulation, playerPosition, stage);
             AddPulses(pulses);
@@ -98,20 +98,22 @@ namespace IncrementalGalaxy.Runtime.Rendering
             _buffer.SetData(_instances, 0, 0, _count);
         }
 
-        private void AddFieldMarkers(RunSimulation simulation, Vector2 playerPosition, StageConfig stage)
+        private void AddFieldMarkers(RunSimulation simulation, Vector2 playerPosition, StageConfig stage, float alpha)
         {
             Color accent = stage.AccentColor;
 
             // A faint glow shows how far the player's pull reaches.
             Add(playerPosition, simulation.Stats.GravityReach, 0f, WithAlpha(accent, 0.09f), default, BodyLook.Glow, 1.6f, 1f);
 
+            // The rings trail the player while it moves.
+            PlayerState player = simulation.Player;
+            Vector2 ringCenter = Vec2.Lerp(player.PreviousOrbitCenter, player.OrbitCenter, alpha).ToVector2();
             int rings = Mathf.Max(simulation.OrbitRingCount, simulation.State.OrbitCount < simulation.Stats.OrbitSlots ? 1 : 0);
             for (int ring = 0; ring < rings; ring++)
             {
-                Add(playerPosition, simulation.RingRadius(ring), 0f, _orbitRingColor, default, BodyLook.Ring, 0.012f, 1f);
+                Add(ringCenter, simulation.RingRadius(ring), 0f, _orbitRingColor, default, BodyLook.Ring, 0.012f, 1f);
             }
 
-            PlayerState player = simulation.Player;
             if (player.IsSurging)
             {
                 SimTuning tuning = simulation.Definition.Tuning;

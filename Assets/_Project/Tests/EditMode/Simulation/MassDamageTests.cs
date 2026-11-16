@@ -82,11 +82,12 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
             Assert.That(run.Bodies.Phases[rock], Is.EqualTo(BodyPhase.Orbiting));
 
-            run.Bodies.Add(run.Bodies.Positions[rock], run.Player.Velocity, 0.1f, TestGame.PlainType, 0.5f);
+            // Too small to be a moon of a 0.4 body (under 0.15 of its radius), so it is absorbed.
+            run.Bodies.Add(run.Bodies.Positions[rock], run.Player.Velocity, 0.05f, TestGame.PlainType, 0.5f);
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.Absorbed, Is.EqualTo(1));
-            Assert.That(run.Player.Mass, Is.EqualTo(1.01d).Within(MassTolerance));
+            Assert.That(run.Player.Mass, Is.EqualTo(1.0025d).Within(MassTolerance));
         }
     }
 }

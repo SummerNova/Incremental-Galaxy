@@ -11,6 +11,9 @@ namespace IncrementalGalaxy.Core.Simulation
     {
         private const int InitialCapacity = 1024;
 
+        /// <summary>The host value of a body that has none.</summary>
+        internal const int NoHost = -1;
+
         internal Vec2[] Pos = new Vec2[InitialCapacity];
         internal Vec2[] PrevPos = new Vec2[InitialCapacity];
         internal Vec2[] Vel = new Vec2[InitialCapacity];
@@ -23,6 +26,14 @@ namespace IncrementalGalaxy.Core.Simulation
         internal float[] OrbitRadius = new float[InitialCapacity];
         internal int[] OrbitRing = new int[InitialCapacity];
         internal double[] OrbitValue = new double[InitialCapacity];
+
+        /// <summary>For a moon, the index of the body it circles. Kept right through every sweep.</summary>
+        internal int[] Host = new int[InitialCapacity];
+
+        /// <summary>How many moons circle each body.</summary>
+        internal int[] MoonCount = new int[InitialCapacity];
+
+        private int[] _remap = new int[InitialCapacity];
 
         public int Count { get; private set; }
 
@@ -64,30 +75,9 @@ namespace IncrementalGalaxy.Core.Simulation
             OrbitRadius[index] = 0f;
             OrbitRing[index] = 0;
             OrbitValue[index] = 0d;
+            Host[index] = NoHost;
+            MoonCount[index] = 0;
             return index;
-        }
-
-        /// <summary>Removes a body by moving the last one into its place.</summary>
-        internal void RemoveAt(int index)
-        {
-            int last = --Count;
-            if (index == last)
-            {
-                return;
-            }
-
-            Pos[index] = Pos[last];
-            PrevPos[index] = PrevPos[last];
-            Vel[index] = Vel[last];
-            Rad[index] = Rad[last];
-            Type[index] = Type[last];
-            Phase[index] = Phase[last];
-            Seed[index] = Seed[last];
-            Timer[index] = Timer[last];
-            OrbitAngle[index] = OrbitAngle[last];
-            OrbitRadius[index] = OrbitRadius[last];
-            OrbitRing[index] = OrbitRing[last];
-            OrbitValue[index] = OrbitValue[last];
         }
 
         internal void Clear()
@@ -96,15 +86,46 @@ namespace IncrementalGalaxy.Core.Simulation
         }
 
         /// <summary>
-        /// Drops every body marked as removed. Indices change, so index lists must be rebuilt after it.
+        /// Drops every body marked as removed. The rest keep their order, and moons are pointed at
+        /// their host's new index. A moon whose host is gone flies free. Index lists must be rebuilt after it.
         /// </summary>
         internal void Sweep()
         {
-            for (int i = Count - 1; i >= 0; i--)
+            int write = 0;
+            for (int read = 0; read < Count; read++)
             {
-                if (Phase[i] == BodyPhase.Removed)
+                if (Phase[read] == BodyPhase.Removed)
                 {
-                    RemoveAt(i);
+                    _remap[read] = NoHost;
+                    continue;
+                }
+
+                _remap[read] = write;
+                if (read != write)
+                {
+                    Move(read, write);
+                }
+
+                write++;
+            }
+
+            if (write == Count)
+            {
+                return;
+            }
+
+            Count = write;
+            for (int i = 0; i < Count; i++)
+            {
+                if (Host[i] == NoHost)
+                {
+                    continue;
+                }
+
+                Host[i] = _remap[Host[i]];
+                if (Host[i] == NoHost && Phase[i] == BodyPhase.Moon)
+                {
+                    Phase[i] = BodyPhase.Free;
                 }
             }
         }
@@ -112,6 +133,24 @@ namespace IncrementalGalaxy.Core.Simulation
         internal void SnapshotPositions()
         {
             Array.Copy(Pos, PrevPos, Count);
+        }
+
+        private void Move(int from, int to)
+        {
+            Pos[to] = Pos[from];
+            PrevPos[to] = PrevPos[from];
+            Vel[to] = Vel[from];
+            Rad[to] = Rad[from];
+            Type[to] = Type[from];
+            Phase[to] = Phase[from];
+            Seed[to] = Seed[from];
+            Timer[to] = Timer[from];
+            OrbitAngle[to] = OrbitAngle[from];
+            OrbitRadius[to] = OrbitRadius[from];
+            OrbitRing[to] = OrbitRing[from];
+            OrbitValue[to] = OrbitValue[from];
+            Host[to] = Host[from];
+            MoonCount[to] = MoonCount[from];
         }
 
         private void Grow()
@@ -129,6 +168,9 @@ namespace IncrementalGalaxy.Core.Simulation
             Array.Resize(ref OrbitRadius, capacity);
             Array.Resize(ref OrbitRing, capacity);
             Array.Resize(ref OrbitValue, capacity);
+            Array.Resize(ref Host, capacity);
+            Array.Resize(ref MoonCount, capacity);
+            Array.Resize(ref _remap, capacity);
         }
     }
 }

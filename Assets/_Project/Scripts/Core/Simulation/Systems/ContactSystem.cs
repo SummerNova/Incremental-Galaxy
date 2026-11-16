@@ -78,7 +78,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bool inCaptureZone = radius >= tuning.CaptureMinRatio && distance <= captureRadius && distance > 1f + radius;
                 if (inCaptureZone && TryCapture(ctx, i))
                 {
-                    captureRadius = OrbitRings.CaptureRadius(ctx);
                     continue;
                 }
 

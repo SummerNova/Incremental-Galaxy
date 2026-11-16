@@ -104,6 +104,15 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
                         break;
 
+                    case BodyPhase.Moon:
+                        if (radius < tuning.MinBodyRadius)
+                        {
+                            OrbitRings.ReleaseMoon(ctx, i);
+                            ContactSystem.Absorb(ctx, i);
+                        }
+
+                        break;
+
                     case BodyPhase.Free:
                         bool tooFar = (bodies.Pos[i] - center).LengthSquared > despawnSquared;
                         if (tooFar || radius < tuning.MinBodyRadius)

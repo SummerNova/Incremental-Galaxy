@@ -52,6 +52,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             player.Velocity = velocity;
             player.Position += velocity * dt;
+
+            // The rings follow the player softly, so they trail behind it while it moves.
+            player.PreviousOrbitCenter = player.OrbitCenter;
+            player.OrbitCenter = Vec2.Lerp(player.OrbitCenter, player.Position, MathUtil.SmoothingFactor(tuning.OrbitFollowRate, dt));
         }
 
         private static Vec2 ResolveAim(in PlayerIntent input, Vec2 move, Vec2 facing)

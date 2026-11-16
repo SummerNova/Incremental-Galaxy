@@ -6,6 +6,8 @@ using IncrementalGalaxy.Core.Persistence;
 using IncrementalGalaxy.Core.Session;
 using IncrementalGalaxy.Core.Settings;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Stats;
 using IncrementalGalaxy.Runtime.Input;
 using IncrementalGalaxy.Runtime.Rendering;
 using IncrementalGalaxy.Runtime.Run;
@@ -37,6 +39,7 @@ namespace IncrementalGalaxy.Runtime.App
         private readonly HudPresenter _hud;
         private readonly TreePresenter _tree;
         private readonly SettingsPresenter _settingsPresenter;
+        private readonly TutorialPresenter _tutorials;
         private readonly ITimeProvider _time;
         private readonly AutoPilot _pilot = new AutoPilot();
         private readonly ScreenView[] _mainScreens;
@@ -57,6 +60,7 @@ namespace IncrementalGalaxy.Runtime.App
             HudPresenter hud,
             TreePresenter tree,
             SettingsPresenter settingsPresenter,
+            TutorialPresenter tutorials,
             ITimeProvider time)
         {
             _definition = definition ?? throw new ArgumentNullException(nameof(definition));
@@ -69,6 +73,7 @@ namespace IncrementalGalaxy.Runtime.App
             _hud = hud ?? throw new ArgumentNullException(nameof(hud));
             _tree = tree ?? throw new ArgumentNullException(nameof(tree));
             _settingsPresenter = settingsPresenter ?? throw new ArgumentNullException(nameof(settingsPresenter));
+            _tutorials = tutorials ?? throw new ArgumentNullException(nameof(tutorials));
             _time = time ?? throw new ArgumentNullException(nameof(time));
 
             _mainScreens = new ScreenView[] { ui.Hud, ui.Menu, ui.Slots, ui.Hub, ui.Tree, ui.Summary, ui.Victory };
@@ -130,6 +135,7 @@ namespace IncrementalGalaxy.Runtime.App
                     if (_place == Place.Run)
                     {
                         _hud.Present(run, presentDelta);
+                        ShowStageTutorials(run);
                     }
 
                     _world.Present(run, _runs.Alpha, presentDelta);
@@ -193,6 +199,8 @@ namespace IncrementalGalaxy.Runtime.App
             _input.PausePressed -= OnPausePressed;
             _input.BackPressed -= OnBackPressed;
             _runs.RunEnded -= OnRunEnded;
+            _tree.NodeBought -= OnNodeBought;
+            _tutorials.Finished -= OnTutorialsFinished;
         }
 
         private void Subscribe()
@@ -223,6 +231,8 @@ namespace IncrementalGalaxy.Runtime.App
             _input.PausePressed += OnPausePressed;
             _input.BackPressed += OnBackPressed;
             _runs.RunEnded += OnRunEnded;
+            _tree.NodeBought += OnNodeBought;
+            _tutorials.Finished += OnTutorialsFinished;
         }
 
         private IRandom NextRandom()
@@ -435,6 +445,52 @@ namespace IncrementalGalaxy.Runtime.App
             _runs.IsPaused = paused;
             _ui.Pause.SetShownState(paused);
             _input.ClearPresses();
+        }
+
+        // Tutorials.
+
+        /// <summary>
+        /// A stage reached for the first time ever gets a card, and the run waits until the
+        /// player has read it. The pause menu stays closed: the card is the pause.
+        /// </summary>
+        private void ShowStageTutorials(RunSimulation run)
+        {
+            IReadOnlyList<EvolveEvent> evolves = run.Events.Evolves;
+            for (int i = 0; i < evolves.Count; i++)
+            {
+                if (evolves[i].IsDiscovery)
+                {
+                    _tutorials.ShowStage(_definition.Stages[evolves[i].Stage], evolves[i].Elements);
+                }
+            }
+
+            if (_tutorials.IsShowing && !_runs.IsPaused && !run.State.HasEnded)
+            {
+                _runs.IsPaused = true;
+                _input.ClearPresses();
+            }
+        }
+
+        /// <summary>Buying a node that unlocks something new explains it straight away.</summary>
+        private void OnNodeBought(SkillNodeDef node)
+        {
+            if (node.Unlocks != FeatureId.None)
+            {
+                _tutorials.ShowUnlock(node);
+            }
+        }
+
+        private void OnTutorialsFinished()
+        {
+            _input.ClearPresses();
+            if (_place == Place.Run && !_ui.Pause.IsShown)
+            {
+                _runs.IsPaused = false;
+            }
+            else if (_place == Place.Tree)
+            {
+                _ui.Tree.RestoreFocus();
+            }
         }
 
         /// <summary>Ends the run now and adds what it earned to the profile, without a results screen.</summary>
@@ -664,7 +720,7 @@ namespace IncrementalGalaxy.Runtime.App
                 return;
             }
 
-            bool inLivePlay = _place == Place.Run && !_ui.Settings.IsShown && !_ui.Dialog.IsShown;
+            bool inLivePlay = _place == Place.Run && !_ui.Settings.IsShown && !_ui.Dialog.IsShown && !_tutorials.IsShowing;
             if (!inLivePlay)
             {
                 GoBack();
@@ -703,6 +759,10 @@ namespace IncrementalGalaxy.Runtime.App
             if (_ui.Dialog.IsShown)
             {
                 _ui.Dialog.Cancel();
+            }
+            else if (_tutorials.IsShowing)
+            {
+                _tutorials.Dismiss();
             }
             else if (_ui.Settings.IsShown)
             {

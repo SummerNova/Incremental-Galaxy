@@ -547,6 +547,49 @@
     margin-bottom: 12px;
 }
 
+/* ---------- Tutorial cards ---------- */
+
+.tutorial {
+    justify-content: center;
+    align-items: center;
+    background-color: var(--color-dim);
+}
+
+.tutorial__panel {
+    width: 600px;
+    padding: 34px 40px;
+    background-color: var(--color-panel);
+    border-width: 2px;
+    border-color: var(--color-gold);
+    border-radius: 16px;
+}
+
+.root .tutorial__kicker {
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--color-gold);
+    margin-bottom: 4px;
+}
+
+.root .tutorial__title {
+    font-size: 36px;
+    -unity-font-style: bold;
+    margin-bottom: 12px;
+}
+
+.root .tutorial__body {
+    font-size: 22px;
+    white-space: normal;
+    margin-bottom: 12px;
+}
+
+.root .tutorial__hint {
+    font-size: 19px;
+    color: var(--color-muted);
+    white-space: normal;
+    margin-bottom: 20px;
+}
+
 /* ---------- Results and victory ---------- */
 
 .summary {

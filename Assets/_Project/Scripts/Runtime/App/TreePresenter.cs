@@ -30,6 +30,9 @@ namespace IncrementalGalaxy.Runtime.App
             _settings.Changed += OnSettingsChanged;
         }
 
+        /// <summary>Raised after a node level has been bought.</summary>
+        public event Action<SkillNodeDef> NodeBought;
+
         /// <summary>Shows the tree for a profile.</summary>
         public void Open(GameSession session)
         {
@@ -91,6 +94,7 @@ namespace IncrementalGalaxy.Runtime.App
             {
                 Refresh();
                 _view.Celebrate(node);
+                NodeBought?.Invoke(node);
             }
             else
             {

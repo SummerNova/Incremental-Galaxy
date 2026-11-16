@@ -28,10 +28,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// Takes a fraction of the player's mass off. Returns the fraction actually lost, which is
-        /// less when the player is close to the start of its stage.
+        /// Takes a fraction of the player's mass off in a collision. The lost mass sprays out from
+        /// the point of impact to both sides, across the line of the hit ("normal"). Returns the
+        /// fraction actually lost, which is less when the player is close to the start of its stage.
         /// </summary>
-        public static double Lose(SimContext ctx, double fraction, Vec2 direction)
+        public static double Lose(SimContext ctx, double fraction, Vec2 impact, Vec2 normal)
         {
             PlayerState player = ctx.Player;
             if (fraction <= 0d || player.Mass <= 0d)
@@ -53,8 +54,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             int type = Fragments.PlayerFragmentType(ctx);
             BodyTypeDef typeDef = ctx.Definition.BodyTypes[type];
             float area = (float)(lost / Math.Max(0.01f, typeDef.Density));
-            Fragments.Eject(ctx, player.Position, 1f, player.Velocity, area, type, direction, false, true);
-            ctx.Events.Add(new ShatterEvent(player.Position, 1f, type, direction, false));
+            Fragments.EjectSideways(ctx, impact, player.Velocity, area, type, normal, true);
+            ctx.Events.Add(new ShatterEvent(impact, 1f, type, new Vec2(-normal.Y, normal.X), false));
             return lost;
         }
     }

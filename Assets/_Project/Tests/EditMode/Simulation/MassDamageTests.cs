@@ -1,3 +1,5 @@
+using System;
+using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
@@ -72,6 +74,36 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
             Assert.That(run.Events.PlayerHits[0].MassLost, Is.EqualTo(0d));
             Assert.That(run.Player.Mass, Is.EqualTo(1d));
+        }
+
+        [Test]
+        public void Collision_PiecesKnockedOffARival_SprayOutSidewaysFromTheImpact()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            int rival = TestGame.AddBody(run, 2.05f, 0f, 1f, velocityX: -6f);
+
+            TestGame.Tick(run, 1);
+
+            // The hit is along the x axis, so the pieces fly along y, to both sides.
+            Vec2 rivalVelocity = run.Bodies.Velocities[rival];
+            int up = 0;
+            int down = 0;
+            for (int i = 0; i < run.Bodies.Count; i++)
+            {
+                if (i == rival)
+                {
+                    continue;
+                }
+
+                Vec2 relative = run.Bodies.Velocities[i] - rivalVelocity;
+                Assert.That(MathF.Abs(relative.Y), Is.GreaterThan(MathF.Abs(relative.X)), "Pieces fly across the line of the hit.");
+                Assert.That(run.Bodies.Positions[i].X, Is.LessThan(1.6f), "Pieces start at the point of impact, not inside the rival.");
+                up += relative.Y > 0f ? 1 : 0;
+                down += relative.Y < 0f ? 1 : 0;
+            }
+
+            Assert.That(up, Is.GreaterThan(0));
+            Assert.That(down, Is.GreaterThan(0));
         }
     }
 }

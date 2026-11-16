@@ -65,6 +65,24 @@ namespace IncrementalGalaxy.Core.Simulation
         public bool IsLastStage => Player.Stage >= Definition.Stages.Count - 1;
 
         /// <summary>
+        /// How many bodies can orbit the player: the stat, plus slots that grow with every doubling
+        /// of the player's mass once it has reached a stage that grows them.
+        /// </summary>
+        public int OrbitSlots
+        {
+            get
+            {
+                if (Player.SlotGrowthStartMass <= 0d)
+                {
+                    return Stats.OrbitSlots;
+                }
+
+                double doublings = Math.Log(Player.Mass / Player.SlotGrowthStartMass, 2d);
+                return Stats.OrbitSlots + (int)Math.Floor(Math.Max(0d, doublings) * Tuning.SlotsPerMassDoubling);
+            }
+        }
+
+        /// <summary>
         /// Income multiplier from growth. It multiplies by the tuning's "income per stage" for
         /// every stage crossed, and rises smoothly inside a stage as the player grows through it.
         /// </summary>

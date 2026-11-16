@@ -24,7 +24,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             StageDef stage = ctx.CurrentStage;
             if (ctx.IsLastStage && stage.GalaxyTarget > 0)
             {
-                return MathUtil.Clamp01(ctx.State.StageCaptures / (float)stage.GalaxyTarget);
+                return MathUtil.Clamp01(GalaxyCount.Score(ctx) / (float)stage.GalaxyTarget);
             }
 
             return (float)MathUtil.Clamp01(LogGrowth(ctx) / LogGrowthNeeded(ctx, stage));
@@ -80,15 +80,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             BodyStore bodies = ctx.Bodies;
             Vec2 center = player.Position;
 
-            // Moons of moons are held relative to their host while everything is rescaled.
-            for (int i = 0; i < bodies.Count; i++)
+            // Moons are held relative to their host while everything is rescaled. Hosts can be
+            // moons too, so the deepest go first, while each host is still where it really is.
+            int deepest = ctx.Tuning.MaxMoonDepth;
+            for (int depth = deepest; depth >= 1; depth--)
             {
-                int host = bodies.Host[i];
-                if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost)
+                for (int i = 0; i < bodies.Count; i++)
                 {
-                    bodies.Pos[i] -= bodies.Pos[host];
-                    bodies.PrevPos[i] -= bodies.PrevPos[host];
-                    bodies.Vel[i] -= bodies.Vel[host];
+                    int host = bodies.Host[i];
+                    if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost && OrbitRings.DepthOf(bodies, i) == depth)
+                    {
+                        bodies.Pos[i] -= bodies.Pos[host];
+                        bodies.PrevPos[i] -= bodies.PrevPos[host];
+                        bodies.Vel[i] -= bodies.Vel[host];
+                    }
                 }
             }
 
@@ -109,15 +114,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             // A host's gravity scales with its area, so a moon's circular speed scales with the
             // square root of the shrink while its distance scales with the shrink itself.
+            // The shallowest go back first, so each host is in its new place before its moons are.
             float speedScale = MathF.Sqrt(shrink);
-            for (int i = 0; i < bodies.Count; i++)
+            for (int depth = 1; depth <= deepest; depth++)
             {
-                int host = bodies.Host[i];
-                if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost)
+                for (int i = 0; i < bodies.Count; i++)
                 {
-                    bodies.Pos[i] = bodies.Pos[host] + (bodies.Pos[i] * shrink);
-                    bodies.PrevPos[i] = bodies.PrevPos[host] + (bodies.PrevPos[i] * shrink);
-                    bodies.Vel[i] = bodies.Vel[host] + (bodies.Vel[i] * speedScale);
+                    int host = bodies.Host[i];
+                    if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost && OrbitRings.DepthOf(bodies, i) == depth)
+                    {
+                        bodies.Pos[i] = bodies.Pos[host] + (bodies.Pos[i] * shrink);
+                        bodies.PrevPos[i] = bodies.PrevPos[host] + (bodies.PrevPos[i] * shrink);
+                        bodies.Vel[i] = bodies.Vel[host] + (bodies.Vel[i] * speedScale);
+                    }
                 }
             }
         }
@@ -131,6 +140,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 player.StageStartMass = player.Mass;
                 StageDef stage = ctx.CurrentStage;
                 ctx.ResolveStats();
+
+                // From the first stage that grows orbit slots, they grow with every doubling of mass.
+                if (stage.GrowsOrbitSlots && player.SlotGrowthStartMass <= 0d)
+                {
+                    player.SlotGrowthStartMass = player.Mass;
+                }
 
                 // Elements are "new materials": each stage awards them once, the first time it is ever
                 // reached. Every evolution, first or repeated, pays stardust and time.
@@ -151,7 +166,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private static void CheckVictory(SimContext ctx)
         {
             StageDef stage = ctx.CurrentStage;
-            if (ctx.IsLastStage && stage.GalaxyTarget > 0 && ctx.State.StageCaptures >= stage.GalaxyTarget)
+            if (ctx.IsLastStage && stage.GalaxyTarget > 0 && GalaxyCount.Score(ctx) >= stage.GalaxyTarget)
             {
                 ctx.EndRun(RunEndReason.Victory);
             }

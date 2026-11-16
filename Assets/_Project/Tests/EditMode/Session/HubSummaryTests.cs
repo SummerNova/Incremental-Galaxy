@@ -30,7 +30,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Session
             GameDefinition definition = TestGame.Create();
             Profile profile = new Profile(definition.Tree, Created) { BestStage = TestGame.StageCount - 1 };
 
-            Assert.That(HubSummary.Goal(profile, definition), Is.EqualTo("Next goal: capture 3 bodies to form a galaxy"));
+            Assert.That(HubSummary.Goal(profile, definition), Is.EqualTo("Next goal: gather a galaxy of 3 around you"));
         }
 
         [Test]

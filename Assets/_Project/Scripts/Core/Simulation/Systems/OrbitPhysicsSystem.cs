@@ -26,6 +26,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private readonly List<int> _moons = new List<int>(64);
         private Vec2[] _push = new Vec2[256];
         private Vec2[] _carried = new Vec2[256];
+        private int[] _depth = new int[256];
         private Vec2 _lastPlayerVelocity;
         private bool _hasLastPlayerVelocity;
 
@@ -36,9 +37,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 _push = new Vec2[bodies.Count * 2];
                 _carried = new Vec2[bodies.Count * 2];
+                _depth = new int[bodies.Count * 2];
             }
 
-            Collect(bodies);
+            int deepest = Collect(bodies);
             Vec2 playerShake = ParentShake(ctx, ctx.Player.Velocity - (_hasLastPlayerVelocity ? _lastPlayerVelocity : ctx.Player.Velocity), dt);
             _lastPlayerVelocity = ctx.Player.Velocity;
             _hasLastPlayerVelocity = true;
@@ -46,32 +48,50 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             AddPressure(ctx, _orbiting);
             AddPressure(ctx, _moons);
 
+            Parent player = new Parent(ctx.Player.Position, ctx.Player.Velocity, 1f, ctx.Tuning.OrbitGravity, _orbiting.Count);
             for (int k = 0; k < _orbiting.Count; k++)
             {
                 int index = _orbiting[k];
                 Vec2 before = bodies.Vel[index];
-                Integrate(ctx, index, ctx.Player.Position, ctx.Player.Velocity, 1f, ctx.Tuning.OrbitGravity, playerShake, dt);
+                Integrate(ctx, index, player, playerShake, dt);
                 _carried[index] = (bodies.Vel[index] - before) / dt;
             }
 
-            for (int k = 0; k < _moons.Count; k++)
+            // Moons go a level at a time, so each host has already moved when its moons do.
+            for (int depth = 1; depth <= deepest; depth++)
             {
-                int index = _moons[k];
-                int host = bodies.Host[index];
-                if (host == BodyStore.NoHost || (bodies.Phase[host] != BodyPhase.Orbiting && bodies.Phase[host] != BodyPhase.Free))
+                for (int k = 0; k < _moons.Count; k++)
                 {
-                    OrbitRings.ReleaseMoon(ctx, index);
-                    bodies.Phase[index] = BodyPhase.Free;
-                    continue;
+                    int index = _moons[k];
+                    if (_depth[index] == depth)
+                    {
+                        MoveMoon(ctx, index, dt);
+                    }
                 }
-
-                float hostRadius = bodies.Rad[host];
-                // A host in the player's orbit is following its own orbit, so its moons are carried
-                // along with all of its acceleration, as in patched conics. Only the player's own
-                // steering shakes an orbit.
-                Vec2 hostShake = bodies.Phase[host] == BodyPhase.Orbiting ? _carried[host] : Vec2.Zero;
-                Integrate(ctx, index, bodies.Pos[host], bodies.Vel[host], hostRadius, GravityOf(ctx.Tuning, hostRadius), hostShake, dt);
             }
+        }
+
+        private void MoveMoon(SimContext ctx, int index, float dt)
+        {
+            BodyStore bodies = ctx.Bodies;
+            int host = bodies.Host[index];
+            BodyPhase hostPhase = host == BodyStore.NoHost ? BodyPhase.Removed : bodies.Phase[host];
+            if (hostPhase != BodyPhase.Orbiting && hostPhase != BodyPhase.Moon && hostPhase != BodyPhase.Free)
+            {
+                OrbitRings.ReleaseMoon(ctx, index);
+                bodies.Phase[index] = BodyPhase.Free;
+                return;
+            }
+
+            // A host that is itself orbiting is following its own orbit, so its moons are carried
+            // along with all of its acceleration, as in patched conics. Only the player's own
+            // steering shakes an orbit.
+            float hostRadius = bodies.Rad[host];
+            Vec2 hostShake = hostPhase == BodyPhase.Free ? Vec2.Zero : _carried[host];
+            Parent parent = new Parent(bodies.Pos[host], bodies.Vel[host], hostRadius, GravityOf(ctx.Tuning, hostRadius), bodies.MoonCount[host]);
+            Vec2 before = bodies.Vel[index];
+            Integrate(ctx, index, parent, hostShake, dt);
+            _carried[index] = (bodies.Vel[index] - before) / dt;
         }
 
         /// <summary>A body's gravity in orbit units. It scales with area, and the player's area is 1.</summary>
@@ -92,10 +112,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Vel[index] = parentVelocity + (prograde * MathF.Sqrt(MathF.Max(gravity, MinGravity) / distance));
         }
 
-        private void Collect(BodyStore bodies)
+        /// <summary>Sorts the orbiting bodies out, and returns the deepest moon level found.</summary>
+        private int Collect(BodyStore bodies)
         {
             _orbiting.Clear();
             _moons.Clear();
+            int deepest = 0;
             for (int i = 0; i < bodies.Count; i++)
             {
                 _push[i] = Vec2.Zero;
@@ -106,8 +128,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 else if (bodies.Phase[i] == BodyPhase.Moon)
                 {
                     _moons.Add(i);
+                    _depth[i] = Math.Max(1, OrbitRings.DepthOf(bodies, i));
+                    deepest = Math.Max(deepest, _depth[i]);
                 }
             }
+
+            return deepest;
         }
 
         /// <summary>
@@ -161,21 +187,27 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>Steps one body's orbit around a parent, then checks whether it fell in or escaped.</summary>
-        private void Integrate(SimContext ctx, int index, Vec2 parentPosition, Vec2 parentVelocity, float parentRadius, float gravity, Vec2 shake, float dt)
+        private void Integrate(SimContext ctx, int index, in Parent parent, Vec2 shake, float dt)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
             int steps = Math.Max(1, tuning.OrbitSubsteps);
             float h = dt / steps;
             Vec2 steady = _push[index] + shake;
+            float armTurn = ctx.State.Elapsed * tuning.ArmPatternSpeed;
+            bodies.Timer[index] = MathF.Max(0f, bodies.Timer[index] - dt);
 
             for (int s = 0; s < steps; s++)
             {
                 // The parent has already moved this step, so its position is traced back along the step.
-                Vec2 center = parentPosition - (parentVelocity * (dt - (h * (s + 1))));
+                Vec2 center = parent.Position - (parent.Velocity * (dt - (h * (s + 1))));
                 Vec2 offset = bodies.Pos[index] - center;
-                Vec2 relative = bodies.Vel[index] - parentVelocity;
-                Vec2 acceleration = steady + Gravity(tuning, offset, gravity) + Guidance(tuning, offset, relative, gravity, parentRadius, parentRadius + bodies.Rad[index]);
+                Vec2 relative = bodies.Vel[index] - parent.Velocity;
+                Vec2 acceleration = steady
+                    + Gravity(tuning, offset, parent.Gravity)
+                    + Guidance(tuning, offset, relative, parent.Gravity, parent.Radius, parent.Radius + bodies.Rad[index])
+                    + Tether(tuning, offset, relative, parent)
+                    + Arms(tuning, offset, parent, armTurn);
 
                 // Semi-implicit Euler: velocity first, then position with the new velocity. It is
                 // symplectic, so orbits keep their energy instead of spiralling out.
@@ -183,16 +215,71 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bodies.Pos[index] += bodies.Vel[index] * h;
             }
 
-            Vec2 final = bodies.Pos[index] - parentPosition;
+            Vec2 final = bodies.Pos[index] - parent.Position;
             float distance = final.Length;
-            if (distance < parentRadius + (bodies.Rad[index] * (1f - tuning.AbsorbContactDepth)))
+            if (distance < parent.Radius + (bodies.Rad[index] * (1f - tuning.AbsorbContactDepth)))
             {
                 FallIn(ctx, index);
             }
-            else if (distance > parentRadius * tuning.OrbitEscapeRadius)
+            else if (distance > parent.Radius * tuning.OrbitEscapeRadius)
             {
                 Escape(ctx, index);
             }
+        }
+
+        /// <summary>
+        /// The tether: past a distance that grows with the size of the orbit, a body is pulled
+        /// back toward its parent, harder the further it strays, so moving can't fling it away.
+        /// Out there its in-and-out speed is also damped, like a damped spring, so it comes back
+        /// gently rather than falling straight into its parent.
+        /// </summary>
+        private static Vec2 Tether(SimTuning tuning, Vec2 offset, Vec2 relative, in Parent parent)
+        {
+            float start = parent.Radius * (tuning.TetherStart + (tuning.TetherStartPerBody * MathF.Sqrt(parent.Bodies)));
+            float distance = offset.Length;
+            if (distance <= start || distance < MinDistance)
+            {
+                return Vec2.Zero;
+            }
+
+            Vec2 outward = offset / distance;
+            float beyond = (distance - start) / start;
+            float pullAtStart = parent.Gravity / (start * start);
+            float radialSpeed = Vec2.Dot(relative, outward);
+            return outward * (-(tuning.TetherStrength * pullAtStart * beyond * beyond) - (tuning.TetherDamping * radialSpeed));
+        }
+
+        /// <summary>
+        /// The galaxy shape. Around a crowded parent, bodies are nudged along their orbit toward
+        /// the nearest of a few logarithmic spiral arms, whose pattern turns slower than the bodies
+        /// do, as density waves do in real spiral galaxies. The nudge fades in with the crowd, so a
+        /// small system stays round and a big one grows arms around a dense centre.
+        /// </summary>
+        private static Vec2 Arms(SimTuning tuning, Vec2 offset, in Parent parent, float patternTurn)
+        {
+            if (parent.Bodies < tuning.ArmMinBodies || tuning.ArmCount <= 0)
+            {
+                return Vec2.Zero;
+            }
+
+            float distance = offset.Length;
+            if (distance <= parent.Radius)
+            {
+                return Vec2.Zero;
+            }
+
+            float span = MathF.Max(1f, tuning.ArmFullBodies - tuning.ArmMinBodies);
+            float ramp = MathUtil.Clamp01((parent.Bodies - tuning.ArmMinBodies) / span);
+
+            // A logarithmic spiral: the arm's angle grows with the log of the distance.
+            float pitch = MathF.Max(1f, tuning.ArmPitchDegrees) * (MathF.PI / 180f);
+            float armAngle = (MathF.Log(distance / parent.Radius) / MathF.Tan(pitch)) + patternTurn;
+            float angle = MathF.Atan2(offset.Y, offset.X);
+            float toward = -MathF.Sin(tuning.ArmCount * (angle - armAngle));
+
+            Vec2 forward = new Vec2(-offset.Y, offset.X) / distance;
+            float strength = tuning.ArmStrength * ramp * parent.Gravity / (distance * distance);
+            return forward * (strength * toward);
         }
 
         /// <summary>Softened inverse-square gravity toward the parent.</summary>
@@ -236,7 +323,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             if (distance < safe)
             {
-                force += outward * (tuning.OrbitKeepThrust * MathUtil.Clamp01((safe - distance) / MathF.Max(safe, MinDistance)));
+                // Full strength at contact, fading to nothing at the safe height, like a floor.
+                float band = MathF.Max(safe - contactDistance, MinDistance);
+                force += outward * (tuning.OrbitKeepThrust * MathUtil.Clamp01((safe - distance) / band));
             }
 
             return force;
@@ -288,6 +377,27 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             bodies.Phase[index] = BodyPhase.Free;
+        }
+
+        /// <summary>What a body orbits, as the forces on it see it.</summary>
+        private readonly struct Parent
+        {
+            public readonly Vec2 Position;
+            public readonly Vec2 Velocity;
+            public readonly float Radius;
+            public readonly float Gravity;
+
+            /// <summary>How many bodies orbit this parent. The tether's reach and the galaxy arms grow with it.</summary>
+            public readonly int Bodies;
+
+            public Parent(Vec2 position, Vec2 velocity, float radius, float gravity, int bodyCount)
+            {
+                Position = position;
+                Velocity = velocity;
+                Radius = radius;
+                Gravity = gravity;
+                Bodies = bodyCount;
+            }
         }
     }
 }

@@ -22,6 +22,8 @@ MonoBehaviour:
   _growthCost: 1
   _elementsAward: 0
   _galaxyTarget: 0
+  _growsOrbitSlots: 0
+  _systemMoons: 0
   _hazardCount: 3
   _rivalCount: 6
   _spawns:

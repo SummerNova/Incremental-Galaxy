@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: black_hole
   _displayName: Black Hole
-  _traitText: Nothing escapes. Reach +30%, and impacts cost half the time.
+  _traitText: Nothing escapes. Reach +30%, impacts cost half the time, and your orbit grows with your mass.
   _materialName: Exotic Matter
   _realMassStartKg: 6e+30
   _realMassEndKg: 2e+35
@@ -22,6 +22,8 @@ MonoBehaviour:
   _growthCost: 729
   _elementsAward: 3
   _galaxyTarget: 0
+  _growsOrbitSlots: 1
+  _systemMoons: 3
   _hazardCount: 4
   _rivalCount: 7
   _spawns:
@@ -31,7 +33,7 @@ MonoBehaviour:
   - _type: {fileID: 11400000, guid: f765d93f687d74a45954dceaa222f79b, type: 2}
     _category: 1
     _weight: 1
-  - _type: {fileID: 11400000, guid: 7ea5502ed09bce04db853cca26f0d80c, type: 2}
+  - _type: {fileID: 11400000, guid: e20146b31a7463449b76a5c759d0a1e0, type: 2}
     _category: 1
     _weight: 1
   - _type: {fileID: 11400000, guid: b2dd0b8edbcb0d74aa37d25a4d1df752, type: 2}

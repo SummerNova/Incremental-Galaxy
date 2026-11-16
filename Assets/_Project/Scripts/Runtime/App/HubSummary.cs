@@ -35,7 +35,7 @@ namespace IncrementalGalaxy.Runtime.App
             }
 
             StageDef last = StageOf(definition, profile.BestStage);
-            return $"Next goal: capture {last.GalaxyTarget.ToString(CultureInfo.InvariantCulture)} bodies to form a galaxy";
+            return $"Next goal: gather a galaxy of {last.GalaxyTarget.ToString(CultureInfo.InvariantCulture)} around you";
         }
 
         public static List<KeyValuePair<string, string>> Lines(Profile profile, NumberNotation notation)

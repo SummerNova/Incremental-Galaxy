@@ -75,7 +75,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             if (closing >= tuning.LargeBodyShatterSpeed)
             {
                 bool iIsSmaller = massI <= massJ;
-                Fragments.Chip(ctx, iIsSmaller ? i : j, tuning.ChipFraction, iIsSmaller ? -normal : normal);
+                // The two meet on the line between them, at the surface of body i.
+                Vec2 impact = bodies.Pos[i] + (normal * bodies.Rad[i]);
+                Fragments.ChipAtImpact(ctx, iIsSmaller ? i : j, tuning.ChipFraction, impact, normal);
             }
         }
     }

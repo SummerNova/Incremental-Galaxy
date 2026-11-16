@@ -339,7 +339,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Victory_WhenGalaxyTargetIsCaptured_EndsTheRunAsWon()
+        public void Victory_WhenTheGalaxyCountReachesTheTarget_EndsTheRunAsWon()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 5f));
             run.Context.Player.Stage = TestGame.StageCount - 1;

@@ -26,7 +26,8 @@ MonoBehaviour:
     PassiveAbsorbReach: 1.5
     TouchDamageShare: 0.5
     HitMassLoss: 0.15
-    MergeBreakSpeed: 0.3
+    SplitGraceSeconds: 1
+    MoonMergeSpeed: 3
     EjectGraceSeconds: 1
     CaptureReach: 1.2
     OrbitGravity: 46
@@ -36,18 +37,32 @@ MonoBehaviour:
     OrbitMaxShake: 12
     PressureRange: 2.2
     PressureStrength: 8
-    SafePeriapsisGap: 0.15
+    SafePeriapsisGap: 0.25
     OrbitKeepThrust: 14
     OrbitKeepGain: 5
     OrbitRounding: 0.4
     OrbitSettling: 0.03
-    OrbitEscapeRadius: 6
+    OrbitEscapeRadius: 40
+    TetherStart: 3
+    TetherStartPerBody: 0.6
+    TetherStrength: 4
+    TetherDamping: 2.5
+    ArmMinBodies: 12
+    ArmFullBodies: 80
+    ArmCount: 2
+    ArmPitchDegrees: 14
+    ArmStrength: 0.12
+    ArmPatternSpeed: 0.25
     MoonSlots: 2
+    MaxMoonDepth: 3
     MoonMinRatio: 0.15
     MoonMaxRatio: 0.5
+    SlotsPerMassDoubling: 4
+    GalaxyMediumShare: 0.35
+    GalaxyLargeShare: 0.7
     MoonCaptureReach: 2.6
     MoonValueShare: 0.3
-    BaseOrbitValue: 3
+    BaseOrbitValue: 2
     ReferenceOrbitMass: 0.1
     IncomePerStage: 3
     SlingshotValue: 0.6

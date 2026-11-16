@@ -17,6 +17,7 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly PlayerSystem _playerSystem = new PlayerSystem();
         private readonly BodySystem _bodySystem = new BodySystem();
         private readonly LargeBodySystem _largeBodySystem = new LargeBodySystem();
+        private readonly ForagerSystem _foragerSystem = new ForagerSystem();
         private readonly ContactSystem _contactSystem = new ContactSystem();
         private readonly OrbiterFeedSystem _orbiterFeedSystem = new OrbiterFeedSystem();
         private readonly ShockwaveSystem _shockwaveSystem = new ShockwaveSystem();
@@ -129,6 +130,7 @@ namespace IncrementalGalaxy.Core.Simulation
 
             _playerSystem.Update(_ctx, input, deltaSeconds);
             _bodySystem.Update(_ctx, deltaSeconds);
+            _foragerSystem.Update(_ctx, deltaSeconds);
             _largeBodySystem.Update(_ctx);
             _contactSystem.Update(_ctx);
             _orbiterFeedSystem.Update(_ctx);

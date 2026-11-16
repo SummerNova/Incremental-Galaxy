@@ -35,7 +35,7 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 | Settings | `SettingsService`, `SettingsData` | One settings file shared by all slots. |
 | Formatting | `NumberFormatter`, `MassFormatter`, `TimeFormatter` | The only places a number becomes text. |
 
-A simulation step runs the systems in this order: player movement, body movement and gravity (orbits and moons included), bigger bodies, contacts (absorb, capture, bounce, hit), the orbit feeding itself (moons and absorbing), shockwave, income, growth and evolution, spawning. The player's radius is always 1: growing shrinks everything else.
+A simulation step runs the systems in this order: player movement, body movement and gravity (orbits and moons included), foraging (rivals and bigger bodies turn toward food, eat, catch moons, and lose moons the player out-pulls), collisions between bigger bodies, contacts (absorb, capture, bounce, hit), the orbit feeding itself (moons and absorbing), shockwave, income, growth and evolution, spawning. The player's radius is always 1: growing shrinks everything else.
 
 ## Runtime
 

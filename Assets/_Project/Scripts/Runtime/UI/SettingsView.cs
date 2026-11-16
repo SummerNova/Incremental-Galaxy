@@ -10,8 +10,7 @@ namespace IncrementalGalaxy.Runtime.UI
     /// <summary>
     /// The settings screen: sound, display, comfort and controls. The options offered are the
     /// ones accessibility guidelines ask for as a baseline: separate volumes, remapping, a
-    /// screen shake amount rather than a switch, and a way to turn off floating numbers
-    /// (see Evidence A2, A3 and A9).
+    /// screen shake amount rather than a switch, and a way to turn off floating numbers.
     /// </summary>
     public sealed class SettingsView : ScreenView
     {

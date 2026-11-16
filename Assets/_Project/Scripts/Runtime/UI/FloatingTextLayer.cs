@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// Numbers that rise from where something happened and fade. Labels are reused, capped in
-    /// number, and can be switched off in the settings (see Evidence A9).
+    /// number, and can be switched off in the settings.
     /// </summary>
     public sealed class FloatingTextLayer : VisualElement
     {

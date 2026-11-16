@@ -5,7 +5,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// The main menu. Continue comes first whenever a save exists, because players start a game
-    /// once and continue it many times (see Evidence A12).
+    /// once and continue it many times.
     /// </summary>
     public sealed class MainMenuView : ScreenView
     {

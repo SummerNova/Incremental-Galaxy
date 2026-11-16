@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// Shown when the galaxy is formed. The game has a real ending, and the player can keep
-    /// playing after it (see Evidence C12).
+    /// playing after it.
     /// </summary>
     public sealed class VictoryView : ScreenView
     {

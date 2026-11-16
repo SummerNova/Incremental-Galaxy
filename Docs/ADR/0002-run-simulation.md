@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-15
-- **Design source:** Technical only. The rules it runs are placeholder design, see `Docs/Prototype/DesignDecisions.md`.
+- **Design source:** Technical only. The rules it runs are described in the vault, in [[Run Design]] and [[Progression Design]].
 
 ## Context
 A run has hundreds to thousands of bodies that are pulled, absorbed, captured and respawned. The brief asks for physics that feel responsive, growth across more than fifteen orders of magnitude of mass, and rules that can be tested and balanced without the engine.

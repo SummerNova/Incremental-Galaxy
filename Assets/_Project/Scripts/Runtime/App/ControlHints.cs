@@ -6,8 +6,7 @@ namespace IncrementalGalaxy.Runtime.App
 {
     /// <summary>
     /// The names of the controls to show on screen. They follow the device the player last
-    /// used and any rebinding, so a prompt never names a key the player isn't using
-    /// (see Evidence A3).
+    /// used and any rebinding, so a prompt never names a key the player isn't using.
     /// </summary>
     public sealed class ControlHints : IDisposable
     {

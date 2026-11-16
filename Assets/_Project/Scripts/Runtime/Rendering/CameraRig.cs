@@ -9,7 +9,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
     /// Follows the player and turns growth into camera movement. Within a stage the player
     /// visibly swells on screen. Each evolution releases that in one big pull back, which shows
     /// the larger world the player now belongs to. A camera that only kept the player the same
-    /// size would hide the growth (see Evidence B9).
+    /// size would hide the growth.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CameraRig : MonoBehaviour

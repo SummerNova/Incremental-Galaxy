@@ -13,7 +13,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
     /// <summary>
     /// Shows a run: draws the bodies, moves the camera, and turns what happened in the simulation
     /// into feedback. The amounts are deliberately moderate: research on game feel found both no
-    /// feedback and extreme feedback worse than a medium dose (see Evidence A1).
+    /// feedback and extreme feedback worse than a medium dose.
     /// </summary>
     public sealed class WorldPresenter
     {

@@ -173,6 +173,36 @@ namespace IncrementalGalaxy.Core.Definitions
 
         public float HazardSpeedMax = 1.0f;
 
+        // ---- Foraging: rivals and bigger bodies roam for matter and moons, but never for the player
+        // DESIGN-TBD: how far they see, how fast they turn, how much they grow, and how stealing works.
+
+        /// <summary>How far a rival or bigger body looks for food, in its own radii.</summary>
+        public float ForagerSight = 6f;
+
+        /// <summary>How fast it turns toward food, in radians per second. Its speed stays the same.</summary>
+        public float ForagerTurnRate = 0.8f;
+
+        /// <summary>Food it hunts and eats is at most this fraction of its own radius.</summary>
+        public float ForagerPreyRatio = 0.5f;
+
+        /// <summary>Food is eaten once this deep inside it, as a fraction of its radius.</summary>
+        public float ForagerSwallowDepth = 0.85f;
+
+        /// <summary>The share of the eaten food's area it grows by.</summary>
+        public float ForagerGrowthShare = 0.5f;
+
+        /// <summary>It stops growing at this radius, in player radii, so the field stays readable.</summary>
+        public float ForagerMaxRadius = 4f;
+
+        /// <summary>Food this close to the player is left alone, so foragers never come at the player.</summary>
+        public float ForagerPlayerBuffer = 6f;
+
+        /// <summary>
+        /// The player's pull on another body's moon, against its host's, is scaled by its Gravity Pull
+        /// stat over this. A moon the player pulls harder than its host does is torn free.
+        /// </summary>
+        public float StealPullReference = 12f;
+
         // ---- Rivals
         /// <summary>Impact speed needed to break pieces off a rival.</summary>
         public float ShatterSpeed = 2.4f;

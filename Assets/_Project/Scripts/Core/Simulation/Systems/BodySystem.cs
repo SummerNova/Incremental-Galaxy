@@ -14,9 +14,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private const float AbsorbSinkRate = 16f;
         private const float AbsorbShrinkRate = 9f;
 
-        /// <summary>Small bodies fall into a bigger one once they are this deep inside it.</summary>
-        private const float HazardSwallowDepth = 0.85f;
-
         /// <summary>A bigger body only pulls on things this much smaller than itself.</summary>
         private const float HazardPreyRatio = 0.5f;
 
@@ -182,10 +179,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
             }
 
-            if (!isHazard && ApplyHazards(ctx, index, radius, position, ref velocity, dt))
+            if (!isHazard)
             {
-                bodies.Phase[index] = BodyPhase.Removed;
-                return;
+                ApplyHazards(ctx, index, radius, position, ref velocity, dt);
             }
 
             bodies.Vel[index] = velocity;
@@ -193,9 +189,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// Pulls a small body toward nearby bigger ones. Returns true when one of them swallowed it.
+        /// Pulls a small body toward nearby bigger ones. Swallowing it is the forager system's job.
         /// </summary>
-        private static bool ApplyHazards(SimContext ctx, int index, float radius, Vec2 position, ref Vec2 velocity, float dt)
+        private static void ApplyHazards(SimContext ctx, int index, float radius, Vec2 position, ref Vec2 velocity, float dt)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
@@ -220,16 +216,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                if (distance < hazardRadius * HazardSwallowDepth)
-                {
-                    return true;
-                }
-
                 float ratio = hazardRadius / MathF.Max(distance, hazardRadius);
                 velocity += offset * (tuning.HazardSurfaceGravity * HazardPullOnMatter * ratio * ratio * dt / distance);
             }
-
-            return false;
         }
     }
 }

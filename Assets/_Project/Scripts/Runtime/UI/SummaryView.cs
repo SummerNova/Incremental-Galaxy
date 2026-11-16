@@ -7,7 +7,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// The screen between runs. It is deliberately quick: the numbers count up in well under a
-    /// second, any press skips that, and one more press starts the next run (see Evidence A11).
+    /// second, any press skips that, and one more press starts the next run.
     /// </summary>
     public sealed class SummaryView : ScreenView
     {

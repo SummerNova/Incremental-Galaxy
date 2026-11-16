@@ -19,8 +19,7 @@ namespace IncrementalGalaxy.Runtime.App
     /// <summary>
     /// Keeps the HUD in step with the run: the clock, the stage, earnings and abilities, plus
     /// the short messages that teach the game as things first happen. There is no tutorial
-    /// screen: each rule gets one line of eight words or fewer the first time it matters
-    /// (see Evidence C11).
+    /// screen: each rule gets one line of eight words or fewer the first time it matters.
     /// </summary>
     public sealed class HudPresenter
     {

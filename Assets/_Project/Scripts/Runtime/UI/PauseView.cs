@@ -4,8 +4,7 @@ using UnityEngine.UIElements;
 namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
-    /// The pause menu. A real pause is the most asked-for missing feature in comparable games
-    /// (see Evidence A10).
+    /// The pause menu. A real pause is the most asked-for missing feature in comparable games.
     /// </summary>
     public sealed class PauseView : ScreenView
     {

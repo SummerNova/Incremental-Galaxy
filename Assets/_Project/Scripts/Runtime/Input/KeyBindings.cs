@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Runtime.Input
 {
     /// <summary>
     /// The player's rebindable controls: which exist, what each is bound to, and how to change
-    /// one. Remapping is rated one of the best-value accessibility features (see Evidence A3).
+    /// one. Remapping is rated one of the best-value accessibility features.
     /// </summary>
     public sealed class KeyBindings : IDisposable
     {

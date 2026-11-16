@@ -8,7 +8,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// The three save slots. Delete asks first and can be undone from the same card, because a
-    /// confirmation alone has not stopped players from losing saves (see Evidence A4).
+    /// confirmation alone has not stopped players from losing saves.
     /// </summary>
     public sealed class SaveSlotsView : ScreenView
     {

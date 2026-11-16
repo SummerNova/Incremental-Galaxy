@@ -11,7 +11,7 @@ namespace IncrementalGalaxy.Runtime.App
     /// <summary>
     /// The save slots as the game uses them: open one to play it, and it saves itself after
     /// every purchase and every run. Players never have to remember to save, and a lost save
-    /// is the complaint this guards against (see Evidence A4).
+    /// is the complaint this guards against.
     /// </summary>
     public sealed class PlayerProfiles
     {

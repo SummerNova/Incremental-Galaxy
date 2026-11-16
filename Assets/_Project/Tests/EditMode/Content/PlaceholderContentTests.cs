@@ -51,7 +51,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Content
         [Test]
         public void SkillTree_SizedForAShortGame()
         {
-            // Comparable games of 1-3 hours have 40-70 nodes and 150-300 levels (Evidence C9).
+            // Comparable games of 1-3 hours have 40-70 nodes and 150-300 levels.
             int levels = 0;
             foreach (SkillNodeDef node in _definition.Tree.Nodes)
             {
@@ -65,8 +65,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Content
         [Test]
         public void SkillTree_AfterTheRoot_OffersARealChoice()
         {
-            // The most repeated complaint about the genre is a tree whose costs force one order
-            // (Evidence C7). After the root, several branches must be open at similar prices.
+            // The most repeated complaint about the genre is a tree whose costs force one order.
+            // After the root, several branches must be open at similar prices.
             List<double> firstCosts = new List<double>();
             foreach (SkillNodeDef node in _definition.Tree.Nodes)
             {
@@ -127,7 +127,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Content
             }
 
             Assert.That(cost, Is.GreaterThan(0d));
-            Assert.That(cost, Is.LessThanOrEqualTo(supply), "A fixed supply must cover every milestone, or players get locked out (Evidence C5).");
+            Assert.That(cost, Is.LessThanOrEqualTo(supply), "A fixed supply must cover every milestone, or players get locked out.");
         }
 
         [Test]

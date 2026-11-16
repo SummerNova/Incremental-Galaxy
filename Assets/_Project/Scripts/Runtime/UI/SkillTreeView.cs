@@ -13,8 +13,7 @@ namespace IncrementalGalaxy.Runtime.UI
     /// <summary>
     /// The skill tree: the screen between runs where stardust and elements are spent.
     /// The whole shape is visible from the start, nodes one step ahead show their details, and
-    /// a controller moves focus to the nearest node in any direction, not only four
-    /// (see Evidence A5 and C7).
+    /// a controller moves focus to the nearest node in any direction, not only four.
     /// </summary>
     public sealed class SkillTreeView : ScreenView
     {

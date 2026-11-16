@@ -4,7 +4,7 @@ namespace IncrementalGalaxy.Runtime.UI
 {
     /// <summary>
     /// A full-screen layer that fades and slides in and out. The transition is kept short
-    /// (under 200 ms) and never blocks input (see Evidence A7).
+    /// (under 200 ms) and never blocks input.
     /// </summary>
     public abstract class ScreenView : VisualElement
     {

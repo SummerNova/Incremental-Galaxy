@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Runtime.UI
     /// <summary>
     /// What the player sees during a run. Everything lasting sits at the screen edges, so the
     /// middle stays clear for play. Only short-lived messages appear near the centre, where the
-    /// player is already looking (see Evidence A8).
+    /// player is already looking.
     /// </summary>
     public sealed class HudView : ScreenView
     {

@@ -9,9 +9,9 @@ namespace IncrementalGalaxy.Editor.Content
 {
     /// <summary>
     /// The prototype's placeholder content: stages, body types, base stats and the skill tree.
-    /// None of it is final design. The reasoning and evidence behind each choice is in
-    /// Docs/Prototype/DesignDecisions.md. The content builder turns this into config assets,
-    /// and those assets are what the game reads.
+    /// The design vault documents it (Run Design and Progression Design), and is the source of
+    /// truth when the two differ. The content builder turns this into config assets, and those
+    /// assets are what the game reads.
     /// </summary>
     internal static class PlaceholderContent
     {

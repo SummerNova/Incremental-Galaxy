@@ -83,17 +83,55 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Escape_BodyThrownFastOutward_FliesFree()
+        public void Tether_BodyThrownFastOutward_IsPulledBack()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int moon = TestGame.AddBody(run, 2.0f, 0f, 0.25f);
             TestGame.Tick(run, 1);
 
             run.Bodies.Vel[moon] = new Vec2(40f, 0f);
-            TestGame.Tick(run, 20);
+            TestGame.Tick(run, 180);
 
-            Assert.That(run.State.OrbitCount, Is.EqualTo(0));
-            Assert.That(run.State.Absorbed, Is.EqualTo(0));
+            Assert.That(run.State.OrbitCount, Is.EqualTo(1));
+            Assert.That(Distance(run, moon), Is.LessThan(12f));
+        }
+
+        [Test]
+        public void Orbit_ACrowdedOrbit_HoldsTogether()
+        {
+            // Pressure spreads a crowd out, and the tether, which starts further out for a crowd, holds it.
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 40f));
+            for (int i = 0; i < 36; i++)
+            {
+                // Two rings of 18, inside the capture zone and spaced so none touch.
+                float ring = i % 2 == 0 ? 1.45f : 2.1f;
+                Vec2 at = Vec2.FromAngle(MathUtil.Tau * (i / 2) / 18f) * ring;
+                TestGame.AddBody(run, at.X, at.Y, 0.18f);
+            }
+
+            TestGame.Tick(run, 600);
+
+            Assert.That(run.State.OrbitCount, Is.GreaterThan(30), "A crowded orbit holds together.");
+            Assert.That(run.State.Absorbed, Is.LessThan(6));
+        }
+
+        [Test]
+        public void Moon_MoonsOfMoons_CanHostMoonsOfTheirOwn()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 1f));
+            int host = TestGame.AddBody(run, 2.1f, 0f, 0.5f);
+            TestGame.Tick(run, 1);
+            int moon = run.Bodies.Add(run.Bodies.Positions[host] + new Vec2(0.8f, 0f), run.Bodies.Velocities[host], 0.2f, TestGame.PlainType, 0.5f);
+            TestGame.Tick(run, 1);
+            Assert.That(run.Bodies.Phases[moon], Is.EqualTo(BodyPhase.Moon));
+
+            int moonOfMoon = run.Bodies.Add(run.Bodies.Positions[moon] + new Vec2(0.25f, 0.25f), run.Bodies.Velocities[moon], 0.05f, TestGame.PlainType, 0.5f);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.Bodies.Phases[moonOfMoon], Is.EqualTo(BodyPhase.Moon));
+            Assert.That(run.Bodies.Host[moonOfMoon], Is.EqualTo(moon));
+            Assert.That(OrbitRings.DepthOf(run.Bodies, moonOfMoon), Is.EqualTo(2));
+            Assert.That(OrbitRings.IsPlayersMoon(run.Bodies, moonOfMoon), Is.True);
         }
 
         [Test]

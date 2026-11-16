@@ -1,6 +1,6 @@
 # 0007: Orbits are integrated physics with pressure and orbit keeping, drawn as tethers, and moons merge on contact
 
-- **Status:** Accepted
+- **Status:** Accepted. Superseded in part by 0008 (breaking apart, escaping)
 - **Date:** 2026-11-16
 - **Design source:** The designer's playtest notes in chat:
   - the rings were far too wide;

@@ -66,11 +66,18 @@ namespace IncrementalGalaxy.Core.Definitions
         public float HitMassLoss = 0.15f;
 
         /// <summary>
-        /// A moon that merges past the player's absorb limit breaks apart. Its pieces fly out at
-        /// this share of the normal fragment speed, so they stay near the orbit to be caught again.
+        /// Seconds the two halves of a split moon can't merge again, so the crowd's pressure has
+        /// time to move them apart.
         /// </summary>
-        // DESIGN-TBD: how hard an overgrown moon breaks apart.
-        public float MergeBreakSpeed = 0.3f;
+        // DESIGN-TBD: how long split halves stay apart.
+        public float SplitGraceSeconds = 1f;
+
+        /// <summary>
+        /// Two of the player's bodies only combine when they meet at least this fast. Slower touches,
+        /// as in a crowded orbit, just push them apart, so a galaxy can stay dense.
+        /// </summary>
+        // DESIGN-TBD: how hard a hit makes moons combine.
+        public float MoonMergeSpeed = 3f;
 
         /// <summary>Seconds before mass broken off the player can be pulled back in, so the loss is felt.</summary>
         public float EjectGraceSeconds = 1f;
@@ -113,7 +120,7 @@ namespace IncrementalGalaxy.Core.Definitions
         public float PressureStrength = 8f;
 
         /// <summary>The gap above the parent's surface an orbit's lowest point tries to keep, in the parent's radii.</summary>
-        public float SafePeriapsisGap = 0.15f;
+        public float SafePeriapsisGap = 0.25f;
 
         /// <summary>The most a body can thrust to raise a low orbit, per second squared.</summary>
         public float OrbitKeepThrust = 14f;
@@ -130,18 +137,82 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float OrbitSettling = 0.03f;
 
-        /// <summary>A body further than this from its parent, in the parent's radii, has escaped and flies free.</summary>
-        public float OrbitEscapeRadius = 6f;
+        /// <summary>
+        /// A body further than this from its parent, in the parent's radii, has escaped and flies
+        /// free. The tether's pull makes this rare: it is a safety net, not a rule of play.
+        /// </summary>
+        public float OrbitEscapeRadius = 40f;
+
+        // ---- The tether
+        // A body in orbit is pulled back harder the further it strays, so moving can't fling it
+        // away. The distance where the pull starts grows with the number of bodies in the orbit,
+        // so a big orbit has room to spread into a galaxy.
+
+        /// <summary>The tether starts pulling at this many parent radii, with a single body in orbit.</summary>
+        public float TetherStart = 3f;
+
+        /// <summary>How much further out the tether starts per square root of the bodies in the orbit, in parent radii.</summary>
+        public float TetherStartPerBody = 0.6f;
+
+        /// <summary>
+        /// How hard the tether pulls, as a share of the parent's gravity at the start distance. It
+        /// grows with the square of how far past the start the body is.
+        /// </summary>
+        public float TetherStrength = 4f;
+
+        /// <summary>How fast, per second, the tether damps a stray body's in-and-out speed, so it comes back gently.</summary>
+        public float TetherDamping = 2.5f;
+
+        // ---- Galaxy shape
+        // A crowded orbit is nudged along the parent's turning into spiral arms, so a big enough
+        // orbit grows a dense centre and arms, like the Milky Way. The nudge fades in with the crowd.
+        // DESIGN-TBD: arm count, winding and strength.
+
+        /// <summary>Below this many bodies around one parent, no arms form.</summary>
+        public int ArmMinBodies = 12;
+
+        /// <summary>At this many bodies, the arms' nudge is at full strength.</summary>
+        public int ArmFullBodies = 80;
+
+        /// <summary>The number of spiral arms.</summary>
+        public int ArmCount = 2;
+
+        /// <summary>How tightly the arms wind: their pitch angle, in degrees. The Milky Way's arms are about 12.</summary>
+        public float ArmPitchDegrees = 14f;
+
+        /// <summary>How hard bodies are nudged toward the nearest arm, as a share of the parent's gravity where they are.</summary>
+        public float ArmStrength = 0.12f;
+
+        /// <summary>How fast the arm pattern turns, in radians per second. Slower than the bodies, as real arms are.</summary>
+        public float ArmPatternSpeed = 0.25f;
 
         // ---- Moons
         /// <summary>How many moons a body in the player's orbit can hold.</summary>
         public int MoonSlots = 2;
+
+        /// <summary>How deep systems can nest: 1 is a moon, 2 a moon's moon, and so on.</summary>
+        public int MaxMoonDepth = 3;
 
         /// <summary>The smallest moon, as a fraction of its host's radius. Smaller bodies are absorbed instead.</summary>
         public float MoonMinRatio = 0.15f;
 
         /// <summary>The biggest moon, as a fraction of its host's radius.</summary>
         public float MoonMaxRatio = 0.5f;
+
+        // ---- The endgame galaxy
+        // DESIGN-TBD: how fast slots grow, and where the size steps of the galaxy count fall.
+
+        /// <summary>Orbit slots gained for every doubling of mass, from the first stage that grows slots.</summary>
+        public float SlotsPerMassDoubling = 4f;
+
+        /// <summary>
+        /// The galaxy count weighs every body in the player's system by size: 1 below this share of
+        /// the absorb limit, then 3, and 5 above <see cref="GalaxyLargeShare"/>.
+        /// </summary>
+        public float GalaxyMediumShare = 0.35f;
+
+        /// <summary>Above this share of the absorb limit, a body counts 5 in the galaxy.</summary>
+        public float GalaxyLargeShare = 0.7f;
 
         /// <summary>A body this close to a host's centre, in the host's radii, can become its moon.</summary>
         public float MoonCaptureReach = 2.6f;
@@ -151,7 +222,7 @@ namespace IncrementalGalaxy.Core.Definitions
 
         // ---- Economy
         /// <summary>Stardust per second from a standard orbiting body at the start of a run.</summary>
-        public float BaseOrbitValue = 3f;
+        public float BaseOrbitValue = 2f;
 
         /// <summary>The relative mass of a "standard" orbiting body.</summary>
         public float ReferenceOrbitMass = 0.1f;

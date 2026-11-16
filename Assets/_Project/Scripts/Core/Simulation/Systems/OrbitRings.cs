@@ -10,6 +10,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal static class OrbitRings
     {
+        /// <summary>The longest chain of hosts walked, a guard against a broken chain looping.</summary>
+        private const int MaxChain = 16;
+
         /// <summary>A body this close to the player's centre can be captured.</summary>
         public static float CaptureRadius(SimContext ctx)
         {
@@ -66,11 +69,71 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Host[index] = BodyStore.NoHost;
         }
 
-        /// <summary>True for a moon whose host is in the player's orbit, so it earns for the player.</summary>
+        /// <summary>
+        /// The body at the top of a moon's chain of hosts: a body in the player's orbit, a free
+        /// body, or -1 when the chain is broken. A body that isn't a moon is its own root.
+        /// </summary>
+        public static int RootOf(BodyStore bodies, int index)
+        {
+            int current = index;
+            for (int step = 0; step <= MaxChain && bodies.Phase[current] == BodyPhase.Moon; step++)
+            {
+                current = bodies.Host[current];
+                if (current == BodyStore.NoHost)
+                {
+                    return BodyStore.NoHost;
+                }
+            }
+
+            return bodies.Phase[current] == BodyPhase.Moon ? BodyStore.NoHost : current;
+        }
+
+        /// <summary>How deep a body sits in its system: 0 for a body that isn't a moon, 1 for a moon, 2 for a moon's moon.</summary>
+        public static int DepthOf(BodyStore bodies, int index)
+        {
+            int depth = 0;
+            int current = index;
+            while (depth <= MaxChain && bodies.Phase[current] == BodyPhase.Moon && bodies.Host[current] != BodyStore.NoHost)
+            {
+                current = bodies.Host[current];
+                depth++;
+            }
+
+            return depth;
+        }
+
+        /// <summary>True when one body is a host of the other, at any depth.</summary>
+        public static bool AreRelated(BodyStore bodies, int a, int b)
+        {
+            return IsAbove(bodies, a, b) || IsAbove(bodies, b, a);
+        }
+
+        /// <summary>True for a moon, at any depth, of a system whose root is in the player's orbit.</summary>
         public static bool IsPlayersMoon(BodyStore bodies, int index)
         {
+            if (bodies.Phase[index] != BodyPhase.Moon)
+            {
+                return false;
+            }
+
+            int root = RootOf(bodies, index);
+            return root != BodyStore.NoHost && bodies.Phase[root] == BodyPhase.Orbiting;
+        }
+
+        /// <summary>
+        /// The biggest a body in a system may grow before it splits: the player's absorb limit for
+        /// a body in its orbit, and the biggest moon its host can hold for a moon.
+        /// </summary>
+        public static float SizeLimit(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
             int host = bodies.Host[index];
-            return bodies.Phase[index] == BodyPhase.Moon && host != BodyStore.NoHost && bodies.Phase[host] == BodyPhase.Orbiting;
+            if (bodies.Phase[index] == BodyPhase.Moon && host != BodyStore.NoHost)
+            {
+                return bodies.Rad[host] * ctx.Tuning.MoonMaxRatio;
+            }
+
+            return ctx.Stats.AbsorbRatio;
         }
 
         /// <summary>True for any body the player owns: one in its orbit, or a moon of one.</summary>
@@ -95,6 +158,49 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             return lowest;
+        }
+
+        /// <summary>
+        /// The smallest body orbiting a parent: a host's smallest moon, or with no host, the
+        /// smallest body in the player's orbit. -1 when there is none.
+        /// </summary>
+        public static int FindSmallest(BodyStore bodies, int host)
+        {
+            BodyPhase phase = host == BodyStore.NoHost ? BodyPhase.Orbiting : BodyPhase.Moon;
+            int smallest = -1;
+            float smallestRadius = float.MaxValue;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                bool belongs = phase == BodyPhase.Orbiting || bodies.Host[i] == host;
+                if (bodies.Phase[i] == phase && belongs && bodies.Rad[i] < smallestRadius)
+                {
+                    smallestRadius = bodies.Rad[i];
+                    smallest = i;
+                }
+            }
+
+            return smallest;
+        }
+
+        /// <summary>True when "upper" is a host of "lower", at any depth.</summary>
+        private static bool IsAbove(BodyStore bodies, int upper, int lower)
+        {
+            int current = lower;
+            for (int step = 0; step <= MaxChain && bodies.Phase[current] == BodyPhase.Moon; step++)
+            {
+                current = bodies.Host[current];
+                if (current == BodyStore.NoHost)
+                {
+                    return false;
+                }
+
+                if (current == upper)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

@@ -76,6 +76,12 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>A body this close to the player gets captured, if a place in orbit is free.</summary>
         public float CaptureRadius => OrbitRings.CaptureRadius(_ctx);
 
+        /// <summary>How many bodies can orbit the player right now. It grows with mass in the late stages.</summary>
+        public int OrbitSlots => _ctx.OrbitSlots;
+
+        /// <summary>The galaxy the player has gathered: every body in its system, bigger ones counting 3 or 5.</summary>
+        public int GalaxyScore => GalaxyCount.Score(_ctx);
+
         /// <summary>The player's mass in kilograms, mapped onto the real range of its stage. Display only.</summary>
         public double DisplayMassKg
         {

@@ -1,6 +1,7 @@
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Stats;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
 
@@ -13,8 +14,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         [Test]
         public void Merge_MoonTouchingSmallerRock_GrowsTheMoon()
         {
-            // No moons of moons here, so the rock merges instead of being caught.
-            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: new SimTuning { DustCount = 0, RockCount = 0, MoonSlots = 0 }));
+            // One slot, already taken, and no moons of moons, so the rock merges instead of being caught.
+            RunSimulation run = TestGame.NewRun(TestGame.Create(tuning: new SimTuning { DustCount = 0, RockCount = 0, MoonSlots = 0, BaseOrbitValue = 1f }), stats => stats.SetBase(StatId.OrbitSlots, 1f));
             int moon = TestGame.AddBody(run, 2.0f, 0f, 0.4f);
             TestGame.Tick(run, 2);
 
@@ -46,7 +47,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int second = TestGame.AddBody(run, -2.0f, 0f, 0.25f);
             TestGame.Tick(run, 2);
 
-            run.Bodies.Pos[second] = run.Bodies.Pos[first];
+            // Fired into the first one, fast enough to count as an impact.
+            run.Bodies.Pos[second] = run.Bodies.Pos[first] + new Vec2(0.2f, 0f);
+            run.Bodies.Vel[second] = run.Bodies.Velocities[first] + new Vec2(-4f, 0f);
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.OrbitCount, Is.EqualTo(1));
@@ -54,24 +57,44 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Merge_PastTheAbsorbLimit_BreaksApartIntoPiecesNearTheOrbit()
+        public void Merge_PastTheAbsorbLimit_SplitsIntoTwoMoonsThatBothStay()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int first = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
             int second = TestGame.AddBody(run, -2.0f, 0f, 0.45f);
             TestGame.Tick(run, 2);
 
-            run.Bodies.Pos[second] = run.Bodies.Pos[first];
+            // Fired into the first one, fast enough to count as an impact.
+            run.Bodies.Pos[second] = run.Bodies.Pos[first] + new Vec2(0.2f, 0f);
+            run.Bodies.Vel[second] = run.Bodies.Velocities[first] + new Vec2(-4f, 0f);
             TestGame.Tick(run, 1);
 
-            // sqrt(0.2025 + 0.2025) = 0.64, over the 0.6 absorb limit.
-            Assert.That(run.State.OrbitCount, Is.EqualTo(0));
+            // sqrt(0.2025 + 0.2025) = 0.64, over the 0.6 absorb limit, so it splits into two of 0.45.
+            Assert.That(run.State.OrbitCount, Is.EqualTo(2));
             Assert.That(run.Events.Shatters.Count, Is.EqualTo(1));
-            Assert.That(run.Bodies.Count, Is.GreaterThan(2), "The pieces stay in space to be caught again.");
-            foreach (Vec2 position in run.Bodies.Positions)
+            Assert.That(run.State.Absorbed, Is.EqualTo(0));
+            for (int i = 0; i < run.Bodies.Count; i++)
             {
-                Assert.That((position - run.Player.Position).Length, Is.LessThan(4f));
+                Assert.That(run.Bodies.Phases[i], Is.EqualTo(BodyPhase.Orbiting));
+                Assert.That(run.Bodies.Radii[i], Is.EqualTo(0.45f).Within(0.01f));
             }
+        }
+
+        [Test]
+        public void Merge_SplitWithNoRoomLeft_TakesInTheSmallestBodyInOrbit()
+        {
+            // Two slots, both full. A rock merging into one moon pushes it past the limit.
+            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            int grower = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
+            TestGame.AddBody(run, -2.0f, 0f, 0.45f);
+            TestGame.Tick(run, 2);
+
+            run.Bodies.Add(run.Bodies.Positions[grower], Vec2.Zero, 0.4f, TestGame.PlainType, 0.5f);
+            TestGame.Tick(run, 1);
+
+            // sqrt(0.2025 + 0.16) = 0.602 splits into two of 0.426. One half is now the smallest, and goes.
+            Assert.That(run.State.OrbitCount, Is.EqualTo(2));
+            Assert.That(run.State.Absorbed, Is.EqualTo(1));
         }
 
         [Test]

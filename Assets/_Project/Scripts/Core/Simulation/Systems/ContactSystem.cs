@@ -107,9 +107,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            // The pieces fly off the far side, away from the body that broke them.
-            Vec2 away = distance > MinDistance ? offset * (-1f / distance) : Vec2.Right;
-            MassDamage.Lose(ctx, gain * ctx.Tuning.TouchDamageShare * risk, away);
+            // The pieces spray out sideways from where the body touched the player.
+            Vec2 normal = distance > MinDistance ? offset / distance : Vec2.Right;
+            MassDamage.Lose(ctx, gain * ctx.Tuning.TouchDamageShare * risk, ctx.Player.Position + normal, normal);
         }
 
         /// <summary>Starts absorbing a body: the player gains its mass and it sinks in. Returns the mass gained.</summary>
@@ -153,13 +153,13 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private bool TryCapture(SimContext ctx, int index)
         {
             double value = OrbitRings.ValueOf(ctx, index);
-            if (ctx.State.OrbitCount < ctx.Stats.OrbitSlots)
+            if (ctx.State.OrbitCount < ctx.OrbitSlots)
             {
                 Capture(ctx, index, value);
                 return true;
             }
 
-            if (ctx.Stats.OrbitSlots <= 0)
+            if (ctx.OrbitSlots <= 0)
             {
                 return false;
             }
@@ -220,11 +220,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             if (player.IsDashing)
             {
                 // A dash breaks a rival apart completely.
-                Fragments.Chip(ctx, index, 1f, normal);
+                Fragments.ChipAtImpact(ctx, index, 1f, player.Position + normal, normal);
             }
             else if (closing >= tuning.ShatterSpeed)
             {
-                Fragments.Chip(ctx, index, tuning.ChipFraction, normal);
+                Fragments.ChipAtImpact(ctx, index, tuning.ChipFraction, player.Position + normal, normal);
             }
         }
 
@@ -274,8 +274,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             BodyStore bodies = ctx.Bodies;
             float bodyArea = bodies.Rad[index] * bodies.Rad[index];
             float broken = ctx.Tuning.HitMassLoss * bodyArea / (1f + bodyArea);
-            double lost = MassDamage.Lose(ctx, broken, -normal);
-            Fragments.Chip(ctx, index, broken / bodyArea, normal);
+            // Both bodies break where they met, the player's surface on the line between them.
+            Vec2 impact = ctx.Player.Position + normal;
+            double lost = MassDamage.Lose(ctx, broken, impact, normal);
+            Fragments.ChipAtImpact(ctx, index, broken / bodyArea, impact, normal);
             return lost;
         }
 

@@ -38,8 +38,20 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>Elements awarded for evolving into this stage.</summary>
         public int ElementsAward { get; init; }
 
-        /// <summary>How many bodies the player must capture in this stage to win. Zero unless it's the last stage.</summary>
+        /// <summary>
+        /// The galaxy the player must gather around it in this stage to win, scored by
+        /// <c>GalaxyScore</c>. Zero unless it's the last stage.
+        /// </summary>
         public int GalaxyTarget { get; init; }
+
+        /// <summary>
+        /// From the first stage with this set, the player's orbit slots grow with every doubling of
+        /// its mass, and keep growing in every later stage.
+        /// </summary>
+        public bool GrowsOrbitSlots { get; init; }
+
+        /// <summary>The most moons each rock of this stage spawns with, so space holds whole systems to capture.</summary>
+        public int SystemMoons { get; init; }
 
         /// <summary>How many bigger, dangerous bodies to keep around the player.</summary>
         public float HazardCount { get; init; } = 3f;

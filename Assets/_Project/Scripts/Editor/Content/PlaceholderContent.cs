@@ -100,6 +100,7 @@ namespace IncrementalGalaxy.Editor.Content
                 Rich("white_dwarf", "White Dwarf", BodyLook.Star, Hdr(0.86f, 0.9f, 1f, 2.5f), Hdr(1f, 1f, 1f, 3.5f), 2.5f, 2f),
                 Body("neutron_star", "Neutron Star", BodyLook.NeutronStar, Hdr(0.6f, 0.8f, 1f, 3f), Hdr(0.92f, 0.96f, 1f, 4f), 3f),
                 Body("black_hole", "Black Hole", BodyLook.BlackHole, Hdr(1f, 0.6f, 0.2f, 3f), Hdr(1f, 0.9f, 0.7f, 4f), 2f),
+                Rich("small_black_hole", "Small Black Hole", BodyLook.BlackHole, Hdr(0.8f, 0.5f, 1f, 2.5f), Hdr(1f, 0.85f, 1f, 3.5f), 2f, 2f),
                 new BodySpec(
                     new BodyTypeDef { Id = "comet", Name = "Comet", AddsTime = true },
                     BodyLook.Comet,
@@ -178,7 +179,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "star", Name = "Star", MaterialName = "Helium",
                         TraitText = "Fusion ignites. Orbiting bodies pay 50% more.",
-                        RealMassStartKg = 1.6e29, RealMassEndKg = 4e30, MassFactor = 130f, GrowthCost = StageGrowthCost(4), ElementsAward = 2,
+                        RealMassStartKg = 1.6e29, RealMassEndKg = 4e30, MassFactor = 130f, GrowthCost = StageGrowthCost(4), ElementsAward = 2, SystemMoons = 2,
                         HazardCount = 4f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.OrbitIncome, StatOp.Multiply, 0.5f) },
                     },
@@ -192,7 +193,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "neutron_star", Name = "Neutron Star", MaterialName = "Gold",
                         TraitText = "Collapsed and dense. Pull +50%, and bigger bodies tug you less.",
-                        RealMassStartKg = 2.4e30, RealMassEndKg = 4.6e30, MassFactor = 140f, GrowthCost = StageGrowthCost(5), ElementsAward = 3,
+                        RealMassStartKg = 2.4e30, RealMassEndKg = 4.6e30, MassFactor = 140f, GrowthCost = StageGrowthCost(5), ElementsAward = 3, SystemMoons = 2,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
@@ -209,8 +210,8 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "black_hole", Name = "Black Hole", MaterialName = "Exotic Matter",
-                        TraitText = "Nothing escapes. Reach +30%, and impacts cost half the time.",
-                        RealMassStartKg = 6e30, RealMassEndKg = 2e35, MassFactor = 150f, GrowthCost = StageGrowthCost(6), ElementsAward = 3,
+                        TraitText = "Nothing escapes. Reach +30%, impacts cost half the time, and your orbit grows with your mass.",
+                        RealMassStartKg = 6e30, RealMassEndKg = 2e35, MassFactor = 150f, GrowthCost = StageGrowthCost(6), ElementsAward = 3, SystemMoons = 3, GrowsOrbitSlots = true,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
@@ -218,7 +219,7 @@ namespace IncrementalGalaxy.Editor.Content
                             new StatModifier(StatId.ImpactTimeLoss, StatOp.Multiply, -0.5f),
                         },
                     },
-                    Dust = "red_dwarf", Rock = "star", RichRock = "blue_giant", Rival = "black_hole", Hazard = "black_hole",
+                    Dust = "red_dwarf", Rock = "star", RichRock = "small_black_hole", Rival = "black_hole", Hazard = "black_hole",
                     PlayerLook = BodyLook.BlackHole, PlayerColorA = Hdr(1f, 0.55f, 0.15f, 3f), PlayerColorB = Hdr(1f, 0.9f, 0.7f, 4f), PlayerGlow = 2.5f,
                     Accent = Rgb(1f, 0.62f, 0.26f),
                 },
@@ -227,15 +228,15 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "supermassive_black_hole", Name = "Supermassive Black Hole", MaterialName = "Dark Matter",
-                        TraitText = "The heart of a galaxy. Gather 300 stars to form it.",
-                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, GrowthCost = StageGrowthCost(7), ElementsAward = 4, GalaxyTarget = 300,
+                        TraitText = "The heart of a galaxy. Gather a galaxy of systems around you to form it.",
+                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, GrowthCost = StageGrowthCost(7), ElementsAward = 4, GalaxyTarget = 1000, SystemMoons = 3, GrowsOrbitSlots = true,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
                             new StatModifier(StatId.OrbitSlots, StatOp.Add, 12f),
                         },
                     },
-                    Dust = "star", Rock = "giant_star", RichRock = "blue_giant", Rival = "black_hole", Hazard = "black_hole",
+                    Dust = "star", Rock = "giant_star", RichRock = "small_black_hole", Rival = "black_hole", Hazard = "black_hole",
                     PlayerLook = BodyLook.BlackHole, PlayerColorA = Hdr(0.7f, 0.45f, 1f, 3.2f), PlayerColorB = Hdr(1f, 0.85f, 1f, 4.5f), PlayerGlow = 3f,
                     Accent = Rgb(0.76f, 0.56f, 1f),
                 },

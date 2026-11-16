@@ -23,6 +23,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private const float AimScatterFactor = 0.6f;
         private const float CometAimScatter = 5f;
 
+        /// <summary>How far from their host the moons of a spawned system start, in the host's radii.</summary>
+        private const float SystemMoonNear = 1.6f;
+        private const float SystemMoonFar = 2.4f;
+
         private readonly int[] _counts = new int[CategoryCount];
         private float _timer;
         private float _cometTimer;
@@ -211,8 +215,45 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     break;
             }
 
-            bodies.Add(position, velocity, radius, type, random.NextFloat());
+            int added = bodies.Add(position, velocity, radius, type, random.NextFloat());
+            if (category == SpawnCategory.Rock)
+            {
+                AddSystemMoons(ctx, added);
+            }
+
             return true;
+        }
+
+        /// <summary>
+        /// In the later stages, rocks come as whole systems: a few moons already orbit them, so
+        /// capturing one brings its moons with it.
+        /// </summary>
+        private static void AddSystemMoons(SimContext ctx, int host)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            int most = Math.Min(ctx.CurrentStage.SystemMoons, tuning.MoonSlots);
+            if (most <= 0)
+            {
+                return;
+            }
+
+            int count = (int)ctx.Random.Range(0f, most + 0.999f);
+            int moonType = ChooseType(ctx, SpawnCategory.Dust, false);
+            if (moonType < 0)
+            {
+                return;
+            }
+
+            float hostRadius = bodies.Rad[host];
+            for (int k = 0; k < count && bodies.Count < tuning.MaxBodies; k++)
+            {
+                float radius = hostRadius * ctx.Random.Range(tuning.MoonMinRatio, tuning.MoonMaxRatio);
+                float distance = hostRadius * ctx.Random.Range(SystemMoonNear, SystemMoonFar);
+                Vec2 position = bodies.Pos[host] + (Vec2.FromAngle(ctx.Random.Range(0f, MathUtil.Tau)) * distance);
+                int moon = bodies.Add(position, bodies.Vel[host], radius, moonType, ctx.Random.NextFloat());
+                OrbitRings.PlaceMoon(ctx, moon, host, 0d);
+            }
         }
 
         private static Vec2 RandomDrift(IRandom random, float minSpeed, float maxSpeed)

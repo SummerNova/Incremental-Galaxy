@@ -33,3 +33,16 @@ The designer asked for "a balance pass according to the design philosophy of thi
 ## Measured
 - **Before this pass, with the new orbit:** 37-41 runs, 87-99 minutes. Rocky Planet held for 10 runs, and many runs bought only 1-2 upgrades.
 - **After:** 17-19 runs, 41-46 minutes. Every run buys at least 4 upgrades, and the first run reaches Dwarf Planet. That is a little longer than the vault's 15-16 runs. I stopped there rather than tune further with the bot alone.
+
+# Galaxy pass, 16 Nov 2026 (placeholder design)
+
+After the tether, galaxy arms, splitting and nested systems (ADR 0008), moons stopped getting lost. Income snowballed, and the bot won in 10-12 runs (22-26 minutes), reaching the old 300-body target 52 s into its last run.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| Base orbit value | 3 | 2 | With moons kept, income ran away late (284M, then 2.23B stardust in the last two runs). |
+| Galaxy target | 300 bodies captured | 1000, counting every body in the system at 1, 3 or 5 | The designer asked for a much larger count. 300 fell within a minute of reaching the last stage. At 1000, the galaxy takes the last run or two. |
+| Bodies' own merges | Any touch | Only impacts of 3 radii a second or faster | In a crowded spiral arm, gentle touches merged the galaxy away: 36 moons went down to 6 in 10 s. Real rings and disks damp gentle contacts rather than merging them (Lithwick and Chiang on planetary rings, in the research for ADR 0007). |
+| Safe height above the parent | 0.15 parent radii | 0.25, pushing out at full strength at contact | A crowd's pressure squeezed the inner moons into the player. With this, 36 of 36 held. |
+
+**Measured after:** 14-16 runs, 31-35 minutes. Every run buys at least 3 upgrades, and the last run wins in about 90 s. That is a little shorter than the vault's target (15-16 runs, about 40 minutes).

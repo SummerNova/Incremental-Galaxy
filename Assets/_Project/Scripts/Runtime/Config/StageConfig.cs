@@ -35,8 +35,14 @@ namespace IncrementalGalaxy.Runtime.Config
         [Tooltip("Elements awarded the first time the player ever evolves into this stage.")]
         [SerializeField] private int _elementsAward;
 
-        [Tooltip("Bodies to capture in this stage to win. Only the last stage uses it.")]
+        [Tooltip("The galaxy to gather in this stage to win: every body in the player's system counts 1, 3 or 5 by size. Only the last stage uses it.")]
         [SerializeField] private int _galaxyTarget;
+
+        [Tooltip("From the first stage with this on, orbit slots grow with every doubling of the player's mass, and keep growing after.")]
+        [SerializeField] private bool _growsOrbitSlots;
+
+        [Tooltip("The most moons each rock of this stage spawns with, so space holds whole systems to capture.")]
+        [SerializeField] private int _systemMoons;
 
         [Header("Space")]
         [Tooltip("How many bigger, dangerous bodies to keep around the player.")]
@@ -113,6 +119,8 @@ namespace IncrementalGalaxy.Runtime.Config
                 GrowthCost = _growthCost,
                 ElementsAward = _elementsAward,
                 GalaxyTarget = _galaxyTarget,
+                GrowsOrbitSlots = _growsOrbitSlots,
+                SystemMoons = _systemMoons,
                 HazardCount = _hazardCount,
                 RivalCount = _rivalCount,
                 Traits = traits,
@@ -146,6 +154,8 @@ namespace IncrementalGalaxy.Runtime.Config
             _growthCost = definition.GrowthCost;
             _elementsAward = definition.ElementsAward;
             _galaxyTarget = definition.GalaxyTarget;
+            _growsOrbitSlots = definition.GrowsOrbitSlots;
+            _systemMoons = definition.SystemMoons;
             _hazardCount = definition.HazardCount;
             _rivalCount = definition.RivalCount;
             _spawns = spawns;

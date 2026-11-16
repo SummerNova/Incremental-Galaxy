@@ -22,6 +22,9 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>The mass the player had when it entered its current stage.</summary>
         public double StageStartMass { get; internal set; } = 1d;
 
+        /// <summary>The mass the player had when its orbit slots started growing with its mass. Zero until then.</summary>
+        public double SlotGrowthStartMass { get; internal set; }
+
         /// <summary>Natural log of how many times the player's radius has grown this run. Views zoom by it.</summary>
         public double LogScale { get; internal set; }
 

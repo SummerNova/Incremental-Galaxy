@@ -173,7 +173,7 @@ namespace IncrementalGalaxy.Runtime.App
 
             StageDef stage = run.CurrentStage;
             string detail = run.IsLastStage && stage.GalaxyTarget > 0
-                ? $"{state.StageCaptures}/{stage.GalaxyTarget} bodies gathered"
+                ? $"Galaxy {run.GalaxyScore}/{stage.GalaxyTarget}"
                 : MassFormatter.Format(run.DisplayMassKg, notation);
             _hud.SetStage(stage.Name, run.StageProgress, detail, StageOf(run.Player.Stage).AccentColor);
 
@@ -184,7 +184,7 @@ namespace IncrementalGalaxy.Runtime.App
             }
 
             _hud.SetStardust(NumberFormatter.Format(Math.Floor(state.StardustEarned), notation), income);
-            _hud.SetOrbit($"{state.OrbitCount}/{run.Stats.OrbitSlots}", state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
+            _hud.SetOrbit($"{state.OrbitCount}/{run.OrbitSlots}", state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
 
             if (!_isNewPlayer)
             {

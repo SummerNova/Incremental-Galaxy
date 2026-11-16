@@ -21,6 +21,7 @@ Batch mode works only while the editor is closed, because Unity locks an open pr
 - **Work with prefabs.** Every GameObject in a scene is an instance of a prefab under `Assets/_Project/Prefabs/`. Keep scenes small: a scene holds prefab instances and the composition root that references them.
 - Don't modify template or third-party content (`Assets/TutorialInfo/`, `Assets/Plugins/`, packages). Wrap it instead, or ask.
 - `ProjectSettings/`, the URP assets, and the input actions change only with the user's approval.
+- Config assets don't pick up new or changed defaults in code. After you add or change a `SimTuning` (or other config) default, run Incremental Galaxy / Content / Rebuild Placeholder Content, check the asset's diff, and commit it with the code.
 
 ## Art policy
 **Allowed**

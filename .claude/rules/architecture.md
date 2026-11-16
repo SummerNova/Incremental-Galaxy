@@ -45,13 +45,18 @@ Code lives under `Assets/_Project/Scripts/`, with one assembly definition per la
   - References: saved content uses stable IDs, never list indices or asset names.
 - **Balance data:** every number from the design lives in config (ScriptableObjects or data tables), so the designer can tune it without code. Formulas are named functions that match the design doc's names, and their tests reproduce the doc's worked examples.
 - **Scale:** plan for thousands of orbiting bodies, using data-oriented updates, pooling, and instanced rendering (`Graphics.RenderMeshInstanced`). Decide the approach in an ADR when the feature arrives, and profile before optimizing further.
+  - No loop over all bodies inside a loop over bodies in a tick. Find neighbours through `SpatialGrid`, and pair bodies by group (sort by host) instead of all against all.
+  - Compute a value that several systems read in one step (scores, ownership, depth) once per step and cache it.
+  - Measure performance on a late-game scene (a full orbit with nested moons), before and after the change, under the same conditions.
+- **One path per state change:** growing, capturing, and removing a body each go through one shared helper, so evolving, splitting, revaluing, and cleaning up can't be skipped. Removing anything also cleans up everything that refers to it (hosts, counts, values).
 
 ## Testing
 - Use the Unity Test Framework.
   - Core logic gets EditMode tests. Write them first for formulas and rules.
   - Use PlayMode tests for wiring and integration that matters.
 - Name tests `Method_Condition_ExpectedResult` and structure them Arrange-Act-Assert. No test depends on another test or on real time.
-- Every bug fix starts with a failing regression test.
+- Every bug fix starts with a failing regression test. This includes bugs found in a self-review: run the test against the unfixed code and see it fail before you fix it.
+- A test that reads bodies after a tick finds them by what they are (phase, host), not by an index that a removal may have reused.
 - How to run them is in `unity-editor.md`.
 
 ## Technical docs (yours)

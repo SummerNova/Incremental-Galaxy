@@ -51,7 +51,7 @@ Follow Microsoft's C# conventions. `.editorconfig` enforces most of them.
     - Editor build scripts keep the references that `AddComponent` and `Instantiate` return, and assign them through `SerializedObject`.
     - To get from a callback (physics, pooling, UI) back to a game object, use a registry that the object joined when it was created.
     - Build UI Toolkit views in C# with typed fields. Don't query the tree by name with `Q()` or `Query()`.
-  - `ProjectConventionTests` scans `Assets/_Project/Scripts` and fails on any forbidden call.
+  - `ProjectConventionTests` scans `Assets/_Project/Scripts` and fails on any forbidden call. It matches names, so never name your own methods `Q`, `Query`, `Find...`, or `GetComponent...` either.
 - **No string-based wiring.** No `SendMessage`, and no tag or layer strings in code. Use serialized references, the composition root, and constants.
 - **Null checks.** `UnityEngine.Object` overloads `==`, so use `== null` or `!= null`. Never use `?.`, `??`, or `is null` on Unity objects.
 - **Validation.**

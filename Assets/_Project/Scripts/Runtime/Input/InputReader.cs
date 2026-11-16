@@ -27,6 +27,7 @@ namespace IncrementalGalaxy.Runtime.Input
         [SerializeField] private InputActionReference _surge;
         [SerializeField] private InputActionReference _shockwave;
         [SerializeField] private InputActionReference _pause;
+        [SerializeField] private InputActionReference _back;
 
         [Header("Scene")]
         [SerializeField] private Camera _camera;
@@ -38,11 +39,24 @@ namespace IncrementalGalaxy.Runtime.Input
 
         public InputActionAsset Actions => _actions;
 
+        public InputAction MoveAction => _move.action;
+
+        public InputAction DashAction => _dash.action;
+
+        public InputAction SurgeAction => _surge.action;
+
+        public InputAction ShockwaveAction => _shockwave.action;
+
+        public InputAction PauseAction => _pause.action;
+
         /// <summary>True when the player's last input came from a controller.</summary>
         public bool IsUsingGamepad => _usingGamepad;
 
         /// <summary>Raised when the pause button is pressed.</summary>
         public event Action PausePressed;
+
+        /// <summary>Raised when the back button is pressed: Escape, or B on a controller.</summary>
+        public event Action BackPressed;
 
         /// <summary>Raised when the player switches between controller and keyboard with mouse.</summary>
         public event Action<bool> DeviceChanged;
@@ -53,6 +67,7 @@ namespace IncrementalGalaxy.Runtime.Input
             _surge.action.performed += OnSurge;
             _shockwave.action.performed += OnShockwave;
             _pause.action.performed += OnPause;
+            _back.action.performed += OnBack;
             InputSystem.onActionChange += OnActionChange;
             _actions.Enable();
         }
@@ -63,6 +78,7 @@ namespace IncrementalGalaxy.Runtime.Input
             _surge.action.performed -= OnSurge;
             _shockwave.action.performed -= OnShockwave;
             _pause.action.performed -= OnPause;
+            _back.action.performed -= OnBack;
             InputSystem.onActionChange -= OnActionChange;
             _actions.Disable();
         }
@@ -120,6 +136,11 @@ namespace IncrementalGalaxy.Runtime.Input
             PausePressed?.Invoke();
         }
 
+        private void OnBack(InputAction.CallbackContext context)
+        {
+            BackPressed?.Invoke();
+        }
+
         private void OnActionChange(object source, InputActionChange change)
         {
             if (change != InputActionChange.ActionPerformed || !(source is InputAction action) || action.activeControl == null)
@@ -136,7 +157,7 @@ namespace IncrementalGalaxy.Runtime.Input
         }
 
 #if UNITY_EDITOR
-        internal void Configure(InputActionAsset actions, InputActionReference move, InputActionReference aim, InputActionReference point, InputActionReference dash, InputActionReference surge, InputActionReference shockwave, InputActionReference pause, Camera camera)
+        internal void Configure(InputActionAsset actions, InputActionReference move, InputActionReference aim, InputActionReference point, InputActionReference dash, InputActionReference surge, InputActionReference shockwave, InputActionReference pause, InputActionReference back, Camera camera)
         {
             _actions = actions;
             _move = move;
@@ -146,6 +167,7 @@ namespace IncrementalGalaxy.Runtime.Input
             _surge = surge;
             _shockwave = shockwave;
             _pause = pause;
+            _back = back;
             _camera = camera;
         }
 #endif

@@ -3,6 +3,7 @@ using IncrementalGalaxy.Runtime.Bootstrap;
 using IncrementalGalaxy.Runtime.Config;
 using IncrementalGalaxy.Runtime.Input;
 using IncrementalGalaxy.Runtime.Rendering;
+using IncrementalGalaxy.Runtime.UI;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -11,6 +12,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace IncrementalGalaxy.Editor.Build
 {
@@ -30,6 +32,12 @@ namespace IncrementalGalaxy.Editor.Build
         private const string WorldPrefabPath = ProjectPaths.Prefabs + "/World.prefab";
         private const string InputPrefabPath = ProjectPaths.Prefabs + "/Input.prefab";
         private const string GamePrefabPath = ProjectPaths.Prefabs + "/Game.prefab";
+        private const string UiPrefabPath = ProjectPaths.Prefabs + "/UI.prefab";
+        private const string StyleSheetPath = ProjectPaths.Ui + "/Game.uss";
+        private const string ThemePath = ProjectPaths.Ui + "/GameTheme.tss";
+        private const string PanelSettingsPath = ProjectPaths.Ui + "/GamePanel.asset";
+        private const int ReferenceWidth = 1920;
+        private const int ReferenceHeight = 1080;
         private const float CameraDistance = 10f;
         private const float BaseOrthoSize = 9f;
 
@@ -60,8 +68,9 @@ namespace IncrementalGalaxy.Editor.Build
             CameraRig cameraRig = BuildCameraRig(root.transform);
             BuildWorld(root.transform, bodiesMaterial, backdropMaterial, out BodyRenderer bodies, out BackdropRenderer backdrop, out BurstEffects bursts);
             InputReader input = BuildInput(root.transform, actions, cameraRig.Camera);
+            UiHost ui = BuildUi(root.transform);
 
-            bootstrap.Configure(config, input, bodies, backdrop, cameraRig, bursts);
+            bootstrap.Configure(config, input, bodies, backdrop, cameraRig, bursts, ui);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, GamePrefabPath, InteractionMode.AutomatedAction);
 
             EditorSceneManager.SaveScene(scene, ProjectPaths.GameScene);
@@ -207,6 +216,7 @@ namespace IncrementalGalaxy.Editor.Build
                 InputAssetBuilder.Reference(InputAssetBuilder.Surge),
                 InputAssetBuilder.Reference(InputAssetBuilder.Shockwave),
                 InputAssetBuilder.Reference(InputAssetBuilder.Pause),
+                InputAssetBuilder.Reference(InputAssetBuilder.Back),
                 camera);
 
             // The camera lives in another prefab. This instance keeps the reference as an override,
@@ -214,6 +224,47 @@ namespace IncrementalGalaxy.Editor.Build
             PrefabUtility.SaveAsPrefabAssetAndConnect(inputObject, InputPrefabPath, InteractionMode.AutomatedAction);
             PrefabUtility.RecordPrefabInstancePropertyModifications(reader);
             return reader;
+        }
+
+        private static UiHost BuildUi(Transform parent)
+        {
+            StyleSheet styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(StyleSheetPath);
+            if (styleSheet == null)
+            {
+                Debug.LogError($"Style sheet not found at {StyleSheetPath}.");
+            }
+
+            GameObject uiObject = new GameObject("UI");
+            uiObject.transform.SetParent(parent, false);
+            UIDocument document = uiObject.AddComponent<UIDocument>();
+            document.panelSettings = LoadOrCreatePanelSettings();
+            UiHost host = uiObject.AddComponent<UiHost>();
+            host.Configure(document, styleSheet);
+            PrefabUtility.SaveAsPrefabAssetAndConnect(uiObject, UiPrefabPath, InteractionMode.AutomatedAction);
+            return host;
+        }
+
+        /// <summary>
+        /// The UI is laid out for a 1080-pixel-high screen and scaled to fit the real one by
+        /// height, so it keeps its proportions on wide and narrow windows alike.
+        /// </summary>
+        private static PanelSettings LoadOrCreatePanelSettings()
+        {
+            ProjectPaths.EnsureFolder(ProjectPaths.Ui);
+            PanelSettings panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(panel, PanelSettingsPath);
+            }
+
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(ReferenceWidth, ReferenceHeight);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 1f;
+            EditorUtility.SetDirty(panel);
+            return panel;
         }
 
         private static Material LoadOrCreateMaterial(string materialPath, string shaderPath)

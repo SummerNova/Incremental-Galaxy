@@ -1,5 +1,6 @@
 using System.IO;
 using IncrementalGalaxy.Editor.Content;
+using IncrementalGalaxy.Runtime.Input;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,8 +15,8 @@ namespace IncrementalGalaxy.Editor.Build
     {
         public const string AssetPath = ProjectPaths.Input + "/GameControls.inputactions";
         public const string GameplayMap = "Gameplay";
-        public const string KeyboardScheme = "Keyboard&Mouse";
-        public const string GamepadScheme = "Gamepad";
+        public const string KeyboardScheme = ControlGroups.KeyboardMouse;
+        public const string GamepadScheme = ControlGroups.Gamepad;
 
         public const string Move = "Move";
         public const string Aim = "Aim";
@@ -24,11 +25,24 @@ namespace IncrementalGalaxy.Editor.Build
         public const string Surge = "Surge";
         public const string Shockwave = "Shockwave";
         public const string Pause = "Pause";
+        public const string Back = "Back";
 
-        /// <summary>Creates or overwrites the asset and returns the imported version.</summary>
+        private static readonly string[] AllActions = { Move, Aim, Point, Dash, Surge, Shockwave, Pause, Back };
+
+        /// <summary>
+        /// Returns the asset, creating it when it is missing or lacks an action. An asset that
+        /// is already complete is left alone: rewriting it would give every binding a new id,
+        /// and players' saved rebinds are stored by those ids.
+        /// </summary>
         public static InputActionAsset Build()
         {
             ProjectPaths.EnsureFolder(ProjectPaths.Input);
+
+            InputActionAsset existing = AssetDatabase.LoadAssetAtPath<InputActionAsset>(AssetPath);
+            if (existing != null && HasEveryAction(existing))
+            {
+                return existing;
+            }
 
             InputActionAsset draft = ScriptableObject.CreateInstance<InputActionAsset>();
             draft.name = "GameControls";
@@ -59,6 +73,9 @@ namespace IncrementalGalaxy.Editor.Build
             AddButton(gameplay, Shockwave, "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             AddButton(gameplay, Pause, "<Keyboard>/escape", "<Gamepad>/start");
 
+            // Back is for menus. It is fixed, so a rebind can never leave the player stuck in one.
+            AddButton(gameplay, Back, "<Keyboard>/escape", "<Gamepad>/buttonEast");
+
             File.WriteAllText(AssetPath, draft.ToJson());
             Object.DestroyImmediate(draft);
             AssetDatabase.ImportAsset(AssetPath, ImportAssetOptions.ForceUpdate);
@@ -78,6 +95,28 @@ namespace IncrementalGalaxy.Editor.Build
 
             Debug.LogError($"The input asset has no action called '{actionName}'.");
             return null;
+        }
+
+        private static bool HasEveryAction(InputActionAsset asset)
+        {
+            foreach (string expected in AllActions)
+            {
+                bool found = false;
+                foreach (InputActionMap map in asset.actionMaps)
+                {
+                    foreach (InputAction action in map.actions)
+                    {
+                        found |= action.name == expected;
+                    }
+                }
+
+                if (!found)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static void AddButton(InputActionMap map, string name, string keyboardPath, string gamepadPath)

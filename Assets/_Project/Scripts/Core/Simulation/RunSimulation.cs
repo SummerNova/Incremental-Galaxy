@@ -22,6 +22,7 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly ContactSystem _contactSystem = new ContactSystem();
         private readonly OrbiterFeedSystem _orbiterFeedSystem = new OrbiterFeedSystem();
         private readonly OrbitCollisionSystem _orbitCollisionSystem = new OrbitCollisionSystem();
+        private readonly HierarchySystem _hierarchySystem = new HierarchySystem();
         private readonly ShockwaveSystem _shockwaveSystem = new ShockwaveSystem();
         private readonly IncomeSystem _incomeSystem = new IncomeSystem();
         private readonly GrowthSystem _growthSystem = new GrowthSystem();
@@ -80,7 +81,7 @@ namespace IncrementalGalaxy.Core.Simulation
         public int OrbitSlots => _ctx.OrbitSlots;
 
         /// <summary>The galaxy the player has gathered: every body in its system, bigger ones counting 3 or 5.</summary>
-        public int GalaxyScore => GalaxyCount.Score(_ctx);
+        public int GalaxyScore => _ctx.State.GalaxyScore;
 
         /// <summary>The player's mass in kilograms, mapped onto the real range of its stage. Display only.</summary>
         public double DisplayMassKg
@@ -121,7 +122,9 @@ namespace IncrementalGalaxy.Core.Simulation
             _foragerSystem.Update(_ctx, deltaSeconds);
             _largeBodySystem.Update(_ctx);
             _contactSystem.Update(_ctx);
+            _ctx.Grid.Build(bodies, _ctx.Tuning.GridCellSize);
             _orbiterFeedSystem.Update(_ctx);
+            _hierarchySystem.Update(_ctx);
             _orbitCollisionSystem.Update(_ctx);
             _shockwaveSystem.Update(_ctx);
 

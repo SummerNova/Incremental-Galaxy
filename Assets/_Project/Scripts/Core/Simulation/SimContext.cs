@@ -20,6 +20,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Features = features ?? throw new ArgumentNullException(nameof(features));
             Random = random ?? throw new ArgumentNullException(nameof(random));
             Tuning = definition.Tuning;
+            Ladder = new BodyLadder(definition);
             BestStageBefore = Math.Max(0, bestStageBefore);
         }
 
@@ -54,6 +55,12 @@ namespace IncrementalGalaxy.Core.Simulation
 
         /// <summary>Indices of free bodies too big to absorb, hazards included. Rebuilt every tick.</summary>
         public List<int> LargeBodies { get; } = new List<int>(64);
+
+        /// <summary>Where the live bodies are, for finding near ones quickly. Rebuilt once a step, after contacts.</summary>
+        public SpatialGrid Grid { get; } = new SpatialGrid();
+
+        /// <summary>The ladder bodies climb as they grow, from asteroids up to black holes.</summary>
+        public BodyLadder Ladder { get; }
 
         /// <summary>Mass absorbed this tick, as a fraction of the player's mass. Applied by the growth system.</summary>
         public double PendingMassGain { get; set; }

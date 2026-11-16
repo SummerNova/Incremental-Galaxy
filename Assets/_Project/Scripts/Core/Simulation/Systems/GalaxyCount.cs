@@ -5,13 +5,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
     /// The size of the galaxy the player has gathered: every body in its system counts, moons
-    /// and moons of moons included, and bigger bodies count a little more (1, 3 or 5).
+    /// and moons of moons included, and bigger bodies count a little more (small, medium or large
+    /// worth, from the tuning).
     /// </summary>
     internal static class GalaxyCount
     {
-        public const int SmallWorth = 1;
-        public const int MediumWorth = 3;
-        public const int LargeWorth = 5;
+        /// <summary>Guards against dividing by zero for a player with no mass or a zero absorb limit.</summary>
+        private const double MinMass = 1e-9d;
+        private const float MinAbsorbRatio = 0.01f;
 
         public static int Score(SimContext ctx)
         {
@@ -36,14 +37,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             SimTuning tuning = ctx.Tuning;
             PlayerState player = ctx.Player;
-            float scale = (float)Math.Sqrt(player.Mass / Math.Max(player.StageStartMass, 1e-9d));
-            float share = radius * scale / Math.Max(ctx.Stats.AbsorbRatio, 0.01f);
+            float scale = (float)Math.Sqrt(player.Mass / Math.Max(player.StageStartMass, MinMass));
+            float share = radius * scale / Math.Max(ctx.Stats.AbsorbRatio, MinAbsorbRatio);
             if (share >= tuning.GalaxyLargeShare)
             {
-                return LargeWorth;
+                return tuning.GalaxyLargeWorth;
             }
 
-            return share >= tuning.GalaxyMediumShare ? MediumWorth : SmallWorth;
+            return share >= tuning.GalaxyMediumShare ? tuning.GalaxyMediumWorth : tuning.GalaxySmallWorth;
         }
     }
 }

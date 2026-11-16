@@ -11,6 +11,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal static class MassDamage
     {
+        /// <summary>Guards against a body type with no density.</summary>
+        private const float MinDensity = 0.01f;
+
         /// <summary>
         /// How risky absorbing a body of this radius by touch is: 0 at the safe size or below,
         /// rising to 1 at the absorb limit.
@@ -53,7 +56,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             // The player's area is 1, so a fraction of its mass is that much area of fragments.
             int type = Fragments.PlayerFragmentType(ctx);
             BodyTypeDef typeDef = ctx.Definition.BodyTypes[type];
-            float area = (float)(lost / Math.Max(0.01f, typeDef.Density));
+            float area = (float)(lost / Math.Max(MinDensity, typeDef.Density));
             Fragments.EjectSideways(ctx, impact, player.Velocity, area, type, normal, true);
             ctx.Events.Add(new ShatterEvent(impact, 1f, type, new Vec2(-normal.Y, normal.X), false));
             return lost;

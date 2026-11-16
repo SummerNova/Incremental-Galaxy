@@ -27,6 +27,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private Vec2[] _push = new Vec2[256];
         private Vec2[] _carried = new Vec2[256];
         private int[] _depth = new int[256];
+        private readonly HostOrder _byHost = new HostOrder();
         private Vec2 _lastPlayerVelocity;
         private bool _hasLastPlayerVelocity;
 
@@ -133,6 +134,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
             }
 
+            // Sorted by host, so the pressure between moons only pairs up moons of the same host.
+            _byHost.Bodies = bodies;
+            _moons.Sort(_byHost);
             return deepest;
         }
 
@@ -162,9 +166,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 for (int b = a + 1; b < group.Count; b++)
                 {
                     int j = group[b];
+
+                    // The group is sorted by host, so the first body with another host ends this run.
                     if (bodies.Host[i] != bodies.Host[j])
                     {
-                        continue;
+                        break;
                     }
 
                     float reach = (bodies.Rad[i] + bodies.Rad[j]) * tuning.PressureRange;
@@ -354,14 +360,23 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 OrbitRings.Release(ctx, index);
                 ContactSystem.Absorb(ctx, index);
+                OrbitRings.HandOverMoons(ctx, index, BodyStore.NoHost);
                 return;
             }
 
             int host = bodies.Host[index];
             float grown = MathF.Sqrt((bodies.Rad[host] * bodies.Rad[host]) + (bodies.Rad[index] * bodies.Rad[index]));
-            bodies.Rad[host] = bodies.Phase[host] == BodyPhase.Free ? MathF.Min(grown, MathF.Max(bodies.Rad[host], ctx.Tuning.ForagerMaxRadius)) : grown;
             OrbitRings.ReleaseMoon(ctx, index);
+            OrbitRings.HandOverMoons(ctx, index, host);
             bodies.Phase[index] = BodyPhase.Removed;
+            if (bodies.Phase[host] == BodyPhase.Free)
+            {
+                bodies.Rad[host] = MathF.Min(grown, MathF.Max(bodies.Rad[host], ctx.Tuning.ForagerMaxRadius));
+                return;
+            }
+
+            // A host of the player's grows by what falls into it, evolves, and splits if it grows too big.
+            SystemShaping.Grow(ctx, host, grown);
         }
 
         private static void Escape(SimContext ctx, int index)
@@ -377,6 +392,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             bodies.Phase[index] = BodyPhase.Free;
+        }
+
+        /// <summary>Orders moons by host, then by index, so the order is the same on every run.</summary>
+        private sealed class HostOrder : IComparer<int>
+        {
+            public BodyStore Bodies { get; set; }
+
+            public int Compare(int a, int b)
+            {
+                int byHost = Bodies.Host[a].CompareTo(Bodies.Host[b]);
+                return byHost != 0 ? byHost : a.CompareTo(b);
+            }
         }
 
         /// <summary>What a body orbits, as the forces on it see it.</summary>

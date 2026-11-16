@@ -23,10 +23,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private const float AimScatterFactor = 0.6f;
         private const float CometAimScatter = 5f;
 
-        /// <summary>How far from their host the moons of a spawned system start, in the host's radii.</summary>
-        private const float SystemMoonNear = 1.6f;
-        private const float SystemMoonFar = 2.4f;
-
         private readonly int[] _counts = new int[CategoryCount];
         private float _timer;
         private float _cometTimer;
@@ -104,6 +100,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                             // The player has outgrown this one. It falls in and frees its place on the ring.
                             OrbitRings.Release(ctx, i);
                             ContactSystem.Absorb(ctx, i);
+                            OrbitRings.HandOverMoons(ctx, i, BodyStore.NoHost);
                         }
 
                         break;
@@ -111,8 +108,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     case BodyPhase.Moon:
                         if (radius < tuning.MinBodyRadius)
                         {
+                            // Only the player's own moons fall into it. Another body's tiny moon just goes.
+                            bool isPlayers = OrbitRings.IsPlayersMoon(bodies, i);
+                            int host = bodies.Host[i];
                             OrbitRings.ReleaseMoon(ctx, i);
-                            ContactSystem.Absorb(ctx, i);
+                            OrbitRings.HandOverMoons(ctx, i, host);
+                            if (isPlayers)
+                            {
+                                ContactSystem.Absorb(ctx, i);
+                            }
+                            else
+                            {
+                                bodies.Phase[i] = BodyPhase.Removed;
+                            }
                         }
 
                         break;
@@ -238,7 +246,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            int count = (int)ctx.Random.Range(0f, most + 0.999f);
+            // A whole number of moons from 0 to "most", each as likely.
+            int count = Math.Min(most, (int)ctx.Random.Range(0f, most + 1f));
             int moonType = ChooseType(ctx, SpawnCategory.Dust, false);
             if (moonType < 0)
             {
@@ -249,7 +258,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             for (int k = 0; k < count && bodies.Count < tuning.MaxBodies; k++)
             {
                 float radius = hostRadius * ctx.Random.Range(tuning.MoonMinRatio, tuning.MoonMaxRatio);
-                float distance = hostRadius * ctx.Random.Range(SystemMoonNear, SystemMoonFar);
+                float distance = hostRadius * ctx.Random.Range(tuning.SystemMoonNear, tuning.SystemMoonFar);
                 Vec2 position = bodies.Pos[host] + (Vec2.FromAngle(ctx.Random.Range(0f, MathUtil.Tau)) * distance);
                 int moon = bodies.Add(position, bodies.Vel[host], radius, moonType, ctx.Random.NextFloat());
                 OrbitRings.PlaceMoon(ctx, moon, host, 0d);

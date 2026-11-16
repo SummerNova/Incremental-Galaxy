@@ -27,6 +27,7 @@ MonoBehaviour:
     TouchDamageShare: 0.5
     HitMassLoss: 0.15
     SplitGraceSeconds: 1
+    SplitSpacing: 1.05
     MoonMergeSpeed: 3
     EjectGraceSeconds: 1
     CaptureReach: 1.2
@@ -55,11 +56,18 @@ MonoBehaviour:
     ArmPatternSpeed: 0.25
     MoonSlots: 2
     MaxMoonDepth: 3
+    PromoteMargin: 1.3
     MoonMinRatio: 0.15
     MoonMaxRatio: 0.5
     SlotsPerMassDoubling: 4
     GalaxyMediumShare: 0.35
     GalaxyLargeShare: 0.7
+    GalaxySmallWorth: 1
+    GalaxyMediumWorth: 3
+    GalaxyLargeWorth: 5
+    SystemMoonNear: 1.6
+    SystemMoonFar: 2.4
+    GridCellSize: 1
     MoonCaptureReach: 2.6
     MoonValueShare: 0.3
     BaseOrbitValue: 2

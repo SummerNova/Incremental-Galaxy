@@ -77,7 +77,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
         }
 
         /// <summary>Three stages. With "populated" false, space stays empty so tests can place bodies by hand.</summary>
-        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null)
+        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f)
         {
             float bigBodies = populated ? 3f : 0f;
             SimTuning usedTuning = tuning ?? (populated ? new SimTuning() : new SimTuning { DustCount = 0, RockCount = 0 });
@@ -92,6 +92,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                     RealMassStartKg = Math.Pow(10d, 20 + (i * 3)),
                     RealMassEndKg = Math.Pow(10d, 23 + (i * 3)),
                     MassFactor = MassFactor,
+                    GrowthCost = growthCost,
                     ElementsAward = i == 0 ? 0 : i + 1,
                     GalaxyTarget = i == StageCount - 1 ? GalaxyTarget : 0,
                     HazardCount = bigBodies,

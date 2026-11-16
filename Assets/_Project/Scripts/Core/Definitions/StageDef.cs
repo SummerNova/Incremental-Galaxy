@@ -28,6 +28,13 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>How many times its starting mass the player must reach to evolve.</summary>
         public float MassFactor { get; init; } = 100f;
 
+        /// <summary>
+        /// How much matter growth takes at this stage, compared with the first one. At 4, each body
+        /// the player absorbs adds a quarter of the mass it would add to an asteroid. This is what
+        /// makes every stage a bigger task than the last, and what the skill tree is spent to overcome.
+        /// </summary>
+        public float GrowthCost { get; init; } = 1f;
+
         /// <summary>Elements awarded for evolving into this stage.</summary>
         public int ElementsAward { get; init; }
 

@@ -30,8 +30,9 @@ MonoBehaviour:
     CaptureMargin: 0.35
     BaseOrbitValue: 1
     ReferenceOrbitMass: 0.1
-    EconomyExponent: 0.45
-    SlingshotValue: 2.5
+    IncomePerStage: 3
+    SlingshotValue: 0.6
+    SlingshotOrbitShare: 0.25
     SlingshotGapMin: 0.35
     SlingshotGapMax: 3.6
     SlingshotClosenessBonus: 1.5

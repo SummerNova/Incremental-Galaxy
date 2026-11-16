@@ -1,3 +1,4 @@
+using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
@@ -28,7 +29,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             double orbit = OrbitIncome(ctx);
-            double slingshot = SlingshotIncome(ctx, out bool isSlingshotting);
+            double slingshot = SlingshotIncome(ctx, orbit, out bool isSlingshotting);
             state.IncomePerSecond = orbit + slingshot;
             state.IsSlingshotting = isSlingshotting;
             state.StardustEarned += (orbit + slingshot) * dt;
@@ -73,13 +74,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>
         /// Pays the player for holding a position in the band around a bigger body. The band starts
         /// clear of the lethal contact distance, and pays more the closer the player dares to go.
+        /// It pays in two parts: a small amount of its own, so it works with an empty orbit, and a
+        /// share on top of what the player's orbiting bodies earn, so it still matters late on.
         /// </summary>
-        private static double SlingshotIncome(SimContext ctx, out bool isSlingshotting)
+        private static double SlingshotIncome(SimContext ctx, double orbitIncome, out bool isSlingshotting)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
             Vec2 position = ctx.Player.Position;
             double total = 0d;
+            float bestBand = 0f;
             isSlingshotting = false;
             for (int h = 0; h < ctx.Hazards.Count; h++)
             {
@@ -92,11 +96,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
 
                 float closeness = 1f - ((gap - tuning.SlingshotGapMin) / (tuning.SlingshotGapMax - tuning.SlingshotGapMin));
-                total += tuning.SlingshotValue * radius * (1f + (closeness * tuning.SlingshotClosenessBonus));
+                float band = 1f + (closeness * tuning.SlingshotClosenessBonus);
+                total += tuning.SlingshotValue * radius * band;
+                bestBand = MathF.Max(bestBand, band);
                 isSlingshotting = true;
             }
 
-            return total * tuning.BaseOrbitValue * ctx.EconomyScale * ctx.Stats.SlingshotIncome * ctx.Stats.StardustGain;
+            double own = total * tuning.BaseOrbitValue * ctx.EconomyScale * ctx.Stats.StardustGain;
+
+            // The orbit's income already includes the player's stardust bonuses. Only one band
+            // counts here, so sitting between two giants doesn't double the whole orbit.
+            double share = orbitIncome * tuning.SlingshotOrbitShare * bestBand;
+            return (own + share) * ctx.Stats.SlingshotIncome;
         }
     }
 }

@@ -16,5 +16,8 @@ namespace IncrementalGalaxy.Core.Simulation
 
         /// <summary>Gone. The store drops these at its next sweep, so views never see one.</summary>
         Removed = 3,
+
+        /// <summary>Captured by another body, and circling it as its moon.</summary>
+        Moon = 4,
     }
 }

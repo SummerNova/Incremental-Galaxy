@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Events;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
-    /// Bodies in the player's orbit absorb the smaller free bodies they touch, and the mass goes
-    /// to the player. It is the safe way to take matter in: the orbit does the touching, not the
-    /// player's own body.
+    /// What the player's orbit does by itself. Bodies in it catch smaller free bodies as moons,
+    /// which earn too, and absorb the ones they touch, for the player. It is the safe way to
+    /// take matter in: the orbit does the touching, not the player's own body.
     /// </summary>
     internal sealed class OrbiterFeedSystem
     {
@@ -24,7 +24,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             _orbiters.Clear();
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies.Phase[i] == BodyPhase.Orbiting)
+                if (bodies.Phase[i] == BodyPhase.Orbiting || OrbitRings.IsPlayersMoon(bodies, i))
                 {
                     _orbiters.Add(i);
                 }
@@ -35,38 +35,73 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            SimTuning tuning = ctx.Tuning;
             float absorbLimit = ctx.Stats.AbsorbRatio;
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies.Phase[i] != BodyPhase.Free || bodies.Timer[i] > 0f)
-                {
-                    continue;
-                }
-
-                float radius = bodies.Rad[i];
-                if (radius > absorbLimit)
+                if (bodies.Phase[i] != BodyPhase.Free || bodies.Timer[i] > 0f || bodies.Rad[i] > absorbLimit)
                 {
                     continue;
                 }
 
                 for (int o = 0; o < _orbiters.Count; o++)
                 {
-                    int orbiter = _orbiters[o];
-                    float orbiterRadius = bodies.Rad[orbiter];
-                    if (radius > orbiterRadius * tuning.OrbiterAbsorbRatio)
+                    if (TryCaptureMoon(ctx, _orbiters[o], i) || TryAbsorb(ctx, _orbiters[o], i))
                     {
-                        continue;
-                    }
-
-                    float reach = orbiterRadius + (radius * (1f - tuning.AbsorbContactDepth));
-                    if ((bodies.Pos[i] - bodies.Pos[orbiter]).LengthSquared <= reach * reach)
-                    {
-                        ContactSystem.Absorb(ctx, i);
                         break;
                     }
                 }
             }
+        }
+
+        /// <summary>A body in the player's orbit with a free moon place catches a smaller body that comes close.</summary>
+        private static bool TryCaptureMoon(SimContext ctx, int host, int body)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            if (bodies.Phase[host] != BodyPhase.Orbiting || bodies.MoonCount[host] >= tuning.MoonSlots)
+            {
+                return false;
+            }
+
+            float hostRadius = bodies.Rad[host];
+            float radius = bodies.Rad[body];
+            if (radius < hostRadius * tuning.MoonMinRatio || radius > hostRadius * tuning.MoonMaxRatio)
+            {
+                return false;
+            }
+
+            float reach = hostRadius * tuning.MoonCaptureReach;
+            if ((bodies.Pos[body] - bodies.Pos[host]).LengthSquared > reach * reach)
+            {
+                return false;
+            }
+
+            double value = OrbitRings.ValueOf(ctx, body) * tuning.MoonValueShare;
+            OrbitRings.PlaceMoon(ctx, body, host, value);
+            ctx.State.Captured++;
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[body], radius, bodies.Type[body], value));
+            return true;
+        }
+
+        private static bool TryAbsorb(SimContext ctx, int orbiter, int body)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            float orbiterRadius = bodies.Rad[orbiter];
+            float radius = bodies.Rad[body];
+            if (radius > orbiterRadius * tuning.OrbiterAbsorbRatio)
+            {
+                return false;
+            }
+
+            float reach = orbiterRadius + (radius * (1f - tuning.AbsorbContactDepth));
+            if ((bodies.Pos[body] - bodies.Pos[orbiter]).LengthSquared > reach * reach)
+            {
+                return false;
+            }
+
+            ContactSystem.Absorb(ctx, body);
+            return true;
         }
     }
 }

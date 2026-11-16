@@ -79,6 +79,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             BodyStore bodies = ctx.Bodies;
             Vec2 center = player.Position;
+            player.OrbitCenter = center + ((player.OrbitCenter - center) * shrink);
+            player.PreviousOrbitCenter = center + ((player.PreviousOrbitCenter - center) * shrink);
             for (int i = 0; i < bodies.Count; i++)
             {
                 bodies.Rad[i] *= shrink;

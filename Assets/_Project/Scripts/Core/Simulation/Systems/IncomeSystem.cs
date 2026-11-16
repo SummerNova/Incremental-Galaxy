@@ -62,7 +62,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             double total = 0d;
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies.Phase[i] == BodyPhase.Orbiting)
+                // Moons of the bodies in the player's orbit earn too.
+                if (bodies.Phase[i] == BodyPhase.Orbiting || OrbitRings.IsPlayersMoon(bodies, i))
                 {
                     total += bodies.OrbitValue[i];
                 }

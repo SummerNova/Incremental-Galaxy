@@ -72,12 +72,20 @@ namespace IncrementalGalaxy.Core.Definitions
         public float EjectGraceSeconds = 1f;
 
         // ---- Orbits
+        // DESIGN-TBD: the size that counts as "significant mass", how many share a ring, the moon
+        // limits, and how loosely the orbit follows the player.
+
+        /// <summary>The belt: the innermost ring, which small bodies all share.</summary>
         public float FirstRingRadius = 1.9f;
 
-        public float RingSpacing = 0.62f;
+        /// <summary>Bodies at least this big, in player radii, take a ring of their own outside the belt.</summary>
+        public float MajorOrbiterRatio = 0.4f;
 
-        /// <summary>Arc length each orbiting body takes up on its ring.</summary>
-        public float SlotArc = 1.05f;
+        /// <summary>The gap between the rings of big bodies, starting from the belt.</summary>
+        public float MajorRingSpacing = 1.1f;
+
+        /// <summary>How many big bodies one ring holds.</summary>
+        public int BodiesPerMajorRing = 1;
 
         /// <summary>Angular speed on the first ring, in radians per second. Outer rings turn slower.</summary>
         public float OrbitAngularSpeed = 1.7f;
@@ -85,8 +93,39 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>How fast a captured body settles onto its ring.</summary>
         public float OrbitSettleRate = 5f;
 
-        /// <summary>How far outside the first ring a body can be and still get captured.</summary>
+        /// <summary>How far outside the belt a body can be and still get captured. Big bodies then move out to their own ring.</summary>
         public float CaptureMargin = 0.35f;
+
+        /// <summary>How fast the centre of the rings catches up with the player. Lower trails further behind.</summary>
+        public float OrbitFollowRate = 4f;
+
+        /// <summary>How hard an orbiting body is pulled back to its place on the ring.</summary>
+        public float OrbitSpringRate = 10f;
+
+        /// <summary>An orbiting body this far from its place on the ring breaks away and flies free.</summary>
+        public float OrbitBreakDistance = 2.5f;
+
+        // ---- Moons
+        /// <summary>How many moons a body in the player's orbit can hold.</summary>
+        public int MoonSlots = 2;
+
+        /// <summary>The smallest moon, as a fraction of its host's radius. Smaller bodies are absorbed instead.</summary>
+        public float MoonMinRatio = 0.15f;
+
+        /// <summary>The biggest moon, as a fraction of its host's radius.</summary>
+        public float MoonMaxRatio = 0.5f;
+
+        /// <summary>A body this close to a host's centre, in the host's radii, can become its moon.</summary>
+        public float MoonCaptureReach = 2.6f;
+
+        /// <summary>The radius moons circle at, in their host's radii.</summary>
+        public float MoonRingFactor = 1.9f;
+
+        /// <summary>Angular speed of moons, in radians per second.</summary>
+        public float MoonAngularSpeed = 3f;
+
+        /// <summary>The share of a body's normal orbit income it earns as a moon. Keeps the game's length near its target.</summary>
+        public float MoonValueShare = 0.3f;
 
         // ---- Economy
         /// <summary>Stardust per second from a standard orbiting body at the start of a run.</summary>

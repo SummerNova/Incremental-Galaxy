@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Core.Stats;
 
 namespace IncrementalGalaxy.Core.Simulation
@@ -66,8 +67,11 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public bool IsLastStage => Player.Stage >= Definition.Stages.Count - 1;
 
-        /// <summary>Income multiplier from the player's size: stardust grows with mass to a power.</summary>
-        public double EconomyScale => Math.Pow(Player.Mass, Tuning.EconomyExponent);
+        /// <summary>
+        /// Income multiplier from growth. It multiplies by the tuning's "income per stage" for
+        /// every stage crossed, and rises smoothly inside a stage as the player grows through it.
+        /// </summary>
+        public double EconomyScale => Math.Pow(Tuning.IncomePerStage, Player.Stage + GrowthSystem.GrowthShare(this));
 
         public void ResolveStats()
         {

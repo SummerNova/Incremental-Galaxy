@@ -13,6 +13,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         private const float MinDistance = 0.0001f;
         private const float PushOutMargin = 0.02f;
+        private const float MinGrowthCost = 0.0001f;
 
         private int _lowestOrbitIndex;
         private bool _lowestOrbitKnown;
@@ -88,7 +89,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             BodyStore bodies = ctx.Bodies;
             BodyTypeDef type = ctx.Definition.BodyTypes[bodies.Type[index]];
             float radius = bodies.Rad[index];
-            float gain = type.Density * radius * radius * ctx.Stats.MassGain;
+            float gain = type.Density * radius * radius * ctx.Stats.MassGain / MathF.Max(MinGrowthCost, ctx.CurrentStage.GrowthCost);
             Vec2 position = bodies.Pos[index];
 
             ctx.PendingMassGain += gain;

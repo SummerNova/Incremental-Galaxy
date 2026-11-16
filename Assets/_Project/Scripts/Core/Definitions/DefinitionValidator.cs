@@ -72,6 +72,11 @@ namespace IncrementalGalaxy.Core.Definitions
                     errors.Add($"Stage '{stage.Id}' needs a mass factor above 1.");
                 }
 
+                if (stage.GrowthCost <= 0f)
+                {
+                    errors.Add($"Stage '{stage.Id}' needs a growth cost above 0.");
+                }
+
                 if (stage.RealMassStartKg <= 0d || stage.RealMassEndKg <= stage.RealMassStartKg)
                 {
                     errors.Add($"Stage '{stage.Id}' needs a real mass range that goes up.");

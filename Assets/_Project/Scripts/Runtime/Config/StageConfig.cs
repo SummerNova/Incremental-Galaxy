@@ -29,6 +29,9 @@ namespace IncrementalGalaxy.Runtime.Config
         [Tooltip("How many times its starting mass the player must reach to evolve.")]
         [SerializeField] private float _massFactor = 100f;
 
+        [Tooltip("How much matter growth takes here, compared with the first stage. At 4, each absorbed body adds a quarter of the mass it would add to an asteroid.")]
+        [SerializeField] private float _growthCost = 1f;
+
         [Tooltip("Elements awarded the first time the player ever evolves into this stage.")]
         [SerializeField] private int _elementsAward;
 
@@ -107,6 +110,7 @@ namespace IncrementalGalaxy.Runtime.Config
                 RealMassStartKg = _realMassStartKg,
                 RealMassEndKg = _realMassEndKg,
                 MassFactor = _massFactor,
+                GrowthCost = _growthCost,
                 ElementsAward = _elementsAward,
                 GalaxyTarget = _galaxyTarget,
                 HazardCount = _hazardCount,
@@ -139,6 +143,7 @@ namespace IncrementalGalaxy.Runtime.Config
             _realMassStartKg = definition.RealMassStartKg;
             _realMassEndKg = definition.RealMassEndKg;
             _massFactor = definition.MassFactor;
+            _growthCost = definition.GrowthCost;
             _elementsAward = definition.ElementsAward;
             _galaxyTarget = definition.GalaxyTarget;
             _hazardCount = definition.HazardCount;

@@ -2,6 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace IncrementalGalaxy.Editor.Testing
 {
@@ -34,12 +35,35 @@ namespace IncrementalGalaxy.Editor.Testing
         private static void Run(TestMode mode, bool synchronously)
         {
             File.Delete(TestResultsWriter.ResultsPath);
+
+            // The test runner stops and asks about unsaved scene changes with a dialog. A script
+            // that started the run can't answer it and would wait for ever, so say so instead.
+            if (HasUnsavedSceneChanges())
+            {
+                File.WriteAllText(TestResultsWriter.ResultsPath, "NOT RUN: the open scene has unsaved changes. Save or discard them, then run the tests again.");
+                Debug.LogError("Tests were not run: the open scene has unsaved changes. Save or discard them first.");
+                return;
+            }
+
             TestRunnerApi api = ScriptableObject.CreateInstance<TestRunnerApi>();
             ExecutionSettings settings = new ExecutionSettings(new Filter { testMode = mode })
             {
                 runSynchronously = synchronously,
             };
             api.Execute(settings);
+        }
+
+        private static bool HasUnsavedSceneChanges()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                if (SceneManager.GetSceneAt(i).isDirty)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

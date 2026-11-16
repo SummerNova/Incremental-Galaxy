@@ -64,11 +64,21 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>The relative mass of a "standard" orbiting body.</summary>
         public float ReferenceOrbitMass = 0.1f;
 
-        /// <summary>Income grows with the player's mass raised to this power.</summary>
-        public float EconomyExponent = 0.45f;
+        /// <summary>
+        /// Income multiplies by this much over each growth stage. It rises smoothly as the player
+        /// grows through a stage, so getting bigger always pays at once.
+        /// </summary>
+        public float IncomePerStage = 3f;
 
         /// <summary>Stardust per second, in standard-orbiter units, for orbiting a bigger body.</summary>
-        public float SlingshotValue = 2.5f;
+        public float SlingshotValue = 0.6f;
+
+        /// <summary>
+        /// While the player holds an orbit around a bigger body, its own orbiting bodies pay this
+        /// much more, as a share of their income. It keeps the risk worth taking at every stage,
+        /// because it grows with the orbit the player has built.
+        /// </summary>
+        public float SlingshotOrbitShare = 0.25f;
 
         /// <summary>
         /// The player earns from a bigger body while the gap between their surfaces is at least this.

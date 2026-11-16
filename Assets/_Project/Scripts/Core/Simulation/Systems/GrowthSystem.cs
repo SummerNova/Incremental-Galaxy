@@ -30,6 +30,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return (float)MathUtil.Clamp01(LogGrowth(ctx) / LogGrowthNeeded(ctx, stage));
         }
 
+        /// <summary>
+        /// How much of the current stage's growth the player has done: 0 on entering it, 1 at the
+        /// point of evolving. In the last stage, where there is nothing to evolve into, it keeps
+        /// rising past 1.
+        /// </summary>
+        public static double GrowthShare(SimContext ctx)
+        {
+            return Math.Max(0d, LogGrowth(ctx) / LogGrowthNeeded(ctx, ctx.CurrentStage));
+        }
+
         /// <summary>How far the player has grown in mass since entering its stage, as a natural log.</summary>
         public static double LogGrowth(SimContext ctx)
         {

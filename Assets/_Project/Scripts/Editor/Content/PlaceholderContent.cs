@@ -30,6 +30,24 @@ namespace IncrementalGalaxy.Editor.Content
         private const float Tier6 = 7.75f;
         private const float Side = 1.2f;
 
+        /// <summary>
+        /// Each stage takes this many times more matter to grow through than the one before. It is
+        /// the main dial for how long the game lasts: the skill tree has to buy back every step.
+        /// </summary>
+        private const float GrowthCostPerStage = 3f;
+
+        /// <summary>
+        /// Every stardust price below is written at a small, easy-to-compare size and multiplied
+        /// by this. It sets how many levels one run's stardust buys.
+        /// </summary>
+        private const double StardustCostScale = 50d;
+
+        /// <summary>
+        /// Each ring of the tree costs this many times more again, on top of the prices written
+        /// below. Income snowballs late in the game, so the outer rings have to stay ahead of it.
+        /// </summary>
+        private const double RingCostStretch = 2d;
+
         public static List<StatValueEntry> BaseStats()
         {
             return new List<StatValueEntry>
@@ -101,7 +119,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "asteroid", Name = "Asteroid",
                         TraitText = "A lone rock. Pull in dust to grow.",
-                        RealMassStartKg = 1e15, RealMassEndKg = 5e20, MassFactor = 100f,
+                        RealMassStartKg = 1e15, RealMassEndKg = 5e20, MassFactor = 100f, GrowthCost = StageGrowthCost(0),
                         HazardCount = 3f, RivalCount = 6f,
                     },
                     Dust = "dust_grain", Rock = "pebble", RichRock = "metal_nugget", Rival = "asteroid", Hazard = "planetoid",
@@ -114,7 +132,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "dwarf_planet", Name = "Dwarf Planet", MaterialName = "Silicates",
                         TraitText = "Heavy enough to pull itself round. Two more orbit slots.",
-                        RealMassStartKg = 5e20, RealMassEndKg = 3e23, MassFactor = 100f, ElementsAward = 1,
+                        RealMassStartKg = 5e20, RealMassEndKg = 3e23, MassFactor = 100f, GrowthCost = StageGrowthCost(1), ElementsAward = 1,
                         HazardCount = 3f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.OrbitSlots, StatOp.Add, 2f) },
                     },
@@ -128,7 +146,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "planet", Name = "Rocky Planet", MaterialName = "Iron",
                         TraitText = "An atmosphere forms. Your pull reaches 15% further.",
-                        RealMassStartKg = 3e23, RealMassEndKg = 6e25, MassFactor = 110f, ElementsAward = 1,
+                        RealMassStartKg = 3e23, RealMassEndKg = 6e25, MassFactor = 110f, GrowthCost = StageGrowthCost(2), ElementsAward = 1,
                         HazardCount = 3f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.GravityReach, StatOp.Multiply, 0.15f) },
                     },
@@ -142,7 +160,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "gas_giant", Name = "Gas Giant", MaterialName = "Hydrogen",
                         TraitText = "Runaway gas capture. Pull +30%, and four more orbit slots.",
-                        RealMassStartKg = 6e25, RealMassEndKg = 2.5e28, MassFactor = 120f, ElementsAward = 2,
+                        RealMassStartKg = 6e25, RealMassEndKg = 2.5e28, MassFactor = 120f, GrowthCost = StageGrowthCost(3), ElementsAward = 2,
                         HazardCount = 3f, RivalCount = 6f,
                         Traits = new[]
                         {
@@ -160,7 +178,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "star", Name = "Star", MaterialName = "Helium",
                         TraitText = "Fusion ignites. Orbiting bodies pay 50% more.",
-                        RealMassStartKg = 1.6e29, RealMassEndKg = 4e30, MassFactor = 130f, ElementsAward = 2,
+                        RealMassStartKg = 1.6e29, RealMassEndKg = 4e30, MassFactor = 130f, GrowthCost = StageGrowthCost(4), ElementsAward = 2,
                         HazardCount = 4f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.OrbitIncome, StatOp.Multiply, 0.5f) },
                     },
@@ -174,7 +192,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "neutron_star", Name = "Neutron Star", MaterialName = "Gold",
                         TraitText = "Collapsed and dense. Pull +50%, and bigger bodies tug you less.",
-                        RealMassStartKg = 2.4e30, RealMassEndKg = 4.6e30, MassFactor = 140f, ElementsAward = 3,
+                        RealMassStartKg = 2.4e30, RealMassEndKg = 4.6e30, MassFactor = 140f, GrowthCost = StageGrowthCost(5), ElementsAward = 3,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
@@ -192,7 +210,7 @@ namespace IncrementalGalaxy.Editor.Content
                     {
                         Id = "black_hole", Name = "Black Hole", MaterialName = "Exotic Matter",
                         TraitText = "Nothing escapes. Reach +30%, and impacts cost half the time.",
-                        RealMassStartKg = 6e30, RealMassEndKg = 2e35, MassFactor = 150f, ElementsAward = 3,
+                        RealMassStartKg = 6e30, RealMassEndKg = 2e35, MassFactor = 150f, GrowthCost = StageGrowthCost(6), ElementsAward = 3,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
@@ -209,13 +227,12 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "supermassive_black_hole", Name = "Supermassive Black Hole", MaterialName = "Dark Matter",
-                        TraitText = "The heart of a galaxy. Capture 60 stars to form it.",
-                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, ElementsAward = 4, GalaxyTarget = 60,
+                        TraitText = "The heart of a galaxy. Gather 300 stars to form it.",
+                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, GrowthCost = StageGrowthCost(7), ElementsAward = 4, GalaxyTarget = 300,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
-                            new StatModifier(StatId.OrbitSlots, StatOp.Add, 30f),
-                            new StatModifier(StatId.OrbitIncome, StatOp.Multiply, 1f),
+                            new StatModifier(StatId.OrbitSlots, StatOp.Add, 12f),
                         },
                     },
                     Dust = "star", Rock = "giant_star", RichRock = "blue_giant", Rival = "black_hole", Hazard = "black_hole",
@@ -232,7 +249,7 @@ namespace IncrementalGalaxy.Editor.Content
                 new SkillNodeDef
                 {
                     Id = "core", Name = "First Light", Description = "Your pull reaches 0.3 further.",
-                    Branch = SkillBranch.Core, BaseCost = 5d,
+                    Branch = SkillBranch.Core, BaseCost = StardustPrice(5d, 0f),
                     Modifiers = new[] { new StatModifier(StatId.GravityReach, StatOp.Add, 0.3f) },
                 },
             };
@@ -243,7 +260,7 @@ namespace IncrementalGalaxy.Editor.Content
             nodes.Add(Stat("g_calm", "Steady Course", "Bigger bodies pull you 10% less per level.", SkillBranch.Gravity, GravityAngle, Tier2, Side, "g_reach", 4, 300d, 1.8d, StatId.HazardPull, StatOp.Multiply, -0.1f));
             nodes.Add(Stat("g_well", "Deep Well", "+8% reach per level.", SkillBranch.Gravity, GravityAngle, Tier3, 0f, "g_pull", 4, 800d, 1.9d, StatId.GravityReach, StatOp.Multiply, 0.08f));
             nodes.Add(Stat("g_grip", "Tidal Grip", "Absorb bodies 0.04 bigger per level.", SkillBranch.Gravity, GravityAngle, Tier4, 0f, "g_well", 3, 7000d, 2.3d, StatId.AbsorbRatio, StatOp.Add, 0.04f));
-            nodes.Add(Stat("g_crush", "Crushing Gravity", "+25% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier5, 0f, "g_grip", 4, 120000d, 2.1d, StatId.GravityPull, StatOp.Multiply, 0.25f));
+            nodes.Add(Stat("g_crush", "Crushing Gravity", "+25% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier5, 0f, "g_grip", 4, 150000d, 2.1d, StatId.GravityPull, StatOp.Multiply, 0.25f));
 
             // Mass: growing faster, and the big multipliers bought with elements.
             nodes.Add(Stat("m_core", "Dense Core", "+12% mass from everything you absorb, per level.", SkillBranch.Mass, MassAngle, Tier1, 0f, "core", 5, 10d, 1.55d, StatId.MassGain, StatOp.Multiply, 0.12f));
@@ -309,6 +326,18 @@ namespace IncrementalGalaxy.Editor.Content
             return new BodySpec(definition, look, colorA, colorB, glow);
         }
 
+        /// <summary>The real price of a node, from its written price and how far out on the tree it sits.</summary>
+        private static double StardustPrice(double written, float distance)
+        {
+            double ring = System.Math.Max(0d, System.Math.Round((distance - Tier1) / (Tier2 - Tier1)));
+            return System.Math.Round(written * StardustCostScale * System.Math.Pow(RingCostStretch, ring));
+        }
+
+        private static float StageGrowthCost(int stage)
+        {
+            return Mathf.Pow(GrowthCostPerStage, stage);
+        }
+
         private static Color Rgb(float r, float g, float b)
         {
             return new Color(r, g, b, 1f);
@@ -336,7 +365,7 @@ namespace IncrementalGalaxy.Editor.Content
                 Id = id, Name = name, Description = description, Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
-                MaxLevel = maxLevel, BaseCost = cost, CostGrowth = growth,
+                MaxLevel = maxLevel, BaseCost = StardustPrice(cost, distance), CostGrowth = growth,
                 Modifiers = new[] { new StatModifier(stat, op, value) },
             };
         }
@@ -349,7 +378,7 @@ namespace IncrementalGalaxy.Editor.Content
                 Id = id, Name = name, Description = description, Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
-                BaseCost = cost, CostGrowth = 1d,
+                BaseCost = StardustPrice(cost, distance), CostGrowth = 1d,
                 Unlocks = feature,
             };
         }

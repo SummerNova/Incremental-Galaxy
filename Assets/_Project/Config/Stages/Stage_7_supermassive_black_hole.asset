@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: supermassive_black_hole
   _displayName: Supermassive Black Hole
-  _traitText: The heart of a galaxy. Capture 60 stars to form it.
+  _traitText: The heart of a galaxy. Gather 300 stars to form it.
   _materialName: Dark Matter
   _realMassStartKg: 2e+35
   _realMassEndKg: 8e+39
   _massFactor: 150
+  _growthCost: 2187
   _elementsAward: 4
-  _galaxyTarget: 60
+  _galaxyTarget: 300
   _hazardCount: 4
   _rivalCount: 7
   _spawns:
@@ -45,10 +46,7 @@ MonoBehaviour:
   _traits:
   - _stat: 5
     _op: 0
-    _value: 30
-  - _stat: 6
-    _op: 1
-    _value: 1
+    _value: 12
   _playerLook: 6
   _playerColorA: {r: 2.24, g: 1.4399999, b: 3.2, a: 1}
   _playerColorB: {r: 4.5, g: 3.825, b: 4.5, a: 1}

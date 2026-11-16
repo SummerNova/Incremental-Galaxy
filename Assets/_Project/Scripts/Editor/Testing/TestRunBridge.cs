@@ -1,8 +1,8 @@
 using System.IO;
+using IncrementalGalaxy.Editor.Build;
 using UnityEditor;
 using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace IncrementalGalaxy.Editor.Testing
 {
@@ -38,7 +38,7 @@ namespace IncrementalGalaxy.Editor.Testing
 
             // The test runner stops and asks about unsaved scene changes with a dialog. A script
             // that started the run can't answer it and would wait for ever, so say so instead.
-            if (HasUnsavedSceneChanges())
+            if (OpenScenes.HaveUnsavedChanges())
             {
                 File.WriteAllText(TestResultsWriter.ResultsPath, "NOT RUN: the open scene has unsaved changes. Save or discard them, then run the tests again.");
                 Debug.LogError("Tests were not run: the open scene has unsaved changes. Save or discard them first.");
@@ -51,19 +51,6 @@ namespace IncrementalGalaxy.Editor.Testing
                 runSynchronously = synchronously,
             };
             api.Execute(settings);
-        }
-
-        private static bool HasUnsavedSceneChanges()
-        {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-            {
-                if (SceneManager.GetSceneAt(i).isDirty)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

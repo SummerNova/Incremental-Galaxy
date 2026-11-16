@@ -89,24 +89,55 @@ Shader "IncrementalGalaxy/Backdrop"
                 }
 
                 float2 offset = float2(Hash21(cell + seedOffset + 3.1), Hash21(cell + seedOffset + 7.7)) - 0.5;
-                float distance = length(f - offset * 0.7);
+                float distance = length(f - offset * 0.6);
                 float brightness = Hash21(cell + seedOffset + 11.3);
                 float twinkle = 0.75 + 0.25 * sin(_BackdropTime * (1.0 + brightness * 3.0) + brightness * 40.0);
-                float star = smoothstep(size, 0.0, distance) * (0.35 + 1.4 * brightness * brightness) * twinkle;
+
+                // A sharp point, not a soft disc: soft discs read as things to collect.
+                float core = saturate(1.0 - distance / size);
+                float star = core * core * core * (0.3 + 1.2 * brightness * brightness) * twinkle;
 
                 // A few stars are warm, a few are cool.
                 float3 tone = lerp(float3(1.0, 0.86, 0.72), float3(0.74, 0.86, 1.0), Hash21(cell + seedOffset + 19.9));
                 return tone * star;
             }
 
+            // Stars that zoom out for ever. Every layer shrinks as the view widens, fades away
+            // once its stars are tiny, and returns as a new layer of large, sparse ones. However
+            // far the player grows, the sky never turns to noise and never runs out.
+            float3 Stars(float2 world)
+            {
+                const int layers = 4;
+                const float octavesPerLayer = 0.8;
+                const float zoomRate = 0.85;
+                const float pointSize = 0.034;
+
+                float octaves = _ZoomLog * zoomRate;
+                float3 sum = float3(0.0, 0.0, 0.0);
+                for (int i = 0; i < layers; i++)
+                {
+                    float cycle = (octaves + i * octavesPerLayer) / (layers * octavesPerLayer);
+                    float phase = frac(cycle);
+                    float generation = floor(cycle);
+                    float scale = 0.4 * exp2(phase * layers * octavesPerLayer);
+                    float fade = smoothstep(0.0, 0.2, phase) * smoothstep(1.0, 0.72, phase);
+
+                    // Stars keep roughly the same size on screen, so near layers are sparse and
+                    // far layers are a fine dust.
+                    float size = pointSize * scale * lerp(1.7, 0.75, phase);
+                    float2 p = world * scale + _ViewCenter.xy * 0.05;
+                    sum += StarLayer(p, lerp(0.34, 0.2, phase), size, i * 37.0 + generation * 11.0) * fade * lerp(1.15, 0.5, phase);
+                }
+
+                return sum;
+            }
+
             float4 Frag(Varyings input) : SV_Target
             {
                 float2 world = input.screen * _ViewExtents.xy;
 
-                // Far layers shrink less than near ones as the view widens.
+                // The nebula is far away, so it shrinks only slowly as the view widens.
                 float zoomFar = exp(_ZoomLog * 0.1);
-                float zoomMid = exp(_ZoomLog * 0.2);
-                float zoomNear = exp(_ZoomLog * 0.32);
 
                 float3 color = float3(0.012, 0.014, 0.03);
 
@@ -116,9 +147,7 @@ Shader "IncrementalGalaxy/Backdrop"
                 float3 nebula = lerp(float3(0.08, 0.1, 0.24), _Tint.rgb, 0.45) * smoothstep(0.35, 0.85, cloud) * (0.35 + 0.65 * wisps);
                 color += nebula * 0.42;
 
-                color += StarLayer((world + _ViewCenter.xy * 0.04) * 0.55 * zoomFar, 0.5, 0.055, 0.0) * 0.55;
-                color += StarLayer((world + _ViewCenter.xy * 0.09) * 0.32 * zoomMid, 0.36, 0.07, 41.0) * 0.85;
-                color += StarLayer((world + _ViewCenter.xy * 0.16) * 0.17 * zoomNear, 0.2, 0.085, 97.0) * 1.3;
+                color += Stars(world);
 
                 // Darker toward the corners, to keep the eye on the middle.
                 float vignette = 1.0 - 0.3 * dot(input.screen, input.screen) * 0.5;

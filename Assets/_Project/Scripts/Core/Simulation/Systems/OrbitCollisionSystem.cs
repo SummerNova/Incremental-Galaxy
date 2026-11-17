@@ -8,8 +8,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// <summary>
     /// Collisions of the player's moons. When a moon touches another moon or any body outside the
     /// orbit, the two combine into one moon. A moon that grows past the player's
-    /// absorb limit breaks apart into pieces near the orbit. A body too big to absorb that
-    /// hits a moon takes it, so steering the orbit clear of big bodies keeps the moons.
+    /// absorb limit splits in two. A body too big to absorb is another matter: a moon rams it,
+    /// is taken by it, or passes it by (<see cref="MoonTheft"/>), so steering the orbit clear
+    /// keeps the moons.
     /// </summary>
     internal sealed class OrbitCollisionSystem
     {
@@ -40,17 +41,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             float smallReach = ctx.Stats.AbsorbRatio;
             for (int o = 0; o < _owned.Count; o++)
             {
+                // A body taken earlier in this pass has left the player's system, and its moons with it.
                 int moon = _owned[o];
+                _isOwned[moon] = _isOwned[moon] && OrbitRings.IsPlayers(bodies, moon);
                 if (combines)
                 {
                     ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
-                    for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
+                    for (int k = 0; k < _near.Count && IsStillOurs(bodies, moon); k++)
                     {
                         TryCollide(ctx, moon, _near[k]);
                     }
                 }
 
-                for (int k = 0; k < _largeInReach.Count && IsLive(bodies, moon); k++)
+                for (int k = 0; k < _largeInReach.Count && IsStillOurs(bodies, moon); k++)
                 {
                     TryCollide(ctx, moon, _largeInReach[k]);
                 }
@@ -105,11 +108,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
         }
 
-        /// <summary>False once a body has been taken or merged away earlier in this pass.</summary>
-        private static bool IsLive(BodyStore bodies, int index)
+        /// <summary>False once a body has been taken, or merged away, earlier in this pass.</summary>
+        private bool IsStillOurs(BodyStore bodies, int index)
         {
             BodyPhase phase = bodies.Phase[index];
-            return phase == BodyPhase.Orbiting || phase == BodyPhase.Moon;
+            return _isOwned[index] && (phase == BodyPhase.Orbiting || phase == BodyPhase.Moon);
         }
 
         private void TryCollide(SimContext ctx, int moon, int other)
@@ -158,6 +161,13 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return false;
             }
 
+            // A body taken from the player is not matter to merge with: it is there to be won
+            // back whole, so the player's bodies pass it by, in a thief's orbit or flying free.
+            if (bodies.Lost[other] > 0f)
+            {
+                return false;
+            }
+
             // Two of the player's moons meet once, not twice, and a body never hits its own host or moon.
             if (_isOwned[other] && other < moon)
             {
@@ -178,19 +188,22 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// first on a tie). Against anything else, the moon takes it, unless it is a body too big
         /// for the player to absorb: those bigger bodies take the moon.
         /// </summary>
-        private static void Merge(SimContext ctx, int moon, int other)
+        private void Merge(SimContext ctx, int moon, int other)
         {
             BodyStore bodies = ctx.Bodies;
             bool otherIsBig = bodies.Phase[other] == BodyPhase.Free && bodies.Rad[other] > ctx.Stats.AbsorbRatio;
-            bool moonWins = OrbitRings.IsPlayers(bodies, other) ? bodies.Rad[moon] >= bodies.Rad[other] : !otherIsBig;
+            if (otherIsBig)
+            {
+                // A body too big to absorb is not merged with: it is rammed, it takes the moon,
+                // or the moon passes it by.
+                _isOwned[moon] = MoonTheft.Meet(ctx, moon, other);
+                return;
+            }
+
+            bool moonWins = !OrbitRings.IsPlayers(bodies, other) || bodies.Rad[moon] >= bodies.Rad[other];
             int winner = moonWins ? moon : other;
             int loser = moonWins ? other : moon;
             float grown = MathF.Sqrt((bodies.Rad[winner] * bodies.Rad[winner]) + (bodies.Rad[loser] * bodies.Rad[loser]));
-            bool winnerIsPlayers = OrbitRings.IsPlayers(bodies, winner);
-            if (!winnerIsPlayers)
-            {
-                grown = MathF.Max(bodies.Rad[winner], MathF.Min(grown, ctx.Tuning.ForagerMaxRadius));
-            }
 
             // The loser's moons go to whoever took it, so no system is flung loose.
             Vec2 lost = bodies.Pos[loser];
@@ -199,13 +212,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             OrbitRings.HandOverMoons(ctx, loser, winner);
             SystemShaping.Remove(ctx, loser);
             ctx.Events.Add(new AbsorbEvent(lost, lostRadius, lostType, 0f));
-
-            if (!winnerIsPlayers)
-            {
-                bodies.Rad[winner] = grown;
-                return;
-            }
-
             SystemShaping.Grow(ctx, winner, grown);
         }
     }

@@ -298,18 +298,8 @@ Shader "IncrementalGalaxy/Bodies"
                 return float4(color.rgb * alpha, alpha * 0.2);
             }
 
-            float4 Band(float distance, float4 color, float inner)
-            {
-                float soft = max(fwidth(distance), 0.0001) * 1.5;
-                float inside = smoothstep(inner - soft, inner + soft, distance) * smoothstep(1.0 + soft, 1.0 - soft, distance);
-                // A faint wash with two thin rims: enough to find the band, not enough to hide space.
-                float edge = smoothstep(0.009, 0.0, abs(distance - inner)) + smoothstep(0.009, 0.0, abs(distance - 0.99));
-                float alpha = (inside * 0.13 + edge * 0.75) * color.a;
-                return float4(color.rgb * alpha, alpha * 0.25);
-            }
-
-            // A line through the middle of the quad, from -direction to +direction. Used for the
-            // tether between a body and what it orbits.
+            // A line through the middle of the quad, from -direction to +direction. Used to show
+            // where a bigger body is heading.
             float4 Tether(float2 local, float4 color, float thickness, float2 direction)
             {
                 float along = clamp(dot(local, direction), -1.0, 1.0);
@@ -344,7 +334,6 @@ Shader "IncrementalGalaxy/Bodies"
                 else if (look < 20.5) { result = Ring(distance, input.colorA, param); }
                 else if (look < 21.5) { result = Glow(distance, input.colorA, param); }
                 else if (look < 22.5) { result = Cone(input.local, distance, input.colorA, param, input.colorB.x); }
-                else if (look < 23.5) { result = Band(distance, input.colorA, param); }
                 else { result = Tether(input.local, input.colorA, param, input.colorB.xy); }
 
                 return result * input.data.w;

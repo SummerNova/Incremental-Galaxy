@@ -184,3 +184,118 @@ The simulator plays three seeds, and they differ by more than I had assumed. Two
 **Played in the editor:** a late-game save through every stage, and a new save's first minute, with frames captured along the way. The rings read as rings, the player's own bodies read apart from loose ones by their glow and by what they have become, and the galaxy forms as an oval disc of about 450 stars within 50 seconds of reaching the last stage. Two things the frames show that are not fixed here: stars glow so much that a ring of them washes out, and bigger bodies still fill the screen.
 
 Played again on the code as merged, after both reviews' fixes: the late-game save for 90 s, from Rocky Planet to a galaxy that counted 818 of 1,000, with five frames. As a Gas Giant the system read as two rings, small bodies inside and planets with their moons outside. As a Star the count in the corner read "22/33 no room". A fresh run, the one the main menu flies behind its buttons, for 50 s: three rocks evenly round one ring, then five as a Dwarf Planet. Nothing was logged as an error. The near-new save was played after the first review's fixes, but not after the second: the play driver's clicks stopped reaching the game, with either save, before that check could run.
+
+# Danger pass, 17 Nov 2026 (placeholder design)
+
+The designer asked for "a real sense of danger, that the player can in fact avoid if they try, and can protect their moons when they do so", and for movement to be "a puzzle of how to keep the objects that are orbiting you safe, but also possible". What was wrong is in `Playtest-2026-11-17.md` (findings 3 and 8) and in the last rows of the Orrery pass's measurements. The decision record is ADR 0013. Everything here is placeholder until the vault covers it, and nothing goes in the vault. The numbers live in `SimTuning`.
+
+## What was wrong
+- A rival or a bigger body that touched one of the player's bodies ate it. One bigger body drifting through a resting system of 27 took 7 of them in 8 seconds, for good.
+- In the galaxy a careful pilot lost 2,382 stars a minute and a careless one 3,318. About ten bigger bodies, each 3 to 7.5 radii, surrounded a disc 22 radii wide. The gaps between them were narrower than the disc, so no steering could save it.
+- A gold band around every bigger body paid stardust for flying next to it.
+- Nothing showed where a bigger body was heading, and nothing said that a moon was gone.
+- A new save's first frame had two bigger bodies over half the screen.
+
+## Decisions
+
+### What danger does (ADR 0013)
+| What | Was | Now | Why |
+|---|---|---|---|
+| A rival or bigger body touching one of the player's bodies | Ate it | Takes it as a moon of its own, with whatever moons it has, if it can keep it. Nothing is destroyed | A massive body passing a system strips its outer members, and "some bodies leave with the intruder" (Stars K1). Close encounters trade satellites far more often than they destroy them. Loss the player can win back is accepted, and loss to the game's own randomness is not (Genre Q4: Solar 2's reviews, Yoshi's Island, Sonic's rings). The vault already has stealing: "other space objects can collect orbits too, and ... you can steal their orbiting objects" ([[Run Design]], Orbits). |
+| What a thief can keep | - | Four moons, its own included. Only bodies under 0.8 of its own size. Nothing the player holds harder than it could. What it can't keep passes it by | The same flyby: it is the outer members that leave, and what sits deep in the system's own pull stays (Stars K1). It also bounds what one careless pass can cost: four bodies a thief, not the whole system. "Never 'I lost everything'" ([[Run Design]], Desired Feel). |
+| A taken body while the player grows | - | Keeps its size, with the moons it carries, for as long as it is marked. A thief the player has outgrown is too small to hold it, and lets it go | The player's own bodies keep their size as it grows (ADR 0011), and a taken body is still the player's to win back. Outgrowing a thief and getting back what it took is the game's own promise: "yesterday's danger becomes today's food" ([[Run Design]], Space Objects). |
+| Winning a body back | - | Fly up to it: the player's pull at the body against the hold the thief took it with. It comes free, and the normal capture takes it. A Gravity Surge aimed at it pulls 3.5 times as hard. A Shockwave shakes loose everything a bigger body in its reach has taken | The pull rule is the one the game already had for stealing a rival's moon (design question 9), so there is nothing new to learn. Taking and winning back are one contest, so a taken body stays taken until the player does something. Each ability gets a second use that protects the system: upgrades that change behaviour beat percentages (Balance pass goals, the Gnorp Apologue interview). |
+| A body pulled free or shaken loose | - | Flies free, still marked as the player's for 12 s. Nothing else may eat it, bigger bodies do not pull it in, and the player's own bodies pass it by | Sonic's rings: what is knocked out can be picked up again for a few seconds (Genre Q4). Without the mark, a rival ate the stray before the player could turn round. |
+| A body coming back | - | Is given a place again, even right up against the player: a free slot, or the place of the weakest body in orbit if it is worth as much, or a moon's place round the nearest body that can hold it. With no place at all it is absorbed, without the harm a big body does. For 2 s it can't be taken again | The slot it left is usually filled by the time it is fetched, and a small moon of the player's is too small to orbit the player itself. A rescue that ended with the body eaten was no rescue. The 2 s are the vault's own rule for the player, "after a hit the player is safe for 1.5 seconds", given to what the player just won back. |
+| One of the player's bodies meeting a rival fast | Taken like any other | At 6 radii a second or more against the rival, it breaks pieces off the rival and keeps its orbit. The pieces weigh as much as the body that struck, and never more than a normal chip (40% of the rival) | How hard two bodies meet decides what happens to real ones: below about escape speed they merge or capture, above it the target is eroded (Orbits F1), and what it loses goes with the mass of what struck it (Orbits F2). Flying at a rival turns the orbit into a ram, and sitting still lets the rival take what it drifts into: "movement is a puzzle". Drifter Star's players named "building an orbiting army of captured planets" among what they loved, and its moons act as rams ([[Reference Games]], Genre study). |
+| Bigger bodies and rams | - | A bigger body cannot be rammed at any speed | Its escape speed is far above anything in the player's orbit, so every meeting with one is a capture. It also keeps bigger bodies what the vault calls them: "weather to steer around". |
+| How many rivals and bigger bodies | Their count grew with the area of the field: about ten bigger bodies around a galaxy | It grows with the width of the field | "Weather to steer around" has to leave a way round. With the count following the width, the space between two of them stays wider than the player's system at every stage. |
+| Where danger starts a run | From 8 radii (rivals) or 14.4 (bigger bodies), measured to its centre. A 7.5-radius body could start with its surface 7 radii from the player, inside a view 9 radii half-high | Bigger bodies from 26 radii, beyond the corner of the view (18.4). Rivals from the safe radius plus their own size | A threat has to be understood before it lands (Genre Q4). A new player's first seconds are for moving and absorbing. |
+| The slingshot | A gold band from 0.35 to 3.6 radii off every bigger body, paying a quarter of the orbit's income for flying in it | Removed, with its income, stat, HUD text and first-session line. Its tree node is now Recall: +25% Recall Reach a level | It paid for sitting next to the one thing that takes moons, and its band was the largest shape on screen (finding 8). The vault marks it "to be reworked" and asks "Is the slingshot wanted?". Near-miss rewards work when the miss is the player's own skill (Burnout, Touhou's graze, cited in the vault). Here the reward now is keeping what the player built. Departs from [[Run Design]], Slingshot, as written. Design question 32. |
+
+### Seeing it
+| What | Was | Now | Why |
+|---|---|---|---|
+| Where a bigger body is heading | Not shown | A line from its leading edge to where that edge will be in 3 s | Big threats get a second or more of warning (Genre Q4). The vault's bigger bodies "drift slowly ... in straight lines", so where one will be is known exactly, and showing it is honest. |
+| A bigger body off screen | Not shown | A red glow on the edge of the screen it will come in by, from 5 s before, counting how fast it and the player close on each other | The same warning, for the ones the player cannot see yet. A bigger body drifts at 1 radius a second at most and the player flies at 7, so it is mostly the player that closes the gap. |
+| A body taken from the player | Looked like any other | Ringed in the stage's colour, pulsing, for as long as it is marked. When it is out of view, a glow in that colour on the edge of the screen toward it | The way back has to be findable among hundreds of bodies. |
+| That something was taken, or came back | Not shown | "-N taken" and "+N back" float up from the player, added up over half a second | In a galaxy dozens can go in a second, so they are counted, like the steady income. |
+| First-session lines | "Red rings are bigger. Hits cost time." and "Skim the gold band for bonus stardust." | "Red rings are bigger. Hits cost time, and they take what orbits you." and, on the first loss of a run, "One of yours was taken. Fly close to pull it back." | The rule changed, so the line has to. Both are over the vault's eight words. The tutorial pass rewrites them. |
+| The autopilot | Ignored what it lost | Flies up to what a rival took. Goes for what a bigger body holds only with the Shockwave ready, and fires it in reach | The balance simulation and the probe would otherwise count a player who never tries to get anything back. Without a shockwave only a hit gets a body back from a bigger body, so a pilot that steers round danger leaves it. |
+
+### After an independent review and a play check
+The first build of this pass knocked a body loose when a thief could not hold it, and let a taken body shrink with the rest of the world. A review of the code and a careless flight in the editor both found what that did. Each is fixed, with a test that fails without the fix.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| A taken body while the player grows | Shrank with the world | Keeps its size | On a late-game save the play check counted 4 bodies taken in the first 10 s and none of them left to find. The player doubles its mass every 1.5 s there, so a body of 0.3 is too small to capture again in under 3 s and gone in under 10. At a new player's pace it was too small after 6 to 15 s. |
+| A body a thief could not hold | Knocked loose, to fly free | Passes the thief by | In the galaxy a body shaken out of a full thief was caught by the disc and shaken out again every 0.6 s, for as long as the thief stood in it: a careless flight counted 747 bodies taken and 650 back in its ten seconds at the last stage. Next to a bigger body the stray fell back into it. |
+| The thief's hold | Its pull at the body, wherever the body was | Its pull where it first seats the body | A taken body moves out to its thief's lane within a second, where the pull is under half as strong. Bodies came back by themselves, and were taken again. |
+| A body the player holds harder than the thief | Taken, and pulled back on the next step | Not taken | With the pull upgrades the inner rings bounced straight back from every rival, and each bounce counted as a loss and a return. |
+| Marks | Taken off where a body was captured | Taken off at the end of every step, from any body that is the player's again | A thief chipped down to food size was captured with what it held, and the held body kept its ring, its edge glow and the autopilot's attention for the rest of the run. |
+| A marked body next to the player's own | Merged like any matter, or was absorbed | Is passed by, and captured even right up against the player | It was gone without a return being counted, which is the eating the mark is there to stop. |
+| The moons of a taken body | Stripped off it by the player's pull as it was won back | Come back with it | The player's pull frees any free body's moons. A body just pulled free is a free body. |
+| A body coming back to a full orbit, or a small moon coming back | Absorbed by the player: up to 26% of everything taken, in sixteen careless runs with eight runs of upgrades | Takes a moon's place round the nearest body that can hold it. 13% are still absorbed, where the system has no place at all | The orbit refills while the player flies to the rescue. And a moon of 0.1 can't orbit the player, which takes nothing under 0.17, so it was eaten as dust with a slot standing free. |
+| The edge warning | Counted only the bigger body's own drift | Counts how fast the two close on each other, and measures to the corner | Flying at a bigger body that drifts across the path gave no warning at all. |
+| Recall Reach | Scaled the pull on every free body's moon | Scales it on the player's own taken bodies | With the node maxed, the late-game pull stripped the moons off a rock system from 10 radii away. |
+| Shakes and sparks from rams | One shake and one burst for every ram | One shake a frame, the strongest, and six bursts | A ring of bodies can ram one rival many times in a frame. |
+| The autopilot near a thief | Hovered beside a bigger body that held one of its bodies | Leaves it until the shockwave is ready | Steering round the bigger body cancelled the approach, so the pilot followed the thief instead of playing. |
+
+### Balance
+Nothing the player builds is eaten any more, so the orbit stays full and so does its income, and a ram is a new source of matter. The first simulation with the danger rules, where a ram broke a normal chip off the rival, won in 9, 8 and 9 runs: 19 to 21 minutes, half of what the vault asks for.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| What a ram breaks off | A normal chip, 40% of the rival, whatever struck it | As much as the body that struck weighs, and no more than a normal chip | The physics, above. A pebble in orbit knocked 40% off every rival it met, and all of it was food the player did nothing for. |
+| Growth cost per stage | 3.4 times the stage before for the first two steps, then 2.4 times | 4.5 times for the first two steps, then 3.2 times | The vault names this "the main control on the game's length". Three tries, each with rams at the striker's mass: 4 and 3 gave 12, 12 and 13 runs; 4 and 3.4 gave 12, 13 and 15; 4.5 and 3.2 gave 15, 16 and 15. The second try showed where the game ran short against the vault's table: Rocky Planet and Gas Giant, the stages the first two steps price. So the cost went to those, and came off the later steps. With the review's fixes in, the same costs give 13, 14 and 16. |
+
+The stage costs are now 1, 4.5, 20, 65, 207, 664, 2,123 and 6,795, where the vault's flat 3 gives 1, 3, 9, 27, 81, 243, 729 and 2,187. The vault's dial was set for a system that lost its moons. This one keeps them and feeds the player, and the tree's prices are unchanged, so the same length takes a higher cost. The tree is rebuilt in a later pass, and the balance is set again after it.
+
+## Not changed, and why
+- **How big bigger bodies are (3 to 7.5 radii).** The designer asked for them to stay intimidating (Balance pass, above). One that is close still fills much of a first-stage view. What changed is that none starts in view, each shows where it is heading, and there are fewer of them around a wide system.
+- **What a hit on the player costs.** Time and mass, the vault's own rule ([[Run Design]], Danger).
+- **Rivals and bigger bodies eating loose matter and catching moons of their own.** The vault wants them to "move around collecting moons and mass". They only may not eat what is marked as the player's.
+- **The tree.** Only the slingshot node changed, to Recall. The tree is rebuilt in a later pass.
+- **How long the last stage takes.** It got much shorter, and that is not fixed here. With the whole tree a run reaches the last stage at 35 s and has its galaxy 4 s later, where bigger bodies used to eat it for a minute and more. The bot's three winning runs spend 4, 8 and 62 s there. The disc takes in every star inside it at once, so the count of 1,000 is reached as soon as there are slots enough: the goal has become a check of slots, not something the player does. The feeding rate holds every other stage at 5 s, and nothing holds this one. What the goal should be belongs with the tree, which is where the slots come from, so it waits for the tree's pass and the balance after it. Design questions 23 and 28.
+
+## Measured
+From the feel probe, the step timer, the playthrough simulator (`Logs/feel.txt`, `Logs/timing.txt`, `Logs/balance.txt`) and a trace of what becomes of every taken body, on the pass as merged. "Before" is the Orrery pass as merged.
+
+| Target | Before | After |
+|---|---|---|
+| A careful pilot loses under a third as many bodies as a careless one, mid game | 55 against 205 | 12 against 120. Taken by a rival or bigger body: 1 against 59 |
+| The same in the galaxy | 2,382 against 3,318: not met | 14 against 76, of about 500 gathered. Taken: 4 against 79 |
+| Bodies taken at rest | One bigger body ate 7 of a resting 27 in 8 s | None, for a new player, mid game, and in a galaxy once it has formed. In the 8 s in which a galaxy forms, 13 were taken and 9 came back |
+| A new player's first 18 s | Two bigger bodies over half of the first frame | Gathers 3 of 3. No hit, and nothing taken |
+| Bodies taken that come back, for a careless pilot over 16 runs: new player, 4 runs of upgrades, 8 runs | None. They were eaten | 63%, 73% and 77%. Absorbed by the player for want of a place: 4%, 12% and 13%. The rest were still held when the run ended, or left with their thief |
+| Orbit's reach over the view's half height: 0.3 to 0.6 | 0.29 to 0.65 | 0.27 to 0.56 |
+| Bodies off screen: 0% | 0% | 0% |
+| Time of one step in the heaviest scene | 2.5 to 2.7 ms, with 1,111 bodies on average, 300 of them in systems | 4.3 ms, with 1,762 bodies on average, 479 of them in systems. The galaxy is no longer eaten, and the view round it is wider |
+| EditMode tests | 320 | 353 |
+
+A blind flight is still punished, as it should be. The probe's new player, flown in a straight line for 6 s with no steering, ran into a bigger body twice and lost all 3 of its bodies to it. A careless pilot on a near-new save was out of time after 15 s: it chased what a bigger body had taken straight into the bigger body, six times.
+
+**The playthrough:** 13, 14 and 16 runs on the three seeds, 35 to 43 minutes: a mean of 14 runs and 38 minutes, where the vault asks for 15 to 16 runs and about 40. At the last merge it was 13, 17 and 20. The seeds agree better now, because the late game no longer turns on how much of a galaxy the bigger bodies happen to eat.
+
+| Stage first reached | Run | The vault's table |
+|---|---|---|
+| Dwarf Planet | 1 | 1 |
+| Rocky Planet | 2 | 2 |
+| Gas Giant | 6 to 7 | 7 |
+| Star | 7 to 8 | 10 |
+| Neutron Star | 10 to 12 | 12 |
+| Black Hole | 12 to 14 | 14 |
+| Supermassive Black Hole | 13 to 15 | 14 |
+
+**Lost at rest to nothing dangerous.** In the mid-game probe a resting system lost 0, 1, 5 and 0 bodies in its four rests while nothing was taken. In the middle of this pass a late-game system of about 70 lost 3 in each rest the same way. What takes them is not established: my assumption is the system's own merging and making room as matter drifts into it, which the Orrery pass left in place.
+
+**Played in the editor,** with a pilot that steers round nothing (new in the play driver, to see danger on purpose) and with the careful one:
+- The late-game save, careless, for 55 s and seven stages. Bodies taken by a star showed their rings in the stage's colour beside it, the star its red ring and a line running ahead of it, the edge of the screen red glows where bigger bodies were coming in, and the HUD "-1 taken" and "One of yours was taken. Fly close to pull it back."
+- The near-new save, careless, for 15 s: three bigger bodies on screen, two of them about 12 radii across, with the player wedged between them. Their size is the designer's call, and it is a lot.
+- The near-new save, careful, for 66 s: no hit, nothing taken, Dwarf Planet at 35 s with 5 of 5 in orbit, a rival with moons of its own passing below, and red glows on the left edge for two bigger bodies before they came into view.
+- Nothing of the project's was logged as an error or exception.
+
+Three things the frames show that are not fixed here, and belong to the effects pass:
+- A thick ring, such as the shockwave's, is cut off square where it is wider than the quad it is drawn on.
+- A black hole's glow shows the square of its quad against the backdrop.
+- A taken body's ring is thin, and in a stage whose colour is close to a star's it is easy to miss against the star that holds it.

@@ -52,8 +52,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 Vec2 away = distance > MinDistance ? offset / distance : Vec2.Right;
                 if (radius >= tuning.HazardMinRatio)
                 {
-                    // Heavier bodies are harder to move.
+                    // Heavier bodies are harder to move. What they took from the player is shaken loose.
                     bodies.Vel[i] += away * (tuning.ShockwavePush / radius);
+                    MoonTheft.ShakeLoose(ctx, i);
                     Fragments.Chip(ctx, i, tuning.ChipFraction * HazardChipShare, -away);
                 }
                 else

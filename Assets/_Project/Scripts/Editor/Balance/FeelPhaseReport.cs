@@ -40,6 +40,12 @@ namespace IncrementalGalaxy.Editor.Balance
         /// <summary>Times a bigger body hit the player.</summary>
         public int Hits { get; set; }
 
+        /// <summary>Bodies a rival or bigger body took from the player during the phase, carried off or knocked loose.</summary>
+        public int Taken { get; set; }
+
+        /// <summary>Taken bodies the player won back during the phase.</summary>
+        public int WonBack { get; set; }
+
         /// <summary>The furthest any orbiting body's far edge got from the player.</summary>
         public float MaxReach { get; private set; }
 
@@ -160,7 +166,7 @@ namespace IncrementalGalaxy.Editor.Balance
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "  {0,-8} {1,5:0.0}s  owned {2,3}->{3,-3} +{4,-3} -{5,-3} hits {6,-2} dist {7,4:0.0} reach {8,5:0.0}  of view {9,4:0.00}  outside {10,4:0%}  swing {11,4:0.00}  overlap {12,4:0%}  lopsided {13,4:0.00}  turns {14,4:0.0}",
+                "  {0,-8} {1,5:0.0}s  owned {2,3}->{3,-3} +{4,-3} -{5,-3} taken {15,-3} back {16,-3} hits {6,-2} dist {7,4:0.0} reach {8,5:0.0}  of view {9,4:0.00}  outside {10,4:0%}  swing {11,4:0.00}  overlap {12,4:0%}  lopsided {13,4:0.00}  turns {14,4:0.0}",
                 Name,
                 Seconds,
                 OwnedAtStart,
@@ -175,7 +181,9 @@ namespace IncrementalGalaxy.Editor.Balance
                 RadialSwing,
                 OverlapShare,
                 Lopsidedness,
-                Turns);
+                Turns,
+                Taken,
+                WonBack);
         }
 
         private sealed class Track

@@ -302,8 +302,8 @@ MonoBehaviour:
     _unlocks: 0
     _requiredStage: 0
   - _id: o_sling
-    _displayName: Slingshot
-    _description: +50% stardust from orbiting bigger bodies per level.
+    _displayName: Recall
+    _description: Win a taken body back from 25% further away per level. What orbits inside that reach can't be taken.
     _branch: 3
     _position: {x: -1.78157, y: -2.4142303}
     _requires:
@@ -315,7 +315,7 @@ MonoBehaviour:
     _modifiers:
     - _stat: 7
       _op: 1
-      _value: 0.5
+      _value: 0.25
     _unlocks: 0
     _requiredStage: 0
   - _id: o_heavy

@@ -247,32 +247,6 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Slingshot_InsideTheBand_PaysAndBeyondItDoesNot()
-        {
-            RunSimulation near = TestGame.NewRun(TestGame.Create());
-            TestGame.AddBody(near, 4f, 0f, 2f);
-            RunSimulation far = TestGame.NewRun(TestGame.Create());
-            TestGame.AddBody(far, 9f, 0f, 2f);
-
-            TestGame.Tick(near, 1);
-            TestGame.Tick(far, 1);
-
-            Assert.That(near.State.IsSlingshotting, Is.True, "A gap of 1 radius is inside the earning band.");
-            Assert.That(near.State.IncomePerSecond, Is.GreaterThan(0d));
-            Assert.That(far.State.IsSlingshotting, Is.False);
-            Assert.That(far.State.IncomePerSecond, Is.EqualTo(0d));
-        }
-
-        [Test]
-        public void Slingshot_Band_StartsOutsideTheContactDistance()
-        {
-            SimTuning tuning = new SimTuning();
-
-            Assert.That(tuning.SlingshotGapMin, Is.GreaterThan(0f), "Earning must never require touching the bigger body.");
-            Assert.That(tuning.SlingshotGapMax, Is.GreaterThan(tuning.SlingshotGapMin));
-        }
-
-        [Test]
         public void Evolve_WhenMassReachesTheStageFactor_AdvancesStageAndPays()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());

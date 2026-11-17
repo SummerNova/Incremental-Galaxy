@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using IncrementalGalaxy.Core.Definitions;
-using IncrementalGalaxy.Core.Simulation.Events;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
@@ -60,37 +58,13 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private static bool TryCaptureMoon(SimContext ctx, int host, int body)
         {
             BodyStore bodies = ctx.Bodies;
-            SimTuning tuning = ctx.Tuning;
-            if (bodies.MoonCount[host] >= tuning.MoonSlots)
+            float reach = bodies.Rad[host] * ctx.Tuning.MoonCaptureReach;
+            if ((bodies.Pos[body] - bodies.Pos[host]).LengthSquared > reach * reach || !OrbitRings.CanCatchMoon(ctx, host, body))
             {
                 return false;
             }
 
-            float hostRadius = bodies.Rad[host];
-            float radius = bodies.Rad[body];
-            if (radius < hostRadius * tuning.MoonMinRatio || radius > hostRadius * tuning.MoonMaxRatio)
-            {
-                return false;
-            }
-
-            float reach = hostRadius * tuning.MoonCaptureReach;
-            if ((bodies.Pos[body] - bodies.Pos[host]).LengthSquared > reach * reach)
-            {
-                return false;
-            }
-
-            // The body comes with any moons of its own, which must not end up deeper than moons
-            // may go. And a moon widens the room its host takes in the player's lanes, which
-            // has to be there.
-            if (!OrbitRings.CanNestUnder(ctx, host, body) || !OrbitRings.HasRoomForMoon(ctx, host, body))
-            {
-                return false;
-            }
-
-            double value = OrbitRings.ValueOf(ctx, body) * tuning.MoonValueShare;
-            OrbitRings.PlaceMoon(ctx, body, host, value);
-            ctx.State.Captured++;
-            ctx.Events.Add(new CaptureEvent(bodies.Pos[body], radius, bodies.Type[body], value * ctx.EconomyScale));
+            OrbitRings.CatchMoon(ctx, host, body);
             return true;
         }
     }

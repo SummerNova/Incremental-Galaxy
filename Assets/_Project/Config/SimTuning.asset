@@ -68,11 +68,14 @@ MonoBehaviour:
     BaseOrbitValue: 2
     ReferenceOrbitMass: 0.1
     IncomePerStage: 3
-    SlingshotValue: 0.6
-    SlingshotOrbitShare: 0.25
-    SlingshotGapMin: 0.35
-    SlingshotGapMax: 3.6
-    SlingshotClosenessBonus: 1.5
+    TakenMoonSlots: 4
+    TakenHoldRatio: 0.8
+    StraySeconds: 12
+    StrayKickSpeed: 2.5
+    ReturnGraceSeconds: 2
+    RamSpeed: 6
+    RamChipShare: 1
+    RamGraceSeconds: 0.6
     HazardSurfaceGravity: 15
     HazardInfluence: 3
     HazardSpeedMin: 0.25
@@ -113,6 +116,7 @@ MonoBehaviour:
     SpawnOuterRadius: 28
     DespawnRadius: 34
     SafeRadius: 8
+    HazardStartDistance: 26
     DustCount: 190
     RockCount: 46
     DustMinRadius: 0.06

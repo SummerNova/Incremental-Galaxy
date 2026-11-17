@@ -62,9 +62,12 @@ namespace IncrementalGalaxy.Runtime.App
         private bool _explainElements;
         private bool _promptedCapture;
         private bool _promptedDanger;
-        private bool _promptedSlingshot;
+        private bool _promptedLostMoon;
         private float _promptHoldLeft;
         private double _pendingIncome;
+        private int _pendingLost;
+        private int _pendingBack;
+        private float _moonTextLeft;
         private float _incomeTextLeft;
         private bool _incomeOnRight;
 
@@ -85,9 +88,12 @@ namespace IncrementalGalaxy.Runtime.App
             _explainElements = profile.BestStage == 0;
             _promptedCapture = false;
             _promptedDanger = false;
-            _promptedSlingshot = false;
+            _promptedLostMoon = false;
             _promptHoldLeft = 0f;
             _pendingIncome = 0d;
+            _pendingLost = 0;
+            _pendingBack = 0;
+            _moonTextLeft = 0f;
             _incomeTextLeft = IncomeTextInterval;
             _refreshLeft = RefreshInterval;
             Refresh(run);
@@ -104,6 +110,7 @@ namespace IncrementalGalaxy.Runtime.App
             PlayEvents(run);
             ShowAbilities(run);
             ShowSteadyIncome(run, deltaTime);
+            ShowMoonChanges(run, deltaTime);
 
             _refreshLeft -= deltaTime;
             if (_refreshLeft <= 0f)
@@ -183,7 +190,7 @@ namespace IncrementalGalaxy.Runtime.App
             string income = string.Empty;
             if (state.IncomePerSecond > 0d)
             {
-                income = "+" + NumberFormatter.Format(state.IncomePerSecond, notation) + "/s" + (state.IsSlingshotting ? "  slingshot" : string.Empty);
+                income = "+" + NumberFormatter.Format(state.IncomePerSecond, notation) + "/s";
             }
 
             _hud.SetStardust(NumberFormatter.Format(Math.Floor(state.StardustEarned), notation), income);
@@ -199,13 +206,9 @@ namespace IncrementalGalaxy.Runtime.App
                 return;
             }
 
-            if (!_promptedSlingshot && state.IsSlingshotting)
+            if (!_promptedDanger && IsHazardNear(run))
             {
-                _promptedSlingshot = TryPrompt("Skim the gold band for bonus stardust.");
-            }
-            else if (!_promptedDanger && IsHazardNear(run))
-            {
-                _promptedDanger = TryPrompt("Red rings are bigger. Hits cost time.");
+                _promptedDanger = TryPrompt("Red rings are bigger. Hits cost time, and they take what orbits you.");
             }
         }
 
@@ -226,7 +229,7 @@ namespace IncrementalGalaxy.Runtime.App
                 IncomeEvent income = incomes[i];
                 if (income.Source != IncomeSource.Absorb)
                 {
-                    // Orbit and slingshot income pays out many times a second. It is added up
+                    // Orbit income pays out many times a second. It is added up
                     // and shown as one number by ShowSteadyIncome.
                     _pendingIncome += income.Amount;
                 }
@@ -254,6 +257,43 @@ namespace IncrementalGalaxy.Runtime.App
             if (_isNewPlayer && !_promptedCapture && events.Captures.Count > 0)
             {
                 _promptedCapture = TryPrompt("Orbiting bodies earn stardust.");
+            }
+
+            // Bodies taken and won back are counted up and shown as one number each, like the
+            // steady income: several can go in a second.
+            _pendingLost += events.MoonsLost.Count;
+            _pendingBack += events.MoonsReturned.Count;
+
+            // Not only for new players: nothing else says how a taken body is won back, and a
+            // save made before bodies could be taken has never been told. The tutorial pass
+            // gives each rule a card of its own, shown once per save.
+            if (!_promptedLostMoon && events.MoonsLost.Count > 0)
+            {
+                _promptedLostMoon = TryPrompt("One of yours was taken. Fly close to pull it back.");
+            }
+        }
+
+        /// <summary>Says how many bodies were taken from the player, and how many came back, since it last said so.</summary>
+        private void ShowMoonChanges(RunSimulation run, float deltaTime)
+        {
+            _moonTextLeft -= deltaTime;
+            if (_moonTextLeft > 0f || (_pendingLost == 0 && _pendingBack == 0))
+            {
+                return;
+            }
+
+            _moonTextLeft = IncomeTextInterval;
+            Vector2 at = run.Player.Position.ToVector2();
+            if (_pendingLost > 0)
+            {
+                _floating.Spawn(_camera, at + new Vector2(0f, -IncomeTextRise), "-" + _pendingLost.ToString(CultureInfo.InvariantCulture) + " taken", FloatingStyle.Damage);
+                _pendingLost = 0;
+            }
+
+            if (_pendingBack > 0)
+            {
+                _floating.Spawn(_camera, at + new Vector2(0f, IncomeTextRise * 2f), "+" + _pendingBack.ToString(CultureInfo.InvariantCulture) + " back", FloatingStyle.Time);
+                _pendingBack = 0;
             }
         }
 

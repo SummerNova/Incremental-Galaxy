@@ -111,12 +111,12 @@ namespace IncrementalGalaxy.Editor.Balance
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "  run {0,3}: {1,4:0}s  {2,-23} stardust {3,8}  sling {4,4:0%}  elem {5,2:0}  wallet {6,8}  bought {7,3}  owned {8,3}  {9,-7} caps {10,3}  orbit {12,3}  galaxy {13,4}  evolved at [{11}]",
+                "  run {0,3}: {1,4:0}s  {2,-23} stardust {3,8}  back {4,4:0%}  elem {5,2:0}  wallet {6,8}  bought {7,3}  owned {8,3}  {9,-7} caps {10,3}  orbit {12,3}  galaxy {13,4}  evolved at [{11}]",
                 run.Number,
                 run.Seconds,
                 definition.Stages[Math.Min(run.StageReached, definition.Stages.Count - 1)].Name,
                 NumberFormatter.Format(run.Stardust),
-                run.SlingshotShare,
+                run.MoonsWonBack,
                 run.Elements,
                 NumberFormatter.Format(run.WalletBeforeShopping),
                 run.LevelsBought,

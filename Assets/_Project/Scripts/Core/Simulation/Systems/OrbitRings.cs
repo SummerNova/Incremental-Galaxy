@@ -1,6 +1,7 @@
 using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Events;
 using IncrementalGalaxy.Core.Simulation.Orbits;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
@@ -296,6 +297,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
         }
 
+        /// <summary>Frees the place a body holds in a system: in the player's orbit, or among its host's moons.</summary>
+        public static void Leave(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            if (bodies.Phase[index] == BodyPhase.Orbiting)
+            {
+                Release(ctx, index);
+            }
+            else if (bodies.Phase[index] == BodyPhase.Moon)
+            {
+                ReleaseMoon(ctx, index);
+            }
+        }
+
         /// <summary>Sets what every moon in a body's system earns, at any depth.</summary>
         public static void RevalueMoons(SimContext ctx, int root)
         {
@@ -362,6 +377,63 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             ctx.Bodies.OrbitValue[index] = value;
             Attach(ctx, index, host);
             SeatCircular(ctx, index);
+        }
+
+        /// <summary>
+        /// True when one of the player's bodies may take a free body as its moon: it has a moon
+        /// place free, the body is the right size for it, and the system has the depth and the
+        /// room. How near the body has to be is the caller's rule.
+        /// </summary>
+        public static bool CanCatchMoon(SimContext ctx, int host, int body)
+        {
+            BodyStore bodies = ctx.Bodies;
+            SimTuning tuning = ctx.Tuning;
+            float hostRadius = bodies.Rad[host];
+            float radius = bodies.Rad[body];
+            if (bodies.MoonCount[host] >= tuning.MoonSlots || radius < hostRadius * tuning.MoonMinRatio || radius > hostRadius * tuning.MoonMaxRatio)
+            {
+                return false;
+            }
+
+            // The body comes with any moons of its own, which must not end up deeper than moons
+            // may go. And a moon widens the room its host takes in the player's lanes, which
+            // has to be there.
+            return CanNestUnder(ctx, host, body) && HasRoomForMoon(ctx, host, body);
+        }
+
+        /// <summary>Makes a free body the moon of one of the player's bodies, where it earns a moon's share. It counts as a capture.</summary>
+        public static void CatchMoon(SimContext ctx, int host, int body)
+        {
+            BodyStore bodies = ctx.Bodies;
+            double value = ValueOf(ctx, body) * ctx.Tuning.MoonValueShare;
+            PlaceMoon(ctx, body, host, value);
+            ctx.State.Captured++;
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[body], bodies.Rad[body], bodies.Type[body], value * ctx.EconomyScale));
+        }
+
+        /// <summary>The nearest of the player's bodies that may take a free body as its moon, or -1 when none may.</summary>
+        public static int NearestHostFor(SimContext ctx, int body)
+        {
+            BodyStore bodies = ctx.Bodies;
+            Vec2 position = bodies.Pos[body];
+            int nearest = BodyStore.NoHost;
+            float nearestSquared = float.MaxValue;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (i == body || !IsPlayers(bodies, i))
+                {
+                    continue;
+                }
+
+                float distanceSquared = (bodies.Pos[i] - position).LengthSquared;
+                if (distanceSquared < nearestSquared && CanCatchMoon(ctx, i, body))
+                {
+                    nearestSquared = distanceSquared;
+                    nearest = i;
+                }
+            }
+
+            return nearest;
         }
 
         /// <summary>

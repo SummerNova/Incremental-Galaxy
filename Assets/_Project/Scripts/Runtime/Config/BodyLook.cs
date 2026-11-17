@@ -51,10 +51,7 @@ namespace IncrementalGalaxy.Runtime.Config
         /// <summary>A wedge. Used for the gravity surge.</summary>
         Cone = 22,
 
-        /// <summary>A wide band between two radii. Used for the earning zone around bigger bodies.</summary>
-        Band = 23,
-
-        /// <summary>A straight line. Used for the tether from a body to what it orbits. Its direction goes in colour B.</summary>
+        /// <summary>A straight line. Used to show where a bigger body is heading. Its direction goes in colour B.</summary>
         Tether = 24,
     }
 }

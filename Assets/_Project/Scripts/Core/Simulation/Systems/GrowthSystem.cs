@@ -112,8 +112,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                bodies.Rad[i] *= shrink;
-                if (bodies.Phase[i] == BodyPhase.Moon)
+                // A body taken from the player keeps its size while it can still be won back,
+                // with the moons it carries, as the player's own system does (ADR 0013). Only
+                // its place shrinks with the world, and its orbit with the thief that holds it.
+                if (!MoonTheft.CarriesAMark(bodies, i))
+                {
+                    bodies.Rad[i] *= shrink;
+                }
+
+                int host = bodies.Host[i];
+                if (bodies.Phase[i] == BodyPhase.Moon && host != BodyStore.NoHost && !MoonTheft.CarriesAMark(bodies, host))
                 {
                     // A moon of a free body is carried by its orbit, which shrinks with its host.
                     bodies.Orbit[i] = bodies.Orbit[i].Scaled(shrink);

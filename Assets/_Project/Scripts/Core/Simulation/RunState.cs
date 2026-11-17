@@ -13,11 +13,8 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public double ElementsEarned { get; internal set; }
 
-        /// <summary>Stardust per second right now, from orbits and slingshots together.</summary>
+        /// <summary>Stardust per second right now, from the bodies in the player's system.</summary>
         public double IncomePerSecond { get; internal set; }
-
-        /// <summary>True while the player is inside a bigger body's orbit band and earning from it.</summary>
-        public bool IsSlingshotting { get; internal set; }
 
         public int OrbitCount { get; internal set; }
 
@@ -26,6 +23,12 @@ namespace IncrementalGalaxy.Core.Simulation
         public int Captured { get; internal set; }
 
         public int Shattered { get; internal set; }
+
+        /// <summary>Bodies of the player's that a rival or bigger body has taken or knocked loose in this run.</summary>
+        public int MoonsLost { get; internal set; }
+
+        /// <summary>Of those, how many the player has won back.</summary>
+        public int MoonsReturned { get; internal set; }
 
         /// <summary>Bodies captured since entering the current stage. The last stage's win goal counts these.</summary>
         public int StageCaptures { get; internal set; }

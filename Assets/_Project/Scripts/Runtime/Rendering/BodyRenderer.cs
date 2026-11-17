@@ -14,7 +14,8 @@ namespace IncrementalGalaxy.Runtime.Rendering
 {
     /// <summary>
     /// Draws the whole simulation in one instanced draw call: every body, the player, and the
-    /// rings and glows that explain what is safe, what is dangerous, and what pays.
+    /// rings, lines and glows that explain what is the player's, what is dangerous and where
+    /// it is heading, and what was taken.
     /// There is no GameObject per body, so thousands of them stay cheap.
     /// </summary>
     [DisallowMultipleComponent]
@@ -46,6 +47,20 @@ namespace IncrementalGalaxy.Runtime.Rendering
         /// <summary>The longest chain of hosts followed to find who a moon belongs to.</summary>
         private const int MaxHostChain = 8;
 
+        /// <summary>How thick a bigger body's heading line is drawn, in player radii, and the least speed that shows one.</summary>
+        private const float HeadingWidth = 0.05f;
+        private const float MinHeadingSpeed = 0.05f;
+
+        /// <summary>Markers at the edge of the view sit this far inside it, and are this big, as shares of its half height.</summary>
+        private const float EdgeInset = 0.06f;
+        private const float EdgeGlowSize = 0.16f;
+        private const float EdgeGlowFalloff = 1.4f;
+
+        /// <summary>The ring round a body that was taken from the player, in the body's radii, and how fast it pulses.</summary>
+        private const float LostRingSize = 1.7f;
+        private const float LostRingWidth = 0.06f;
+        private const float LostPulseSpeed = 5f;
+
         private static readonly int BodiesId = Shader.PropertyToID("_Bodies");
         private static readonly int GameTimeId = Shader.PropertyToID("_GameTime");
 
@@ -58,8 +73,15 @@ namespace IncrementalGalaxy.Runtime.Rendering
         [Tooltip("Outline on bodies the player's size, which bounce and break.")]
         [SerializeField] private Color _rivalColor = new Color(1f, 0.72f, 0.3f, 0.4f);
 
-        [Tooltip("The band around a bigger body where the player earns stardust.")]
-        [SerializeField] private Color _slingshotColor = new Color(1f, 0.85f, 0.35f, 0.3f);
+        [Tooltip("The line that shows where a bigger body is heading.")]
+        [SerializeField] private Color _headingColor = new Color(1f, 0.35f, 0.28f, 0.5f);
+
+        [Tooltip("How many seconds ahead a bigger body's heading line reaches.")]
+        [SerializeField] private float _headingSeconds = 3f;
+
+        [Tooltip("A bigger body that will enter the view within this many seconds glows at the edge it comes in by.")]
+        [SerializeField] private float _warningSeconds = 5f;
+
         [Tooltip("The lanes the player's bodies share, and the lanes of their moons.")]
         [FormerlySerializedAs("_orbitRingColor")]
         [FormerlySerializedAs("_tetherColor")]
@@ -72,6 +94,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private TypeLook[] _typeLooks = Array.Empty<TypeLook>();
         private IReadOnlyList<StageConfig> _stages;
         private bool[] _hasLane = new bool[256];
+        private Vector2 _viewCenter;
+        private Vector2 _viewVelocity;
+        private Vector2 _viewHalfSize;
         private int _count;
         private float _time;
 
@@ -108,7 +133,8 @@ namespace IncrementalGalaxy.Runtime.Rendering
         }
 
         /// <summary>Rebuilds what is drawn from the simulation's current state.</summary>
-        public void Render(RunSimulation simulation, float alpha, PulseEffects pulses, float deltaTime)
+        /// <param name="viewHalfSize">Half the width and height of what the camera shows, for the markers at the edge of the view.</param>
+        public void Render(RunSimulation simulation, float alpha, PulseEffects pulses, float deltaTime, Vector2 viewHalfSize)
         {
             _time += deltaTime;
             _count = 0;
@@ -116,9 +142,12 @@ namespace IncrementalGalaxy.Runtime.Rendering
             PlayerState player = simulation.Player;
             Vector2 playerPosition = Vec2.Lerp(player.PreviousPosition, player.Position, alpha).ToVector2();
             StageConfig stage = _stages[Mathf.Min(player.Stage, _stages.Count - 1)];
+            _viewCenter = playerPosition;
+            _viewVelocity = player.Velocity.ToVector2();
+            _viewHalfSize = viewHalfSize;
 
             AddFieldMarkers(simulation, playerPosition, stage, alpha);
-            AddBodies(simulation, alpha, playerPosition, stage);
+            AddBodies(simulation, alpha, stage);
             AddPlayer(simulation, playerPosition, stage);
             AddPulses(pulses);
 
@@ -247,7 +276,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             return phases[current] == BodyPhase.Orbiting;
         }
 
-        private void AddBodies(RunSimulation simulation, float alpha, Vector2 playerPosition, StageConfig stage)
+        private void AddBodies(RunSimulation simulation, float alpha, StageConfig stage)
         {
             BodyStore bodies = simulation.Bodies;
             ReadOnlySpan<Vec2> positions = bodies.Positions;
@@ -258,6 +287,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             ReadOnlySpan<float> seeds = bodies.Seeds;
             ReadOnlySpan<BodyPhase> phases = bodies.Phases;
             ReadOnlySpan<int> hosts = bodies.Hosts;
+            ReadOnlySpan<float> lostMarks = bodies.LostMarks;
             SimTuning tuning = simulation.Definition.Tuning;
             float absorbRatio = simulation.Stats.AbsorbRatio;
             Color ownedGlow = WithAlpha(stage.AccentColor, OwnedGlowAlpha);
@@ -271,13 +301,18 @@ namespace IncrementalGalaxy.Runtime.Rendering
 
                 if (isFree && radius >= tuning.HazardMinRatio)
                 {
-                    AddHazardMarkers(position, radius, playerPosition, tuning);
+                    AddHazardMarkers(position, velocities[i].ToVector2(), radius);
                 }
                 else if (!isFree && IsPlayers(phases, hosts, i))
                 {
                     // Everything the player holds glows in its own colour, so its system reads
                     // apart from the free bodies around it.
                     Add(position, radius * OwnedGlowSize, 0f, ownedGlow, default, BodyLook.Glow, OwnedGlowFalloff, 1f);
+                }
+
+                if (lostMarks[i] > 0f)
+                {
+                    AddLostMarker(position, radius, stage.AccentColor);
                 }
 
                 float param = look.Look == BodyLook.Comet
@@ -293,19 +328,61 @@ namespace IncrementalGalaxy.Runtime.Rendering
         }
 
         /// <summary>
-        /// Marks a bigger body: a red outline for "this costs time", and a gold band where
-        /// holding an orbit pays. The band lights up while the player is inside it.
+        /// Marks a bigger body so it can be steered round in time: a red outline for "this
+        /// costs time", a line from its leading edge to where that edge will be in a few
+        /// seconds, and, while it is still out of view but the two are closing on each other,
+        /// a red glow at the edge it will cross.
         /// </summary>
-        private void AddHazardMarkers(Vector2 position, float radius, Vector2 playerPosition, SimTuning tuning)
+        private void AddHazardMarkers(Vector2 position, Vector2 velocity, float radius)
         {
-            float outer = radius + 1f + tuning.SlingshotGapMax;
-            float inner = (radius + 1f + tuning.SlingshotGapMin) / outer;
-            float gap = Vector2.Distance(position, playerPosition) - radius - 1f;
-            bool earning = gap >= tuning.SlingshotGapMin && gap <= tuning.SlingshotGapMax;
-            Color band = _slingshotColor;
-            band.a *= earning ? 1.6f : 0.55f;
-            Add(position, outer, 0f, band, default, BodyLook.Band, inner, 1f);
             Add(position, radius * 1.04f, 0f, _hazardColor, default, BodyLook.Ring, 0.035f, 1f);
+
+            float speed = velocity.magnitude;
+            if (speed < MinHeadingSpeed)
+            {
+                return;
+            }
+
+            Vector2 direction = velocity / speed;
+            float half = speed * _headingSeconds * 0.5f;
+            Vector2 middle = position + (direction * (radius + half));
+            Add(middle, half, 0f, _headingColor, new Vector4(direction.x, direction.y, 0f, 0f), BodyLook.Tether, HeadingWidth / half, 1f);
+
+            // The view flies with the player, so what counts is how the two close on each other.
+            Vec2 offset = (position - _viewCenter).ToVec2();
+            Vec2 closing = (velocity - _viewVelocity).ToVec2();
+            if (ViewFraming.TryTimeToEnterView(offset, closing, radius, _viewHalfSize.ToVec2(), out float seconds) && seconds <= _warningSeconds)
+            {
+                AddEdgeGlow(position, _hazardColor);
+            }
+        }
+
+        /// <summary>
+        /// Marks a body that was taken from the player and can still be won back: a pulsing
+        /// ring in the stage's colour, and a glow at the edge of the view when it is out of sight.
+        /// </summary>
+        private void AddLostMarker(Vector2 position, float radius, Color accent)
+        {
+            // A slow pulse, well under the three flashes per second that can trigger seizures.
+            float pulse = 0.65f + (0.35f * Mathf.Sin(_time * LostPulseSpeed));
+            Add(position, radius * LostRingSize, 0f, WithAlpha(accent, 0.95f), default, BodyLook.Ring, LostRingWidth, pulse);
+
+            Vector2 offset = position - _viewCenter;
+            if (Mathf.Abs(offset.x) > _viewHalfSize.x || Mathf.Abs(offset.y) > _viewHalfSize.y)
+            {
+                AddEdgeGlow(position, WithAlpha(accent, 0.9f));
+            }
+        }
+
+        /// <summary>A glow just inside the edge of the view, in the direction of something outside it.</summary>
+        private void AddEdgeGlow(Vector2 target, Color color)
+        {
+            float inset = _viewHalfSize.y * EdgeInset;
+            Vector2 offset = target - _viewCenter;
+            Vector2 at = _viewCenter + new Vector2(
+                Mathf.Clamp(offset.x, -_viewHalfSize.x + inset, _viewHalfSize.x - inset),
+                Mathf.Clamp(offset.y, -_viewHalfSize.y + inset, _viewHalfSize.y - inset));
+            Add(at, _viewHalfSize.y * EdgeGlowSize, 0f, color, default, BodyLook.Glow, EdgeGlowFalloff, 1f);
         }
 
         private void AddPlayer(RunSimulation simulation, Vector2 position, StageConfig stage)

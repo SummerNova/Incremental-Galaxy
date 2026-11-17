@@ -1,4 +1,3 @@
-using System;
 using IncrementalGalaxy.Core.Simulation;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -20,17 +19,11 @@ namespace IncrementalGalaxy.Runtime.Rendering
         [SerializeField] private Transform _followTarget;
 
         [Header("Framing")]
-        [Tooltip("Half the height of the view, in player radii, when the player is at its smallest on screen.")]
-        [SerializeField] private float _baseOrthoSize = 9f;
-
-        [Tooltip("The share of growth that shows as the player swelling on screen. The rest becomes zooming out.")]
-        [Range(0f, 0.6f)]
-        [SerializeField] private float _swellShare = 0.25f;
-
         [Tooltip("How fast the camera settles after growth. Lower is a slower, more dramatic pull back.")]
         [SerializeField] private float _zoomRate = 1.8f;
 
         private double _coverage;
+        private float _orbitReach = 1f;
         private float _orthoSize;
         private float _shakeScale = 1f;
         private bool _reducedMotion;
@@ -56,7 +49,8 @@ namespace IncrementalGalaxy.Runtime.Rendering
 
         private void OnEnable()
         {
-            _orthoSize = _baseOrthoSize;
+            // Until a run begins, the view keeps the size the camera was set up with.
+            _orthoSize = _camera.orthographicSize;
             CinemachineCore.CameraUpdatedEvent.AddListener(OnCameraUpdated);
         }
 
@@ -68,26 +62,31 @@ namespace IncrementalGalaxy.Runtime.Rendering
         /// <summary>Puts the camera on the player with no easing, for the start of a run.</summary>
         public void Snap(RunSimulation simulation, Vector2 playerPosition)
         {
-            _coverage = TargetCoverage(simulation.Player);
+            _coverage = ViewFraming.SettledCoverage(simulation);
+            _orbitReach = simulation.OrbitReach;
             _followTarget.position = playerPosition;
             _virtualCamera.ForceCameraPosition(new Vector3(playerPosition.x, playerPosition.y, _virtualCamera.transform.position.z), Quaternion.identity);
-            UpdateZoom(simulation.Player);
+            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage, _orbitReach);
         }
 
         public void Sync(RunSimulation simulation, Vector2 playerPosition, float deltaTime)
         {
             _followTarget.position = playerPosition;
-            double target = TargetCoverage(simulation.Player);
+            double target = ViewFraming.SettledCoverage(simulation);
             if (_reducedMotion)
             {
                 _coverage = target;
+                _orbitReach = simulation.OrbitReach;
             }
             else
             {
-                _coverage += (target - _coverage) * (1d - Math.Exp(-_zoomRate * deltaTime));
+                // The orbit's reach steps when a lane opens or empties, so the view glides to it as well.
+                float settle = 1f - Mathf.Exp(-_zoomRate * deltaTime);
+                _coverage += (target - _coverage) * settle;
+                _orbitReach += (simulation.OrbitReach - _orbitReach) * settle;
             }
 
-            UpdateZoom(simulation.Player);
+            _orthoSize = ViewFraming.HalfHeight(simulation, _coverage, _orbitReach);
         }
 
         /// <summary>Shakes the camera. Strength is roughly the kick in player radii.</summary>
@@ -99,23 +98,6 @@ namespace IncrementalGalaxy.Runtime.Rendering
             }
 
             _impulseSource.GenerateImpulseWithForce(strength * _shakeScale);
-        }
-
-        /// <summary>
-        /// Camera Coverage: the view widens with only part of the player's growth inside a stage,
-        /// and catches up fully when a new stage begins.
-        /// </summary>
-        private double TargetCoverage(PlayerState player)
-        {
-            double stageStart = 0.5d * Math.Log(player.StageStartMass);
-            return stageStart + ((1d - _swellShare) * (player.LogScale - stageStart));
-        }
-
-        private void UpdateZoom(PlayerState player)
-        {
-            // How much bigger than its smallest the player looks right now.
-            float swell = (float)Math.Exp(player.LogScale - _coverage);
-            _orthoSize = _baseOrthoSize / Mathf.Max(swell, 0.01f);
         }
 
         /// <summary>

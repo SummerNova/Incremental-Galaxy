@@ -13,53 +13,94 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class OrbitCollisionSystem
     {
-        private const float MinDirection = 0.0001f;
-
         private readonly List<int> _owned = new List<int>(64);
         private readonly List<int> _near = new List<int>(64);
+        private readonly List<int> _largeInReach = new List<int>(16);
         private bool[] _isOwned = new bool[256];
+        private float _ownedReach;
 
         /// <summary>
         /// Checks each of the player's bodies against the bodies near it, found through the grid,
-        /// and against the few bodies too big to absorb, which can be anywhere in reach.
+        /// and against the few bodies too big to absorb that are close enough to touch the system.
         /// </summary>
         public void Update(SimContext ctx)
         {
             BodyStore bodies = ctx.Bodies;
-            CollectOwned(bodies);
+            CollectOwned(ctx);
+            if (_owned.Count == 0)
+            {
+                return;
+            }
+
+            CollectLargeInReach(ctx);
+
+            // In a stage whose bodies leave each other alone, such as a galaxy's stars, they
+            // pass through each other and through loose matter. Only big bodies still hit them.
+            bool combines = ctx.CurrentStage.Orbits.BodiesCombine;
             float smallReach = ctx.Stats.AbsorbRatio;
-            List<int> large = ctx.LargeBodies;
             for (int o = 0; o < _owned.Count; o++)
             {
                 int moon = _owned[o];
-                ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
-                for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
+                if (combines)
                 {
-                    TryCollide(ctx, moon, _near[k]);
+                    ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
+                    for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
+                    {
+                        TryCollide(ctx, moon, _near[k]);
+                    }
                 }
 
-                for (int k = 0; k < large.Count && IsLive(bodies, moon); k++)
+                for (int k = 0; k < _largeInReach.Count && IsLive(bodies, moon); k++)
                 {
-                    TryCollide(ctx, moon, large[k]);
+                    TryCollide(ctx, moon, _largeInReach[k]);
                 }
             }
         }
 
-        /// <summary>The player's bodies at the start of the pass, worked out once rather than for every pair.</summary>
-        private void CollectOwned(BodyStore bodies)
+        /// <summary>
+        /// The bodies too big to absorb that are close enough to the player to touch its system.
+        /// Most are far away, so finding them once spares every body of the system the whole list.
+        /// A body can only touch one of the player's if it comes within the furthest of them.
+        /// </summary>
+        private void CollectLargeInReach(SimContext ctx)
         {
+            BodyStore bodies = ctx.Bodies;
+            List<int> large = ctx.LargeBodies;
+            Vec2 center = ctx.Player.Position;
+            _largeInReach.Clear();
+            for (int k = 0; k < large.Count; k++)
+            {
+                int index = large[k];
+                float reach = _ownedReach + bodies.Rad[index];
+                if ((bodies.Pos[index] - center).LengthSquared < reach * reach)
+                {
+                    _largeInReach.Add(index);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The player's bodies at the start of the pass, worked out once rather than for every
+        /// pair, and how far the furthest of them reaches from the player.
+        /// </summary>
+        private void CollectOwned(SimContext ctx)
+        {
+            BodyStore bodies = ctx.Bodies;
             if (_isOwned.Length < bodies.Count)
             {
                 _isOwned = new bool[bodies.Count * 2];
             }
 
+            Vec2 center = ctx.Player.Position;
             _owned.Clear();
+            _ownedReach = 0f;
             for (int i = 0; i < bodies.Count; i++)
             {
                 _isOwned[i] = OrbitRings.IsPlayers(bodies, i);
                 if (_isOwned[i])
                 {
                     _owned.Add(i);
+                    _ownedReach = MathF.Max(_ownedReach, (bodies.Pos[i] - center).Length + bodies.Rad[i]);
                 }
             }
         }
@@ -79,15 +120,22 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            // Two of the player's own bodies only combine in a real impact. A gentle touch, as in
-            // a crowded orbit, just pushes them apart, so a galaxy can stay dense.
-            if (_isOwned[other] && ClosingSpeed(bodies, moon, other) < ctx.Tuning.MoonMergeSpeed)
+            // Two of the player's bodies only meet when their orbits cross, which takes rough
+            // steering. Bodies sharing a lane never combine: like real co-orbital bodies, they
+            // trade places without touching. Nor does one still travelling to its lane, or a
+            // moon carried along by one that is.
+            if (_isOwned[other] && (SharesLane(bodies, moon, other) || OrbitRings.IsTravelling(bodies, moon) || OrbitRings.IsTravelling(bodies, other)))
             {
-                PushApart(bodies, moon, other);
                 return;
             }
 
             Merge(ctx, moon, other);
+        }
+
+        /// <summary>True for two bodies on the same lane around the same parent.</summary>
+        private static bool SharesLane(BodyStore bodies, int a, int b)
+        {
+            return bodies.Phase[a] == bodies.Phase[b] && bodies.Host[a] == bodies.Host[b] && bodies.Lane[a] == bodies.Lane[b];
         }
 
         private bool CanCollide(SimContext ctx, int moon, int other)
@@ -105,7 +153,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // Dust, too small to capture, drifts through the orbit to the player instead.
-            if (phase == BodyPhase.Free && bodies.Rad[other] < ctx.Tuning.CaptureMinRatio)
+            if (phase == BodyPhase.Free && bodies.Rad[other] < OrbitRings.SmallestCapture(ctx))
             {
                 return false;
             }
@@ -117,37 +165,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             return !OrbitRings.AreRelated(bodies, moon, other);
-        }
-
-        /// <summary>How fast two bodies are coming together along the line between them. Negative when parting.</summary>
-        private static float ClosingSpeed(BodyStore bodies, int a, int b)
-        {
-            Vec2 apart = bodies.Pos[b] - bodies.Pos[a];
-            float distance = apart.Length;
-            if (distance < MinDirection)
-            {
-                return float.MaxValue;
-            }
-
-            return -Vec2.Dot(bodies.Vel[b] - bodies.Vel[a], apart / distance);
-        }
-
-        /// <summary>Moves two touching bodies apart until they only just touch, the lighter one further.</summary>
-        private static void PushApart(BodyStore bodies, int a, int b)
-        {
-            Vec2 apart = bodies.Pos[b] - bodies.Pos[a];
-            float distance = apart.Length;
-            if (distance < MinDirection)
-            {
-                return;
-            }
-
-            float overlap = bodies.Rad[a] + bodies.Rad[b] - distance;
-            float massA = bodies.Rad[a] * bodies.Rad[a];
-            float massB = bodies.Rad[b] * bodies.Rad[b];
-            Vec2 normal = apart / distance;
-            bodies.Pos[a] -= normal * (overlap * massB / (massA + massB));
-            bodies.Pos[b] += normal * (overlap * massA / (massA + massB));
         }
 
         private static bool Overlaps(BodyStore bodies, int a, int b)

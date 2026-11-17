@@ -60,6 +60,8 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public float HazardPull { get; private set; }
 
+        public int MoonDepth { get; private set; }
+
         /// <summary>
         /// Recomputes every value. "playerStats" holds the base values and the skill tree. The traits
         /// of the current stage and of every stage before it are applied on top, without changing it,
@@ -103,6 +105,7 @@ namespace IncrementalGalaxy.Core.Simulation
             ShieldCharges = Math.Max(0, (int)MathF.Floor(block.Get(StatId.ShieldCharges) + 0.001f));
             CometTimeBonus = MathF.Max(0f, block.Get(StatId.CometTimeBonus));
             HazardPull = MathF.Max(0f, block.Get(StatId.HazardPull));
+            MoonDepth = Math.Max(0, (int)MathF.Floor(block.Get(StatId.MoonDepth) + 0.001f));
         }
     }
 }

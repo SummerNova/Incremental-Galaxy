@@ -4,7 +4,9 @@ using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Economy;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Stats;
+using NUnit.Framework;
 
 namespace IncrementalGalaxy.Tests.EditMode.Support
 {
@@ -50,6 +52,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                 { StatId.ShieldCharges, 0f },
                 { StatId.CometTimeBonus, 3f },
                 { StatId.HazardPull, 1f },
+
+                // Tests of moons need them from the first stage. The real game opens them later.
+                { StatId.MoonDepth, 3f },
             };
         }
 
@@ -76,12 +81,22 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             };
         }
 
-        /// <summary>Three stages. With "populated" false, space stays empty so tests can place bodies by hand.</summary>
-        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f)
+        /// <summary>
+        /// Three stages. With "populated" false, space stays empty so tests can place bodies by hand.
+        /// "orbits" is the orbit regime of every stage: four round, clear lanes when left out.
+        /// </summary>
+        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f, bool growsAtOnce = true, OrbitRegime orbits = null)
         {
             float bigBodies = populated ? 3f : 0f;
             // Income tests work in units of one stardust per standard orbiter, whatever the real balance is.
             SimTuning usedTuning = tuning ?? (populated ? new SimTuning { BaseOrbitValue = 1f } : new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f });
+
+            // Tests set growth and look at once. The feeding rate, which spreads growth out, has tests of its own.
+            if (growsAtOnce)
+            {
+                usedTuning.FeedingRate = 0f;
+            }
+
             StageDef[] stages = new StageDef[StageCount];
             for (int i = 0; i < StageCount; i++)
             {
@@ -98,6 +113,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                     GalaxyTarget = i == StageCount - 1 ? GalaxyTarget : 0,
                     HazardCount = bigBodies,
                     RivalCount = bigBodies,
+                    Orbits = orbits ?? new OrbitRegime(),
                     Spawns = Spawns(),
                 };
             }
@@ -174,6 +190,56 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             {
                 run.Tick(Step, in input);
             }
+        }
+
+        /// <summary>
+        /// The index of the one body in a phase. A test looks a body up this way after a step
+        /// that removed others: the store closes the gaps, so an index kept from before the
+        /// step may point at another body.
+        /// </summary>
+        public static int TheOnly(RunSimulation run, BodyPhase phase)
+        {
+            int found = -1;
+            int count = 0;
+            for (int i = 0; i < run.Bodies.Count; i++)
+            {
+                if (run.Bodies.Phases[i] == phase)
+                {
+                    found = i;
+                    count++;
+                }
+            }
+
+            Assert.That(count, Is.EqualTo(1), "Bodies that are " + phase + ".");
+            return found;
+        }
+
+        /// <summary>
+        /// Tuning with empty space in which every orbiting body gets a lane of its own, so a test
+        /// can make two orbits cross. Bodies sharing a lane never collide.
+        /// </summary>
+        public static SimTuning OneBodyPerLane()
+        {
+            return new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f, OrbitLaneFill = 0.05f };
+        }
+
+        /// <summary>Five seconds: long enough for new orbiting bodies to reach their lanes and be able to collide.</summary>
+        public static void Settle(RunSimulation run)
+        {
+            Tick(run, 300);
+        }
+
+        /// <summary>
+        /// Bends the orbit of a body in the player's orbit so its closest point is where another
+        /// one is right now, and puts it there. On the next step the two overlap.
+        /// </summary>
+        public static void DropOnto(RunSimulation run, int outer, int inner)
+        {
+            Vec2 offset = run.Bodies.Positions[inner] - run.Player.Position;
+            float angle = MathF.Atan2(offset.Y, offset.X);
+            float size = run.Bodies.Orbit[outer].SemiMajorAxis;
+            float eccentricity = 1f - (offset.Length / size);
+            run.Bodies.Orbit[outer] = new KeplerOrbit(size, Vec2.FromAngle(angle) * eccentricity, angle);
         }
     }
 }

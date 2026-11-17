@@ -37,6 +37,9 @@ namespace IncrementalGalaxy.Runtime.App
         /// <summary>A prompt stays up this long before another may replace it.</summary>
         private const float PromptHoldSeconds = 4.5f;
 
+        /// <summary>"No room" stays beside the orbit count this long after a body was last turned away for room.</summary>
+        private const float NoRoomHintSeconds = 1.5f;
+
         /// <summary>Steady income shows as one number this often, not one per payout, so numbers never pile up.</summary>
         private const float IncomeTextInterval = 0.5f;
 
@@ -175,7 +178,7 @@ namespace IncrementalGalaxy.Runtime.App
             string detail = run.IsLastStage && stage.GalaxyTarget > 0
                 ? $"Galaxy {run.GalaxyScore}/{stage.GalaxyTarget}"
                 : MassFormatter.Format(run.DisplayMassKg, notation);
-            _hud.SetStage(stage.Name, run.StageProgress, detail, StageOf(run.Player.Stage).AccentColor);
+            _hud.SetStage(stage.Name, run.StageProgress, run.IsLastStage ? 0f : run.BankedProgress, detail, StageOf(run.Player.Stage).AccentColor);
 
             string income = string.Empty;
             if (state.IncomePerSecond > 0d)
@@ -184,7 +187,12 @@ namespace IncrementalGalaxy.Runtime.App
             }
 
             _hud.SetStardust(NumberFormatter.Format(Math.Floor(state.StardustEarned), notation), income);
-            _hud.SetOrbit($"{state.OrbitCount}/{run.OrbitSlots}", state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
+
+            // Slots can be free while the lanes are not: a stage's lanes only reach so far. When
+            // a body has just been turned away for that, the count says why it was not caught.
+            bool wasTurnedAway = state.Elapsed - state.RoomRefusedAt <= NoRoomHintSeconds;
+            string orbit = $"{state.OrbitCount}/{run.OrbitSlots}" + (wasTurnedAway ? "  no room" : string.Empty);
+            _hud.SetOrbit(orbit, state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
 
             if (!_isNewPlayer)
             {

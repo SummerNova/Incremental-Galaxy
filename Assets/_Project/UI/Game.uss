@@ -363,6 +363,18 @@
     overflow: hidden;
 }
 
+.progress__banked {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 0;
+    border-radius: 5px;
+    transition-property: width;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+}
+
 .progress__fill {
     height: 100%;
     width: 0;

@@ -42,13 +42,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public void Update(SimContext ctx, float dt)
         {
             SimTuning tuning = ctx.Tuning;
+
+            // The field of matter is as wide as the view, which widens when the player's system
+            // needs the room. Matter stays as dense, so a wider field holds more of everything.
+            float field = FieldScale(ctx);
+            float inner = tuning.SpawnInnerRadius * field;
+            float outer = tuning.SpawnOuterRadius * field;
             if (ctx.Features.Has(FeatureId.Comets))
             {
                 _cometTimer -= dt;
                 if (_cometTimer <= 0f)
                 {
                     _cometTimer = tuning.CometInterval;
-                    Spawn(ctx, SpawnCategory.Comet, tuning.SpawnInnerRadius, tuning.SpawnInnerRadius);
+                    Spawn(ctx, SpawnCategory.Comet, inner, inner);
                 }
             }
 
@@ -59,13 +65,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             _timer = 0f;
-            CleanUpAndCount(ctx);
+            CleanUpAndCount(ctx, tuning.DespawnRadius * field);
             StageDef stage = ctx.CurrentStage;
+            float area = field * field;
             int budget = MaxSpawnsPerPass;
-            budget -= SpawnMany(ctx, SpawnCategory.Hazard, Math.Min(budget, (int)stage.HazardCount - _counts[(int)SpawnCategory.Hazard]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
-            budget -= SpawnMany(ctx, SpawnCategory.Rival, Math.Min(budget, (int)stage.RivalCount - _counts[(int)SpawnCategory.Rival]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
-            budget -= SpawnMany(ctx, SpawnCategory.Rock, Math.Min(budget, RockTarget(ctx) - _counts[(int)SpawnCategory.Rock]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
-            SpawnMany(ctx, SpawnCategory.Dust, Math.Min(budget, DustTarget(ctx) - _counts[(int)SpawnCategory.Dust]), tuning.SpawnInnerRadius, tuning.SpawnOuterRadius);
+            budget -= SpawnMany(ctx, SpawnCategory.Hazard, Math.Min(budget, (int)(stage.HazardCount * area) - _counts[(int)SpawnCategory.Hazard]), inner, outer);
+            budget -= SpawnMany(ctx, SpawnCategory.Rival, Math.Min(budget, (int)(stage.RivalCount * area) - _counts[(int)SpawnCategory.Rival]), inner, outer);
+            budget -= SpawnMany(ctx, SpawnCategory.Rock, Math.Min(budget, (int)(RockTarget(ctx) * area) - _counts[(int)SpawnCategory.Rock]), inner, outer);
+            SpawnMany(ctx, SpawnCategory.Dust, Math.Min(budget, (int)(DustTarget(ctx) * area) - _counts[(int)SpawnCategory.Dust]), inner, outer);
+        }
+
+        /// <summary>How many times wider than at the start of a run the field of matter is now.</summary>
+        private static float FieldScale(SimContext ctx)
+        {
+            return ViewFraming.FieldScale(ctx.Tuning, ctx.State.OrbitReach);
         }
 
         private static int DustTarget(SimContext ctx)
@@ -81,12 +94,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>
         /// Removes bodies that drifted too far or shrank out of sight, and counts the rest by size class.
         /// </summary>
-        private void CleanUpAndCount(SimContext ctx)
+        private void CleanUpAndCount(SimContext ctx, float despawnRadius)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
             Vec2 center = ctx.Player.Position;
-            float despawnSquared = tuning.DespawnRadius * tuning.DespawnRadius;
+            float despawnSquared = despawnRadius * despawnRadius;
             Array.Clear(_counts, 0, CategoryCount);
 
             for (int i = 0; i < bodies.Count; i++)
@@ -209,12 +222,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
                 case SpawnCategory.Rival:
                     radius = random.Range(MathF.Max(tuning.RivalMinRadius, ctx.Stats.AbsorbRatio + 0.05f), tuning.RivalMaxRadius);
-                    velocity = TowardPlayArea(ctx, position, random.Range(RivalMinSpeed, tuning.DriftSpeedMax), tuning.SpawnInnerRadius * AimScatterFactor);
+                    velocity = TowardPlayArea(ctx, position, random.Range(RivalMinSpeed, tuning.DriftSpeedMax), tuning.SpawnInnerRadius * FieldScale(ctx) * AimScatterFactor);
                     break;
 
                 case SpawnCategory.Hazard:
                     radius = random.Range(tuning.HazardMinRadius, tuning.HazardMaxRadius);
-                    velocity = TowardPlayArea(ctx, position, random.Range(tuning.HazardSpeedMin, tuning.HazardSpeedMax), tuning.SpawnInnerRadius * AimScatterFactor);
+                    velocity = TowardPlayArea(ctx, position, random.Range(tuning.HazardSpeedMin, tuning.HazardSpeedMax), tuning.SpawnInnerRadius * FieldScale(ctx) * AimScatterFactor);
                     break;
 
                 default:

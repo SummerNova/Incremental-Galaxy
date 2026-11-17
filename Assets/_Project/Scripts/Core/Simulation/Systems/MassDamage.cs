@@ -43,15 +43,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return 0d;
             }
 
-            double massAfterPending = player.Mass * (1d + ctx.PendingMassGain);
-            double room = Math.Max(0d, (massAfterPending - player.StageStartMass) / player.Mass);
-            double lost = Math.Min(fraction, room);
+            // It comes first out of what the player has just taken in, then off the player itself,
+            // which never drops below the mass it entered its stage with.
+            double fromGain = Math.Min(fraction, Math.Max(0d, ctx.PendingMassGain));
+            double room = Math.Max(0d, ((player.Mass * (1d - ctx.PendingMassLoss)) - player.StageStartMass) / player.Mass);
+            double fromBody = Math.Min(fraction - fromGain, room);
+            double lost = fromGain + fromBody;
             if (lost <= 0d)
             {
                 return 0d;
             }
 
-            ctx.PendingMassGain -= lost;
+            ctx.PendingMassGain -= fromGain;
+            ctx.PendingMassLoss += fromBody;
 
             // The player's area is 1, so a fraction of its mass is that much area of fragments.
             int type = Fragments.PlayerFragmentType(ctx);

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
@@ -7,11 +6,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
     /// Lets the player's systems rearrange themselves, as patched conics do: every body belongs to
-    /// whichever parent's gravity holds it.
-    /// - A body adopts a smaller sibling as its moon when the sibling sits inside the body's Hill
-    ///   sphere (where its gravity wins over their shared parent's) and is bound to it.
-    /// - A moon that drifts well outside its host's Hill sphere, no longer bound to it, steps up
-    ///   to orbit its host's parent instead, where there is room.
+    /// whichever parent's gravity holds it. A body adopts a smaller sibling as its moon when the
+    /// sibling sits inside the body's Hill sphere (where its gravity wins over their shared
+    /// parent's) and is bound to it.
+    /// On rails a moon never drifts out of its host's reach, so nothing moves the other way. A
+    /// moon only leaves its host when the host is taken, and then it is handed over.
     /// </summary>
     internal sealed class HierarchySystem
     {
@@ -22,7 +21,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         public void Update(SimContext ctx)
         {
-            if (!ctx.Player.IsAlive)
+            // In a stage whose bodies leave each other alone, such as a galaxy's stars, none adopts another.
+            if (!ctx.Player.IsAlive || !ctx.CurrentStage.Orbits.BodiesCombine)
             {
                 return;
             }
@@ -39,13 +39,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             for (int k = 0; k < _owned.Count; k++)
             {
-                int body = _owned[k];
-                if (bodies.Phase[body] == BodyPhase.Moon && TryPromote(ctx, body))
-                {
-                    continue;
-                }
-
-                TryAdopt(ctx, body);
+                TryAdopt(ctx, _owned[k]);
             }
         }
 
@@ -54,19 +48,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
-            if (!IsHeld(bodies, host) || bodies.Timer[host] > 0f || OrbitRings.DepthOf(bodies, host) >= tuning.MaxMoonDepth)
+            if (!IsHeld(bodies, host) || IsBusy(ctx, host) || OrbitRings.DepthOf(bodies, host) >= ctx.Stats.MoonDepth)
             {
                 return;
             }
 
             ParentOf(ctx, host, out Vec2 parentPosition, out float parentRadius);
             float hill = OrbitRings.HillRadius((bodies.Pos[host] - parentPosition).Length, bodies.Rad[host], parentRadius);
-            float hostGravity = OrbitPhysicsSystem.GravityOf(tuning, bodies.Rad[host]);
+            float hostGravity = OrbitRings.HostGravity(tuning, bodies.Rad[host]);
             ctx.Grid.FindNear(bodies.Pos[host], hill, _near);
             for (int k = 0; k < _near.Count && bodies.MoonCount[host] < tuning.MoonSlots; k++)
             {
                 int sibling = _near[k];
-                if (!IsSiblingOf(bodies, sibling, host) || bodies.Timer[sibling] > 0f)
+                if (!IsSiblingOf(bodies, sibling, host) || IsBusy(ctx, sibling))
                 {
                     continue;
                 }
@@ -91,67 +85,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                // The sibling comes with any moons of its own, which must not end up deeper than
+                // moons may go. And a moon widens the room its host takes in the player's lanes,
+                // which has to be there.
+                if (!OrbitRings.CanNestUnder(ctx, host, sibling) || !OrbitRings.HasRoomForMoon(ctx, host, sibling))
+                {
+                    continue;
+                }
+
                 Adopt(ctx, sibling, host);
             }
-        }
-
-        /// <summary>
-        /// Moves a moon out to its host's parent when it has left its host's Hill sphere by a
-        /// margin and is no longer bound to it. Returns true when it moved.
-        /// </summary>
-        private static bool TryPromote(SimContext ctx, int moon)
-        {
-            BodyStore bodies = ctx.Bodies;
-            SimTuning tuning = ctx.Tuning;
-            int host = bodies.Host[moon];
-            if (host == BodyStore.NoHost || !IsHeld(bodies, host) || bodies.Timer[moon] > 0f)
-            {
-                return false;
-            }
-
-            ParentOf(ctx, host, out Vec2 parentPosition, out float parentRadius);
-            float hill = OrbitRings.HillRadius((bodies.Pos[host] - parentPosition).Length, bodies.Rad[host], parentRadius);
-            Vec2 offset = bodies.Pos[moon] - bodies.Pos[host];
-            float distance = offset.Length;
-            if (distance < hill * tuning.PromoteMargin)
-            {
-                return false;
-            }
-
-            float hostGravity = OrbitPhysicsSystem.GravityOf(tuning, bodies.Rad[host]);
-            float relativeSpeedSquared = (bodies.Vel[moon] - bodies.Vel[host]).LengthSquared;
-            if (relativeSpeedSquared < 2f * hostGravity / MathF.Max(distance, MinDistance))
-            {
-                return false;
-            }
-
-            int grandparent = bodies.Phase[host] == BodyPhase.Moon ? bodies.Host[host] : BodyStore.NoHost;
-            if (grandparent == BodyStore.NoHost)
-            {
-                if (ctx.State.OrbitCount >= ctx.OrbitSlots)
-                {
-                    return false;
-                }
-
-                OrbitRings.ReleaseMoon(ctx, moon);
-                bodies.Phase[moon] = BodyPhase.Orbiting;
-                ctx.State.OrbitCount++;
-            }
-            else
-            {
-                if (bodies.MoonCount[grandparent] >= tuning.MoonSlots)
-                {
-                    return false;
-                }
-
-                OrbitRings.ReleaseMoon(ctx, moon);
-                bodies.Phase[moon] = BodyPhase.Moon;
-                bodies.Host[moon] = grandparent;
-                bodies.MoonCount[grandparent]++;
-            }
-
-            SystemShaping.UpdateValue(ctx, moon);
-            return true;
         }
 
         private static void Adopt(SimContext ctx, int body, int host)
@@ -166,10 +109,21 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 OrbitRings.ReleaseMoon(ctx, body);
             }
 
-            bodies.Phase[body] = BodyPhase.Moon;
-            bodies.Host[body] = host;
-            bodies.MoonCount[host]++;
+            // It keeps moving as it was, now around its new parent.
+            OrbitRings.Attach(ctx, body, host);
+            OrbitRings.Seat(ctx, body);
             SystemShaping.UpdateValue(ctx, body);
+        }
+
+        /// <summary>
+        /// True for a body that has just split, or is still travelling to another lane. One that
+        /// is only finding its place round its own lane can be adopted: that is when two bodies
+        /// of a lane come close.
+        /// </summary>
+        private static bool IsBusy(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            return bodies.Timer[index] > 0f || bodies.Transit[index] > ctx.Tuning.OrbitTravelGraceSeconds;
         }
 
         /// <summary>True for a body still in a system: in the player's orbit, or a moon.</summary>

@@ -21,6 +21,17 @@ namespace IncrementalGalaxy.Core.Simulation
         private const float RivalAvoidGap = 1.5f;
         private const float RivalAvoidStrength = 1.5f;
 
+        private readonly bool _avoidsDanger;
+
+        /// <param name="avoidsDanger">
+        /// False makes a careless pilot that only chases matter. Comparing it with the careful one
+        /// shows how much of the game's danger a player can avoid by steering.
+        /// </param>
+        public AutoPilot(bool avoidsDanger = true)
+        {
+            _avoidsDanger = avoidsDanger;
+        }
+
         public PlayerIntent Decide(RunSimulation simulation)
         {
             if (simulation == null)
@@ -57,7 +68,7 @@ namespace IncrementalGalaxy.Core.Simulation
                 {
                     // Keep the whole orbit clear, not just the player's body: bigger bodies take moons.
                     float gap = distance - radius - orbitReach;
-                    if (gap < AvoidGap)
+                    if (_avoidsDanger && gap < AvoidGap)
                     {
                         float urgency = (AvoidGap - MathF.Max(gap, 0f)) / AvoidGap;
                         avoid -= offset * (urgency * urgency * AvoidStrength / distance);
@@ -75,7 +86,7 @@ namespace IncrementalGalaxy.Core.Simulation
 
                     // Rivals take moons too, so the orbit gives them a smaller berth.
                     float rivalGap = distance - radius - orbitReach;
-                    if (rivalGap < RivalAvoidGap)
+                    if (_avoidsDanger && rivalGap < RivalAvoidGap)
                     {
                         float urgency = (RivalAvoidGap - MathF.Max(rivalGap, 0f)) / RivalAvoidGap;
                         avoid -= offset * (urgency * urgency * RivalAvoidStrength / distance);

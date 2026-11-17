@@ -14,16 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: neutron_star
   _displayName: Neutron Star
-  _traitText: Collapsed and dense. Pull +50%, and bigger bodies tug you less.
+  _traitText: Collapsed and dense. Pull +50%, bigger bodies tug you less, and your system whirls in tight, fast rings.
   _materialName: Gold
   _realMassStartKg: 2.4e+30
   _realMassEndKg: 4.6e+30
   _massFactor: 140
-  _growthCost: 243
+  _growthCost: 159.80547
   _elementsAward: 3
   _galaxyTarget: 0
   _growsOrbitSlots: 0
   _systemMoons: 2
+  _orbits:
+    MaxLanes: 4
+    MaxReach: 8.5
+    LaneRatio: 1.31
+    KeepsLanesClear: 1
+    HeaviestInside: 0
+    BodiesPerSlot: 1
+    CapturesAtItsEdge: 0
+    GathersDust: 0
+    SwapsInBetterBodies: 1
+    Pull: 1.8
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 0
+    Oval: 0
+    Twist: 0
+    PatternSpeed: 0
+    BodiesCombine: 1
+    DrawsLanes: 1
   _hazardCount: 4
   _rivalCount: 7
   _spawns:

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Runtime.Common;
 using IncrementalGalaxy.Runtime.Config;
 using UnityEngine;
@@ -24,9 +25,26 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private const float WorldBoundsSize = 100000f;
         private const float PlayerSeed = 0.37f;
 
-        /// <summary>Tether width, in player radii.</summary>
-        private const float TetherWidth = 0.025f;
-        private const float MinLineLength = 0.01f;
+        /// <summary>How thick a lane is drawn, in player radii.</summary>
+        private const float LaneWidth = 0.022f;
+
+        /// <summary>A lane that isn't a circle is drawn as dots: this many for each radius of its size, within limits.</summary>
+        private const float LaneDotsPerRadius = 14f;
+        private const int MinLaneDots = 24;
+        private const int MaxLaneDots = 96;
+        private const float LaneDotRadius = 0.07f;
+        private const float LaneDotFalloff = 2.2f;
+
+        /// <summary>How much stronger than a lane's line its dots are drawn, as they cover far less of it.</summary>
+        private const float LaneDotStrength = 2.4f;
+
+        /// <summary>The glow under each of the player's bodies, in the body's radii, and how strong it is.</summary>
+        private const float OwnedGlowSize = 1.9f;
+        private const float OwnedGlowAlpha = 0.3f;
+        private const float OwnedGlowFalloff = 2.2f;
+
+        /// <summary>The longest chain of hosts followed to find who a moon belongs to.</summary>
+        private const int MaxHostChain = 8;
 
         private static readonly int BodiesId = Shader.PropertyToID("_Bodies");
         private static readonly int GameTimeId = Shader.PropertyToID("_GameTime");
@@ -42,9 +60,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
 
         [Tooltip("The band around a bigger body where the player earns stardust.")]
         [SerializeField] private Color _slingshotColor = new Color(1f, 0.85f, 0.35f, 0.3f);
-        [Tooltip("The line from each body in orbit to what it orbits.")]
+        [Tooltip("The lanes the player's bodies share, and the lanes of their moons.")]
         [FormerlySerializedAs("_orbitRingColor")]
-        [SerializeField] private Color _tetherColor = new Color(0.7f, 0.85f, 1f, 0.16f);
+        [FormerlySerializedAs("_tetherColor")]
+        [SerializeField] private Color _laneColor = new Color(0.7f, 0.85f, 1f, 0.16f);
         [SerializeField] private Color _shieldColor = new Color(0.45f, 0.9f, 1f, 0.9f);
 
         private readonly BodyInstance[] _instances = new BodyInstance[Capacity];
@@ -52,6 +71,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private MaterialPropertyBlock _properties;
         private TypeLook[] _typeLooks = Array.Empty<TypeLook>();
         private IReadOnlyList<StageConfig> _stages;
+        private bool[] _hasLane = new bool[256];
         private int _count;
         private float _time;
 
@@ -98,7 +118,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             StageConfig stage = _stages[Mathf.Min(player.Stage, _stages.Count - 1)];
 
             AddFieldMarkers(simulation, playerPosition, stage, alpha);
-            AddBodies(simulation, alpha, playerPosition);
+            AddBodies(simulation, alpha, playerPosition, stage);
             AddPlayer(simulation, playerPosition, stage);
             AddPulses(pulses);
 
@@ -112,7 +132,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             // A faint glow shows how far the player's pull reaches.
             Add(playerPosition, simulation.Stats.GravityReach, 0f, WithAlpha(accent, 0.09f), default, BodyLook.Glow, 1.6f, 1f);
 
-            AddTethers(simulation, playerPosition, alpha);
+            AddLanes(simulation, playerPosition, alpha);
 
             PlayerState player = simulation.Player;
 
@@ -127,56 +147,107 @@ namespace IncrementalGalaxy.Runtime.Rendering
         }
 
         /// <summary>
-        /// A line from every body in the player's orbit to the player, and from every moon to its
-        /// host. Orbits are free to cross, so the lines are what show who belongs to whom.
+        /// The lanes, as thin lines: those around the player, and one around every body that
+        /// holds moons. A body resting on its lane is on the line, and one swinging off it after a
+        /// rough move shows against it, so the lanes are what make the system read as an orrery.
         /// </summary>
-        private void AddTethers(RunSimulation simulation, Vector2 playerPosition, float alpha)
+        private void AddLanes(RunSimulation simulation, Vector2 playerPosition, float alpha)
         {
-            BodyStore bodies = simulation.Bodies;
-            ReadOnlySpan<Vec2> positions = bodies.Positions;
-            ReadOnlySpan<Vec2> previous = bodies.PreviousPositions;
-            ReadOnlySpan<BodyPhase> phases = bodies.Phases;
-            ReadOnlySpan<int> hosts = bodies.Hosts;
-
-            // Tethers are drawn first, so they sit under the bodies, but never take the room the
-            // bodies themselves need: each body can take one instance, plus its marker rings.
-            int tetherBudget = Capacity - (positions.Length * 2) - 64;
-            for (int i = 0; i < positions.Length && _count < tetherBudget; i++)
-            {
-                Vector2 parent;
-                if (phases[i] == BodyPhase.Orbiting)
-                {
-                    parent = playerPosition;
-                }
-                else if (phases[i] == BodyPhase.Moon && hosts[i] >= 0)
-                {
-                    parent = Vec2.Lerp(previous[hosts[i]], positions[hosts[i]], alpha).ToVector2();
-                }
-                else
-                {
-                    continue;
-                }
-
-                Vector2 child = Vec2.Lerp(previous[i], positions[i], alpha).ToVector2();
-                AddLine(parent, child, _tetherColor, TetherWidth);
-            }
-        }
-
-        /// <summary>A line from "from" to "to", as one quad centred between them.</summary>
-        private void AddLine(Vector2 from, Vector2 to, Color color, float width)
-        {
-            Vector2 span = to - from;
-            float halfLength = span.magnitude * 0.5f;
-            if (halfLength < MinLineLength)
+            // A stage that draws no lanes, such as the galaxy, holds too many bodies for lines to help.
+            if (!simulation.CurrentStage.Orbits.DrawsLanes)
             {
                 return;
             }
 
-            Vector4 direction = new Vector4(span.x / (2f * halfLength), span.y / (2f * halfLength), 0f, 0f);
-            Add((from + to) * 0.5f, halfLength, 0f, color, direction, BodyLook.Tether, width / halfLength, 1f);
+            AddPlayerLanes(simulation, playerPosition);
+            BodyStore bodies = simulation.Bodies;
+            ReadOnlySpan<Vec2> positions = bodies.Positions;
+            ReadOnlySpan<Vec2> previous = bodies.PreviousPositions;
+            ReadOnlySpan<float> radii = bodies.Radii;
+            ReadOnlySpan<BodyPhase> phases = bodies.Phases;
+            ReadOnlySpan<int> hosts = bodies.Hosts;
+            if (_hasLane.Length < positions.Length)
+            {
+                _hasLane = new bool[positions.Length * 2];
+            }
+
+            Array.Clear(_hasLane, 0, positions.Length);
+            float moonLane = simulation.Definition.Tuning.MoonLaneRadius;
+
+            // Lanes are drawn first, so they sit under the bodies, but never take the room the
+            // bodies themselves need: each body can take two instances, plus its marker rings.
+            int budget = Capacity - (positions.Length * 3) - 64;
+            for (int i = 0; i < positions.Length && _count < budget; i++)
+            {
+                int host = hosts[i];
+                if (phases[i] != BodyPhase.Moon || host < 0 || _hasLane[host])
+                {
+                    continue;
+                }
+
+                _hasLane[host] = true;
+                float radius = radii[host] * moonLane;
+                Vector2 center = Vec2.Lerp(previous[host], positions[host], alpha).ToVector2();
+                Add(center, radius, 0f, _laneColor, default, BodyLook.Ring, LaneWidth / radius, 1f);
+            }
         }
 
-        private void AddBodies(RunSimulation simulation, float alpha, Vector2 playerPosition)
+        /// <summary>
+        /// The player's own lanes, in the shape the stage rests them in: circles, or ellipses
+        /// that share one long axis. An ellipse is drawn as a line of dots.
+        /// </summary>
+        private void AddPlayerLanes(RunSimulation simulation, Vector2 playerPosition)
+        {
+            IReadOnlyList<float> lanes = simulation.OrbitLaneRadii;
+            OrbitShape shape = simulation.OrbitShape;
+            bool isRound = shape.Eccentricity <= 0f && shape.Oval <= 0f;
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                if (isRound)
+                {
+                    Add(playerPosition, lanes[i], 0f, _laneColor, default, BodyLook.Ring, LaneWidth / lanes[i], 1f);
+                    continue;
+                }
+
+                shape.LaneEllipse(lanes[i], out Vec2 center, out float semiMajor, out float semiMinor, out float angle);
+                AddDottedEllipse(playerPosition + center.ToVector2(), semiMajor, semiMinor, angle);
+            }
+        }
+
+        private void AddDottedEllipse(Vector2 center, float semiMajor, float semiMinor, float angle)
+        {
+            float cos = Mathf.Cos(angle);
+            float sin = Mathf.Sin(angle);
+            int dots = Mathf.Clamp(Mathf.RoundToInt(semiMajor * LaneDotsPerRadius), MinLaneDots, MaxLaneDots);
+            Color color = _laneColor;
+            color.a = Mathf.Clamp01(color.a * LaneDotStrength);
+            for (int d = 0; d < dots; d++)
+            {
+                float along = d * 2f * Mathf.PI / dots;
+                float x = semiMajor * Mathf.Cos(along);
+                float y = semiMinor * Mathf.Sin(along);
+                Vector2 at = center + new Vector2((x * cos) - (y * sin), (x * sin) + (y * cos));
+                Add(at, LaneDotRadius, 0f, color, default, BodyLook.Glow, LaneDotFalloff, 1f);
+            }
+        }
+
+        /// <summary>True for a body in the player's orbit, or a moon of one at any depth.</summary>
+        private static bool IsPlayers(ReadOnlySpan<BodyPhase> phases, ReadOnlySpan<int> hosts, int index)
+        {
+            int current = index;
+            for (int step = 0; step < MaxHostChain && phases[current] == BodyPhase.Moon; step++)
+            {
+                current = hosts[current];
+                if (current < 0)
+                {
+                    return false;
+                }
+            }
+
+            return phases[current] == BodyPhase.Orbiting;
+        }
+
+        private void AddBodies(RunSimulation simulation, float alpha, Vector2 playerPosition, StageConfig stage)
         {
             BodyStore bodies = simulation.Bodies;
             ReadOnlySpan<Vec2> positions = bodies.Positions;
@@ -186,8 +257,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
             ReadOnlySpan<int> types = bodies.Types;
             ReadOnlySpan<float> seeds = bodies.Seeds;
             ReadOnlySpan<BodyPhase> phases = bodies.Phases;
+            ReadOnlySpan<int> hosts = bodies.Hosts;
             SimTuning tuning = simulation.Definition.Tuning;
             float absorbRatio = simulation.Stats.AbsorbRatio;
+            Color ownedGlow = WithAlpha(stage.AccentColor, OwnedGlowAlpha);
 
             for (int i = 0; i < positions.Length && _count < Capacity - 64; i++)
             {
@@ -199,6 +272,12 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 if (isFree && radius >= tuning.HazardMinRatio)
                 {
                     AddHazardMarkers(position, radius, playerPosition, tuning);
+                }
+                else if (!isFree && IsPlayers(phases, hosts, i))
+                {
+                    // Everything the player holds glows in its own colour, so its system reads
+                    // apart from the free bodies around it.
+                    Add(position, radius * OwnedGlowSize, 0f, ownedGlow, default, BodyLook.Glow, OwnedGlowFalloff, 1f);
                 }
 
                 float param = look.Look == BodyLook.Comet

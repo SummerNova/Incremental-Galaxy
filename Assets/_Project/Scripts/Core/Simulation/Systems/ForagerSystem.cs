@@ -14,15 +14,26 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         private const float MinSpeed = 0.0001f;
 
+        private int _step;
+
         public void Update(SimContext ctx, float dt)
         {
+            // Each forager looks around once in so many steps, and they take turns, so a step
+            // only pays for a share of them.
+            BodyStore bodies = ctx.Bodies;
+            int every = Math.Max(1, ctx.Tuning.ForagerLookEverySteps);
+            _step = (_step + 1) % every;
             List<int> foragers = ctx.LargeBodies;
             for (int f = 0; f < foragers.Count; f++)
             {
+                // Its turn comes from its own fixed seed. Its place in the store would not do:
+                // that changes whenever a body stored before it is removed.
                 int forager = foragers[f];
-                if (ctx.Bodies.Phase[forager] == BodyPhase.Free)
+                int turn = (int)(bodies.Seed[forager] * every) % every;
+                if (turn == _step && bodies.Phase[forager] == BodyPhase.Free)
                 {
-                    Forage(ctx, forager, dt);
+                    // It turns for all the steps since its last look.
+                    Forage(ctx, forager, dt * every);
                 }
             }
 

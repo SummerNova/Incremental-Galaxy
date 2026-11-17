@@ -14,16 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: dwarf_planet
   _displayName: Dwarf Planet
-  _traitText: Heavy enough to pull itself round. Two more orbit slots.
+  _traitText: Heavy enough to pull itself round. Two more orbit slots, and room for a second ring.
   _materialName: Silicates
   _realMassStartKg: 5e+20
   _realMassEndKg: 3e+23
   _massFactor: 100
-  _growthCost: 3
+  _growthCost: 3.4
   _elementsAward: 1
   _galaxyTarget: 0
   _growsOrbitSlots: 0
   _systemMoons: 0
+  _orbits:
+    MaxLanes: 2
+    MaxReach: 5.2
+    LaneRatio: 1.587
+    KeepsLanesClear: 1
+    HeaviestInside: 0
+    BodiesPerSlot: 1
+    CapturesAtItsEdge: 0
+    GathersDust: 0
+    SwapsInBetterBodies: 1
+    Pull: 1
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 0
+    Oval: 0
+    Twist: 0
+    PatternSpeed: 0
+    BodiesCombine: 1
+    DrawsLanes: 1
   _hazardCount: 3
   _rivalCount: 6
   _spawns:

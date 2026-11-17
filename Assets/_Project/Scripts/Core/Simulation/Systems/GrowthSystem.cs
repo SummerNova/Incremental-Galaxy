@@ -11,11 +11,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class GrowthSystem
     {
-        private int[] _depth = new int[256];
-
-        public void Update(SimContext ctx)
+        public void Update(SimContext ctx, float dt)
         {
-            ApplyGrowth(ctx);
+            ApplyGrowth(ctx, dt);
             Evolve(ctx);
 
             // Counted once a step: the progress bar and the win both read it.
@@ -61,18 +59,38 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return Math.Log(Math.Max(1.01d, stage.MassFactor)) * ctx.Stats.EvolveEffort;
         }
 
-        private void ApplyGrowth(SimContext ctx)
+        /// <summary>
+        /// How far along the current stage the matter still waiting to feed in would take the
+        /// player, on the same scale as <see cref="StageProgress"/>.
+        /// </summary>
+        public static float BankedProgress(SimContext ctx)
         {
-            if (ctx.PendingMassGain == 0d)
+            return (float)Math.Max(0d, ctx.State.BankedGrowth / LogGrowthNeeded(ctx, ctx.CurrentStage));
+        }
+
+        /// <summary>
+        /// What the player absorbed joins the matter waiting around it, which feeds in no faster
+        /// than the feeding rate. Mass broken off in a hit is lost at once.
+        /// </summary>
+        private static void ApplyGrowth(SimContext ctx, float dt)
+        {
+            RunState state = ctx.State;
+            if (ctx.PendingMassGain > 0d)
             {
-                return;
+                state.BankedGrowth += Math.Log(1d + ctx.PendingMassGain);
             }
+
+            ctx.PendingMassGain = 0d;
+            float feedingRate = ctx.Tuning.FeedingRate;
+            double fed = feedingRate > 0f ? Math.Min(state.BankedGrowth, feedingRate * dt) : state.BankedGrowth;
+            state.BankedGrowth -= fed;
+            double change = Math.Exp(fed) * Math.Max(0d, 1d - ctx.PendingMassLoss);
+            ctx.PendingMassLoss = 0d;
 
             PlayerState player = ctx.Player;
             double oldMass = player.Mass;
             // Mass can be lost too, but never below the stage's starting mass, so no stage is ever lost.
-            player.Mass = Math.Max(player.StageStartMass, oldMass * (1d + ctx.PendingMassGain));
-            ctx.PendingMassGain = 0d;
+            player.Mass = Math.Max(player.StageStartMass, oldMass * change);
             if (player.Mass == oldMass)
             {
                 return;
@@ -84,68 +102,26 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             BodyStore bodies = ctx.Bodies;
             Vec2 center = player.Position;
-
-            // Moons are held relative to their host while everything is rescaled. Hosts can be
-            // moons too, so the deepest go first, while each host is still where it really is.
-            // Depth is worked out once per body, and every depth that occurs is covered.
-            if (_depth.Length < bodies.Count)
-            {
-                _depth = new int[bodies.Count * 2];
-            }
-
-            int deepest = 0;
             for (int i = 0; i < bodies.Count; i++)
             {
-                bool isHeldMoon = bodies.Phase[i] == BodyPhase.Moon && bodies.Host[i] != BodyStore.NoHost;
-                _depth[i] = isHeldMoon ? OrbitRings.DepthOf(bodies, i) : 0;
-                deepest = Math.Max(deepest, _depth[i]);
-            }
-
-            for (int depth = deepest; depth >= 1; depth--)
-            {
-                for (int i = 0; i < bodies.Count; i++)
+                if (OrbitRings.IsPlayers(bodies, i))
                 {
-                    if (_depth[i] == depth)
-                    {
-                        int host = bodies.Host[i];
-                        bodies.Pos[i] -= bodies.Pos[host];
-                        bodies.PrevPos[i] -= bodies.PrevPos[host];
-                        bodies.Vel[i] -= bodies.Vel[host];
-                    }
-                }
-            }
-
-            for (int i = 0; i < bodies.Count; i++)
-            {
-                bodies.Rad[i] *= shrink;
-                if (bodies.Phase[i] == BodyPhase.Orbiting || _depth[i] > 0)
-                {
-                    // The player's gravity is the same in player radii whatever its size, so
-                    // bodies in its orbit keep their distance and speed.
+                    // The player's own system grows with it. Its bodies keep their size against
+                    // the player, and may have grown into the next kind of body (ADR 0011).
+                    SystemShaping.Reconsider(ctx, i);
                     continue;
+                }
+
+                bodies.Rad[i] *= shrink;
+                if (bodies.Phase[i] == BodyPhase.Moon)
+                {
+                    // A moon of a free body is carried by its orbit, which shrinks with its host.
+                    bodies.Orbit[i] = bodies.Orbit[i].Scaled(shrink);
                 }
 
                 bodies.Pos[i] = center + ((bodies.Pos[i] - center) * shrink);
                 bodies.PrevPos[i] = center + ((bodies.PrevPos[i] - center) * shrink);
                 bodies.Vel[i] *= shrink;
-            }
-
-            // A host's gravity scales with its area, so a moon's circular speed scales with the
-            // square root of the shrink while its distance scales with the shrink itself.
-            // The shallowest go back first, so each host is in its new place before its moons are.
-            float speedScale = MathF.Sqrt(shrink);
-            for (int depth = 1; depth <= deepest; depth++)
-            {
-                for (int i = 0; i < bodies.Count; i++)
-                {
-                    if (_depth[i] == depth)
-                    {
-                        int host = bodies.Host[i];
-                        bodies.Pos[i] = bodies.Pos[host] + (bodies.Pos[i] * shrink);
-                        bodies.PrevPos[i] = bodies.PrevPos[host] + (bodies.PrevPos[i] * shrink);
-                        bodies.Vel[i] = bodies.Vel[host] + (bodies.Vel[i] * speedScale);
-                    }
-                }
             }
         }
 
@@ -154,11 +130,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             PlayerState player = ctx.Player;
             while (!ctx.IsLastStage && LogGrowth(ctx) >= LogGrowthNeeded(ctx, ctx.CurrentStage))
             {
+                float costBefore = ctx.CurrentStage.GrowthCost;
                 player.Stage++;
                 player.StageStartMass = player.Mass;
                 ctx.Ladder.RecordStageStart(player.Stage, player.LogScale);
                 StageDef stage = ctx.CurrentStage;
                 ctx.ResolveStats();
+
+                // Matter is worth less growth to a bigger body, so what is still waiting to feed
+                // in counts for the new stage at the new stage's cost.
+                if (stage.GrowthCost > costBefore && costBefore > 0f)
+                {
+                    ctx.State.BankedGrowth *= costBefore / stage.GrowthCost;
+                }
 
                 // From the first stage that grows orbit slots, they grow with every doubling of mass.
                 if (stage.GrowsOrbitSlots && player.SlotGrowthStartMass <= 0d)

@@ -24,6 +24,14 @@ namespace IncrementalGalaxy.Editor.Balance
         /// <summary>A run can never last longer than this many steps. A guard against a rule that stops the clock.</summary>
         private const int MaxStepsPerRun = 60 * 60 * 20;
 
+        /// <summary>
+        /// A playthrough stops after this many runs in a row that bought nothing and reached no
+        /// new stage. Stardust still adds up over such runs, so the game might yet be won from
+        /// there. But a player left that long with nothing to buy and nowhere new to get to is
+        /// no longer being paced, and that is what the report has to show.
+        /// </summary>
+        private const int StalledRunLimit = 8;
+
         private readonly GameDefinition _definition;
         private readonly AutoPilot _pilot = new AutoPilot();
 
@@ -33,24 +41,33 @@ namespace IncrementalGalaxy.Editor.Balance
         }
 
         /// <summary>
-        /// Plays from a new profile until the game is won or "maxRuns" runs have been played.
-        /// The same seed always gives the same playthrough.
+        /// Plays from a new profile until the game is won, "maxRuns" runs have been played, or
+        /// the playthrough has stalled. The same seed always gives the same playthrough.
         /// </summary>
-        public PlaythroughReport Play(uint seed, int maxRuns)
+        /// <param name="onRun">Called after every run, so a long playthrough can show how far it is.</param>
+        public PlaythroughReport Play(uint seed, int maxRuns, Action<PlaythroughRun> onRun = null)
         {
             GameSession session = NewSession();
             List<PlaythroughRun> runs = new List<PlaythroughRun>(maxRuns);
             XorShiftRandom seeds = new XorShiftRandom(seed);
             bool won = false;
+            int bestStage = 0;
+            int stalledRuns = 0;
 
-            for (int index = 0; index < maxRuns && !won; index++)
+            for (int index = 0; index < maxRuns && !won && stalledRuns < StalledRunLimit; index++)
             {
                 PlaythroughRun run = PlayRun(session, index + 1, (uint)seeds.Range(1, int.MaxValue), true);
                 won = run.Reason == RunEndReason.Victory;
                 runs.Add(run);
+
+                // A run that buys nothing and reaches nothing new leaves the next run just as hard.
+                bool movedOn = run.LevelsBought > 0 || run.StageReached > bestStage;
+                stalledRuns = movedOn ? 0 : stalledRuns + 1;
+                bestStage = Math.Max(bestStage, run.StageReached);
+                onRun?.Invoke(run);
             }
 
-            return new PlaythroughReport(seed, runs, won, TotalLevels());
+            return new PlaythroughReport(seed, runs, won, TotalLevels(), stalledRuns >= StalledRunLimit);
         }
 
         /// <summary>
@@ -59,6 +76,28 @@ namespace IncrementalGalaxy.Editor.Balance
         /// </summary>
         public PlaythroughRun PlayWithFullTree(uint seed)
         {
+            return PlayRun(FullTreeSession(), 1, seed, false);
+        }
+
+        /// <summary>
+        /// Plays "runs" runs from a new profile, shopping after each, and returns the session as
+        /// it then stands. It gives other tools a realistic profile for any point in the game.
+        /// </summary>
+        public GameSession PlaySession(uint seed, int runs)
+        {
+            GameSession session = NewSession();
+            XorShiftRandom seeds = new XorShiftRandom(seed);
+            for (int index = 0; index < runs; index++)
+            {
+                PlayRun(session, index + 1, (uint)seeds.Range(1, int.MaxValue), true);
+            }
+
+            return session;
+        }
+
+        /// <summary>A session whose profile owns every skill node at its top level and has reached the last stage.</summary>
+        public GameSession FullTreeSession()
+        {
             GameSession session = NewSession();
             foreach (SkillNodeDef node in _definition.Tree.Nodes)
             {
@@ -66,7 +105,7 @@ namespace IncrementalGalaxy.Editor.Balance
             }
 
             session.Profile.BestStage = _definition.Stages.Count - 1;
-            return PlayRun(session, 1, seed, false);
+            return session;
         }
 
         private GameSession NewSession()
@@ -125,7 +164,9 @@ namespace IncrementalGalaxy.Editor.Balance
                 outcome.Result.Reason,
                 (float)share,
                 run.State.StageCaptures,
-                evolvedAt.ToString().TrimEnd());
+                evolvedAt.ToString().TrimEnd(),
+                run.State.OrbitCount,
+                run.GalaxyScore);
         }
 
         /// <summary>Buys the cheapest thing it can afford, again and again, the way an eager player does.</summary>

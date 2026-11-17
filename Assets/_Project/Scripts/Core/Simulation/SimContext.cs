@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Core.Stats;
 
@@ -22,6 +23,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Tuning = definition.Tuning;
             Ladder = new BodyLadder(definition);
             BestStageBefore = Math.Max(0, bestStageBefore);
+            RefreshOrbitShape();
         }
 
         /// <summary>
@@ -62,8 +64,17 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>The ladder bodies climb as they grow, from asteroids up to black holes.</summary>
         public BodyLadder Ladder { get; }
 
+        /// <summary>
+        /// The lanes of the player's system, worked out once a step before the orbits move.
+        /// Anything about to add a body to the system asks them first whether it fits.
+        /// </summary>
+        public OrbitLanes Lanes { get; } = new OrbitLanes();
+
         /// <summary>Mass absorbed this tick, as a fraction of the player's mass. Applied by the growth system.</summary>
         public double PendingMassGain { get; set; }
+
+        /// <summary>Mass broken off the player this tick, as a fraction of its mass. Applied at once by the growth system.</summary>
+        public double PendingMassLoss { get; set; }
 
         public bool PendingShockwave { get; set; }
 
@@ -72,20 +83,28 @@ namespace IncrementalGalaxy.Core.Simulation
         public bool IsLastStage => Player.Stage >= Definition.Stages.Count - 1;
 
         /// <summary>
+        /// The shape the orbits around the player rest in during this step, from the stage's
+        /// orbit regime and the run's clock. Refreshed once a step, before the orbits move.
+        /// </summary>
+        public OrbitShape OrbitShape { get; private set; }
+
+        /// <summary>
         /// How many bodies can orbit the player: the stat, plus slots that grow with every doubling
-        /// of the player's mass once it has reached a stage that grows them.
+        /// of the player's mass once it has reached a stage that grows them. A stage that gathers
+        /// crowds of small bodies holds several in each slot.
         /// </summary>
         public int OrbitSlots
         {
             get
             {
-                if (Player.SlotGrowthStartMass <= 0d)
+                int slots = Stats.OrbitSlots;
+                if (Player.SlotGrowthStartMass > 0d)
                 {
-                    return Stats.OrbitSlots;
+                    double doublings = Math.Log(Player.Mass / Player.SlotGrowthStartMass, 2d);
+                    slots += (int)Math.Floor(Math.Max(0d, doublings) * Tuning.SlotsPerMassDoubling);
                 }
 
-                double doublings = Math.Log(Player.Mass / Player.SlotGrowthStartMass, 2d);
-                return Stats.OrbitSlots + (int)Math.Floor(Math.Max(0d, doublings) * Tuning.SlotsPerMassDoubling);
+                return slots * Math.Max(1, CurrentStage.Orbits.BodiesPerSlot);
             }
         }
 
@@ -98,6 +117,12 @@ namespace IncrementalGalaxy.Core.Simulation
         public void ResolveStats()
         {
             Stats.Resolve(PlayerStats, Definition.Stages, Player.Stage, Tuning);
+        }
+
+        /// <summary>Works out the orbit shape for the stage the player is in and the time now.</summary>
+        public void RefreshOrbitShape()
+        {
+            OrbitShape = new OrbitShape(CurrentStage.Orbits, OrbitLanes.InnermostRadius(Tuning), State.Elapsed);
         }
 
         /// <summary>Refreshes the hazard and large-body lists after bodies have moved, grown or been removed.</summary>

@@ -30,6 +30,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             SimTuning tuning = ctx.Tuning;
             ResolvedStats stats = ctx.Stats;
             float captureRadius = OrbitRings.CaptureRadius(ctx);
+            float smallestCapture = OrbitRings.SmallestCapture(ctx);
             _lowestOrbitKnown = false;
 
             // Fragments made during this pass wait until the next tick.
@@ -75,7 +76,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                bool inCaptureZone = radius >= tuning.CaptureMinRatio && distance <= captureRadius && distance > 1f + radius;
+                bool inCaptureZone = radius >= smallestCapture && distance <= captureRadius && distance > 1f + radius;
                 if (inCaptureZone && TryCapture(ctx, i))
                 {
                     continue;
@@ -147,19 +148,20 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// Captures a body into orbit. When the orbit is full, a body worth clearly more than the
-        /// weakest one takes its place, so the player's income keeps up with its growth.
+        /// Captures a body into orbit, if a slot is free and it fits into the lanes. Otherwise a
+        /// body worth clearly more than the weakest one takes its place, if it fits there, so
+        /// the player's income keeps up with its growth.
         /// </summary>
         private bool TryCapture(SimContext ctx, int index)
         {
             double value = OrbitRings.ValueOf(ctx, index);
-            if (ctx.State.OrbitCount < ctx.OrbitSlots)
+            if (OrbitRings.CanTake(ctx, index))
             {
                 Capture(ctx, index, value);
                 return true;
             }
 
-            if (ctx.OrbitSlots <= 0)
+            if (ctx.OrbitSlots <= 0 || !ctx.CurrentStage.Orbits.SwapsInBetterBodies)
             {
                 return false;
             }
@@ -172,6 +174,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             BodyStore bodies = ctx.Bodies;
             if (_lowestOrbitIndex < 0 || value <= bodies.OrbitValue[_lowestOrbitIndex] * ctx.Tuning.OrbitReplaceMargin)
+            {
+                return false;
+            }
+
+            if (!ctx.Lanes.HasRoomToGrow(ctx, _lowestOrbitIndex, OrbitRings.FootprintOf(ctx, index)))
             {
                 return false;
             }
@@ -194,7 +201,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             OrbitRings.Place(ctx, index, value);
             ctx.State.Captured++;
             ctx.State.StageCaptures++;
-            ctx.Events.Add(new CaptureEvent(bodies.Pos[index], bodies.Rad[index], bodies.Type[index], value));
+            ctx.Events.Add(new CaptureEvent(bodies.Pos[index], bodies.Rad[index], bodies.Type[index], value * ctx.EconomyScale));
         }
 
         private static void HitRival(SimContext ctx, int index, Vec2 offset, float distance)

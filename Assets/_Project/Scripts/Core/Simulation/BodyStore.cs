@@ -1,5 +1,6 @@
 using System;
 using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 
 namespace IncrementalGalaxy.Core.Simulation
 {
@@ -13,6 +14,9 @@ namespace IncrementalGalaxy.Core.Simulation
 
         /// <summary>The host value of a body that has none.</summary>
         internal const int NoHost = -1;
+
+        /// <summary>The lane value of a body that has not been given a lane yet.</summary>
+        internal const int NoLane = -1;
 
         internal Vec2[] Pos = new Vec2[InitialCapacity];
         internal Vec2[] PrevPos = new Vec2[InitialCapacity];
@@ -30,9 +34,33 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>How many moons circle each body.</summary>
         internal int[] MoonCount = new int[InitialCapacity];
 
+        /// <summary>
+        /// For a body in a system (in the player's orbit, or a moon), its orbit around its parent.
+        /// The orbit is what moves the body: its position and velocity are read from it each step.
+        /// </summary>
+        internal KeplerOrbit[] Orbit = new KeplerOrbit[InitialCapacity];
+
+        /// <summary>
+        /// The lane a body in a system shares around its parent, counted from the innermost.
+        /// <see cref="NoLane"/> until the lanes are next worked out.
+        /// </summary>
+        internal int[] Lane = new int[InitialCapacity];
+
+        /// <summary>
+        /// Seconds left before a body that has just joined a lane can collide with the player's
+        /// other bodies. Kept apart from <see cref="Timer"/>, which stops a free body being taken.
+        /// </summary>
+        internal float[] Transit = new float[InitialCapacity];
+
         private int[] _remap = new int[InitialCapacity];
 
         public int Count { get; private set; }
+
+        /// <summary>
+        /// How many sweeps have dropped a body so far. An index kept from before one may point at
+        /// a different body after it, so anything that keeps indices compares this first.
+        /// </summary>
+        internal int Sweeps { get; private set; }
 
         public ReadOnlySpan<Vec2> Positions => new ReadOnlySpan<Vec2>(Pos, 0, Count);
 
@@ -74,6 +102,9 @@ namespace IncrementalGalaxy.Core.Simulation
             OrbitValue[index] = 0d;
             Host[index] = NoHost;
             MoonCount[index] = 0;
+            Orbit[index] = default;
+            Lane[index] = NoLane;
+            Transit[index] = 0f;
             return index;
         }
 
@@ -112,6 +143,7 @@ namespace IncrementalGalaxy.Core.Simulation
             }
 
             Count = write;
+            Sweeps++;
             for (int i = 0; i < Count; i++)
             {
                 if (Host[i] == NoHost)
@@ -145,6 +177,9 @@ namespace IncrementalGalaxy.Core.Simulation
             OrbitValue[to] = OrbitValue[from];
             Host[to] = Host[from];
             MoonCount[to] = MoonCount[from];
+            Orbit[to] = Orbit[from];
+            Lane[to] = Lane[from];
+            Transit[to] = Transit[from];
         }
 
         private void Grow()
@@ -161,6 +196,9 @@ namespace IncrementalGalaxy.Core.Simulation
             Array.Resize(ref OrbitValue, capacity);
             Array.Resize(ref Host, capacity);
             Array.Resize(ref MoonCount, capacity);
+            Array.Resize(ref Orbit, capacity);
+            Array.Resize(ref Lane, capacity);
+            Array.Resize(ref Transit, capacity);
             Array.Resize(ref _remap, capacity);
         }
     }

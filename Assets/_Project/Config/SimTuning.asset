@@ -28,38 +28,33 @@ MonoBehaviour:
     HitMassLoss: 0.15
     SplitGraceSeconds: 1
     SplitSpacing: 1.05
-    MoonMergeSpeed: 3
+    OrbitTransitSeconds: 4
     EjectGraceSeconds: 1
     CaptureReach: 1.2
     OrbitGravity: 46
-    OrbitSoftening: 0.15
-    OrbitSubsteps: 2
-    OrbitCarry: 0.85
-    OrbitMaxShake: 12
-    PressureRange: 2.2
-    PressureStrength: 8
-    SafePeriapsisGap: 0.25
-    OrbitKeepThrust: 14
-    OrbitKeepGain: 5
-    OrbitRounding: 0.4
-    OrbitSettling: 0.03
-    OrbitEscapeRadius: 40
-    TetherStart: 3
-    TetherStartPerBody: 0.6
-    TetherStrength: 4
-    TetherDamping: 2.5
-    ArmMinBodies: 12
-    ArmFullBodies: 80
-    ArmCount: 2
-    ArmPitchDegrees: 14
-    ArmStrength: 0.12
-    ArmPatternSpeed: 0.25
+    OrbitGrip: 0.975
+    OrbitFollowAcceleration: 60
+    OrbitMoonSway: 0.35
+    OrbitRoundingSeconds: 1.4
+    OrbitMigrationSeconds: 1.2
+    OrbitSafeGap: 0.25
+    OrbitRescueRate: 6
+    OrbitMaxEccentricity: 0.6
+    OrbitReachFactor: 1.5
+    OrbitFirstLane: 1.9
+    OrbitLaneGap: 0.15
+    OrbitLaneSway: 0.08
+    OrbitLaneFill: 0.8
+    OrbitSpacingRate: 1.2
+    OrbitTransitLift: 0.25
+    OrbitTravelGraceSeconds: 0.5
+    OrbitPhaseLift: 0.06
+    MoonLaneRadius: 1.9
+    MoonGravityScale: 0.4
     MoonSlots: 2
-    MaxMoonDepth: 3
-    PromoteMargin: 1.3
     MoonMinRatio: 0.15
     MoonMaxRatio: 0.5
-    SlotsPerMassDoubling: 4
+    SlotsPerMassDoubling: 1
     GalaxyMediumShare: 0.35
     GalaxyLargeShare: 0.7
     GalaxySmallWorth: 1
@@ -83,6 +78,7 @@ MonoBehaviour:
     HazardSpeedMin: 0.25
     HazardSpeedMax: 1
     ForagerSight: 6
+    ForagerLookEverySteps: 8
     ForagerTurnRate: 0.8
     ForagerPreyRatio: 0.5
     ForagerSwallowDepth: 0.85
@@ -108,6 +104,11 @@ MonoBehaviour:
     HitInvulnerability: 1.5
     MaxRunSeconds: 300
     EvolveStardustSeconds: 8
+    FeedingRate: 0.45
+    ViewHalfHeight: 9
+    ViewSwellShare: 0.25
+    ViewSystemRoom: 2.2
+    ViewSystemFloor: 1.7
     SpawnInnerRadius: 19.5
     SpawnOuterRadius: 28
     DespawnRadius: 34
@@ -124,7 +125,7 @@ MonoBehaviour:
     HazardMaxRadius: 7.5
     DriftSpeedMax: 0.9
     SpawnInterval: 0.2
-    MaxBodies: 4096
+    MaxBodies: 2400
     CometInterval: 13
     CometSpeed: 8.5
     CometRadius: 0.32

@@ -14,16 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: supermassive_black_hole
   _displayName: Supermassive Black Hole
-  _traitText: The heart of a galaxy. Gather a galaxy of systems around you to form it.
+  _traitText: The heart of a galaxy. Stars of every size join your disc, ten to a slot, and wind into spiral arms. Gather a galaxy to win.
   _materialName: Dark Matter
   _realMassStartKg: 2e+35
   _realMassEndKg: 8e+39
   _massFactor: 150
-  _growthCost: 2187
+  _growthCost: 920.4796
   _elementsAward: 4
   _galaxyTarget: 1000
   _growsOrbitSlots: 1
-  _systemMoons: 3
+  _systemMoons: 0
+  _orbits:
+    MaxLanes: 16
+    MaxReach: 11.5
+    LaneRatio: 1.11
+    KeepsLanesClear: 0
+    HeaviestInside: 1
+    BodiesPerSlot: 10
+    CapturesAtItsEdge: 1
+    GathersDust: 1
+    SwapsInBetterBodies: 0
+    Pull: 1
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 2.5
+    Oval: 0.12
+    Twist: 2.75
+    PatternSpeed: 0.05
+    BodiesCombine: 0
+    DrawsLanes: 0
   _hazardCount: 4
   _rivalCount: 7
   _spawns:
@@ -49,6 +68,9 @@ MonoBehaviour:
   - _stat: 5
     _op: 0
     _value: 12
+  - _stat: 23
+    _op: 0
+    _value: -1
   _playerLook: 6
   _playerColorA: {r: 2.24, g: 1.4399999, b: 3.2, a: 1}
   _playerColorB: {r: 4.5, g: 3.825, b: 4.5, a: 1}

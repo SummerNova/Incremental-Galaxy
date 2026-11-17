@@ -1,7 +1,9 @@
+using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Core.Simulation.Orbits;
+using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Core.Stats;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
@@ -140,6 +142,35 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Assert.That(run.State.OrbitCount, Is.EqualTo(0));
             Assert.That(run.Bodies.Count, Is.EqualTo(1));
             Assert.That(run.Bodies.Radii[0], Is.EqualTo(0.9487f).Within(Tolerance), "The rival takes the moon's area.");
+        }
+
+        [Test]
+        public void Capture_SystemWhoseMoonLandsOnAnOrbitingBody_KeepsItsMoon()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            int first = TestGame.AddBody(run, 2.0f, 0f, 0.45f);
+
+            // A rock with a moon, far away for long enough that neither is still settling in.
+            int host = TestGame.AddBody(run, 0f, 30f, 0.3f);
+            int moon = run.Bodies.Add(run.Bodies.Positions[host] + new Vec2(0.57f, 0f), Vec2.Zero, 0.1f, TestGame.PlainType, 0.5f);
+            OrbitRings.PlaceMoon(run.Context, moon, host, 0d);
+            TestGame.Settle(run);
+            Assert.That(run.Bodies.Transit[moon], Is.EqualTo(0f));
+
+            // The rock arrives in the capture zone a little ahead of the orbiting body. Its moon
+            // sits between the two, 2.3 from the player: too far out for the player's pull to
+            // tear it off its rock, and close enough to the orbiting body to overlap it.
+            Vec2 ahead = (run.Bodies.Positions[first] - run.Player.Position).Normalized;
+            Vec2 spot = run.Player.Position + (ahead.Rotated(0.15f) * 2.3f);
+            run.Bodies.Pos[host] = run.Player.Position + (ahead.Rotated(0.398f) * 2.15f);
+            Vec2 fromHost = spot - run.Bodies.Positions[host];
+            run.Bodies.Orbit[moon] = KeplerOrbit.Circular(fromHost.Length, MathF.Atan2(fromHost.Y, fromHost.X));
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.State.OrbitCount, Is.EqualTo(2), "The rock is captured.");
+            Assert.That(run.Bodies.Count, Is.EqualTo(3), "Its moon travels in with it and is not merged away on the way.");
+            Assert.That(run.Bodies.Radii[first], Is.EqualTo(0.45f).Within(Tolerance));
+            Assert.That(run.Bodies.Hosts[TestGame.TheOnly(run, BodyPhase.Moon)], Is.EqualTo(host), "And it is still that rock's moon.");
         }
 
         [Test]

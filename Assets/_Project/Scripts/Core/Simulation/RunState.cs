@@ -45,8 +45,11 @@ namespace IncrementalGalaxy.Core.Simulation
         /// </summary>
         public double BankedGrowth { get; internal set; }
 
-        /// <summary>True when the player's system has filled every lane it may have, and can take no more.</summary>
-        public bool IsOrbitPacked { get; internal set; }
+        /// <summary>
+        /// The run's clock when a body was last turned away from the player's orbit for lack of
+        /// room in the lanes, with a slot still free. Before any has been, it is far in the past.
+        /// </summary>
+        public float RoomRefusedAt { get; internal set; } = float.NegativeInfinity;
 
         public bool HasEnded => EndReason != RunEndReason.None;
 

@@ -33,6 +33,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>Slack when comparing how much does not fit, so rounding never reads as "no room".</summary>
         private const float FitSlack = 0.0001f;
 
+        /// <summary>The longest chain of hosts walked, a guard against a broken chain looping.</summary>
+        private const int MaxChain = 16;
+
         private readonly List<float> _radii = new List<float>(16);
         private readonly List<int> _sorted = new List<int>(64);
         private readonly List<float> _widths = new List<float>(64);
@@ -47,6 +50,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private BodyStore _sorting;
         private int _footprintDirection = 1;
         private float[] _footprint = new float[256];
+        private int[] _height = new int[256];
         private float[] _target = new float[256];
         private float[] _errors = new float[64];
         private int _measured;
@@ -76,14 +80,26 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// How much room a body took when the lanes were last worked out: its own radius, or the
-        /// reach of its moons when it had any. False for a body added since, and after a sweep
-        /// has moved the bodies about.
+        /// How much room a body takes by the lanes' own measure: its radius, or the reach of its
+        /// moons when it has any. It is measured when the lanes are worked out and kept up to
+        /// date as bodies gain moons or change size in the same step. False for a body added
+        /// since, and after a sweep has moved the bodies about.
         /// </summary>
         public bool TryMeasured(BodyStore bodies, int index, out float footprint)
         {
-            bool isKnown = index < _measured && bodies.Sweeps == _sweepsWhenAssigned;
+            bool isKnown = IsKnown(bodies, index);
             footprint = isKnown ? _footprint[index] : 0f;
+            return isKnown;
+        }
+
+        /// <summary>
+        /// How many levels of moons sit under a body, by the same measure and under the same
+        /// conditions as <see cref="TryMeasured"/>.
+        /// </summary>
+        public bool TryMeasuredHeight(BodyStore bodies, int index, out int height)
+        {
+            bool isKnown = IsKnown(bodies, index);
+            height = isKnown ? _height[index] : 0;
             return isKnown;
         }
 
@@ -107,6 +123,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             if (_footprint.Length < bodies.Count)
             {
                 _footprint = new float[bodies.Count * 2];
+                _height = new int[bodies.Count * 2];
                 _target = new float[bodies.Count * 2];
             }
 
@@ -167,7 +184,97 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// </summary>
         public void NoteJoined(SimContext ctx, int body, float footprint)
         {
-            bool biggestFirst = ctx.CurrentStage.Orbits.HeaviestInside;
+            Insert(body, footprint, ctx.CurrentStage.Orbits.HeaviestInside);
+        }
+
+        /// <summary>
+        /// Tells the lanes that one of the player's bodies has changed size since they were last
+        /// worked out, and now needs this much room. For a moon the change is carried up to the
+        /// body in the player's orbit that it belongs to.
+        /// </summary>
+        public void NoteResized(SimContext ctx, int body, float footprint)
+        {
+            BodyStore bodies = ctx.Bodies;
+            if (!IsKnown(bodies, body))
+            {
+                return;
+            }
+
+            _footprint[body] = footprint;
+            if (bodies.Phase[body] == BodyPhase.Orbiting)
+            {
+                Resize(body, footprint, ctx.CurrentStage.Orbits.HeaviestInside);
+            }
+            else if (bodies.Phase[body] == BodyPhase.Moon)
+            {
+                CarryUp(ctx, bodies.Host[body], footprint, _height[body]);
+            }
+        }
+
+        /// <summary>
+        /// Tells the lanes that a host has been given a moon since they were last worked out.
+        /// The room and the depth they measured are carried up the chain of hosts, so every
+        /// later question in the same step counts the moon.
+        /// </summary>
+        public void NoteMoonGiven(SimContext ctx, int host, int moon)
+        {
+            BodyStore bodies = ctx.Bodies;
+            bool isKnown = IsKnown(bodies, moon);
+            CarryUp(ctx, host, isKnown ? _footprint[moon] : bodies.Rad[moon], isKnown ? _height[moon] : 0);
+        }
+
+        /// <summary>True for a body the lanes measured when they were last worked out, while its index can still be trusted.</summary>
+        private bool IsKnown(BodyStore bodies, int index)
+        {
+            return index >= 0 && index < _measured && bodies.Sweeps == _sweepsWhenAssigned;
+        }
+
+        /// <summary>
+        /// Makes a host's measured room and depth cover a child of this size and depth, then
+        /// does the same for each host above it. The body at the top of the chain, if it is in
+        /// the player's orbit, takes its new place among the widths.
+        /// </summary>
+        private void CarryUp(SimContext ctx, int host, float childFootprint, int childHeight)
+        {
+            BodyStore bodies = ctx.Bodies;
+            float laneReach = ctx.Tuning.MoonLaneRadius * (1f + ctx.Tuning.OrbitPhaseLift);
+            for (int step = 0; step <= MaxChain && IsKnown(bodies, host); step++)
+            {
+                _footprint[host] = MathF.Max(_footprint[host], (bodies.Rad[host] * laneReach) + childFootprint);
+                _height[host] = Math.Max(_height[host], childHeight + 1);
+                if (bodies.Phase[host] != BodyPhase.Moon)
+                {
+                    if (bodies.Phase[host] == BodyPhase.Orbiting)
+                    {
+                        Resize(host, _footprint[host], ctx.CurrentStage.Orbits.HeaviestInside);
+                    }
+
+                    return;
+                }
+
+                childFootprint = _footprint[host];
+                childHeight = _height[host];
+                host = bodies.Host[host];
+            }
+        }
+
+        /// <summary>Gives a body in the player's orbit a new width, and moves it to its new place in packing order.</summary>
+        private void Resize(int body, float footprint, bool biggestFirst)
+        {
+            int at = _sorted.IndexOf(body);
+            if (at < 0 || _widths[at] == footprint)
+            {
+                return;
+            }
+
+            _sorted.RemoveAt(at);
+            _widths.RemoveAt(at);
+            Insert(body, footprint, biggestFirst);
+        }
+
+        /// <summary>Puts a body's width among the others, at its place in packing order.</summary>
+        private void Insert(int body, float footprint, bool biggestFirst)
+        {
             int at = 0;
             while (at < _widths.Count && !IsBefore(footprint, _widths[at], biggestFirst))
             {
@@ -194,7 +301,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // After a sweep the indices kept here may point at other bodies, so none is trusted,
-            // and every footprint stays in. That can only make the answer more careful.
+            // and every footprint stays in until the lanes are next worked out.
             bool canTellWhoIsWho = bodies.Sweeps == _sweepsWhenAssigned;
             _trial.Clear();
             for (int s = 0; s < _sorted.Count; s++)
@@ -243,6 +350,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             for (int i = 0; i < bodies.Count; i++)
             {
                 _footprint[i] = bodies.Rad[i];
+                _height[i] = 0;
             }
 
             float laneReach = tuning.MoonLaneRadius * (1f + tuning.OrbitPhaseLift);
@@ -255,6 +363,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     if (depth[moon] == level && host != BodyStore.NoHost)
                     {
                         _footprint[host] = MathF.Max(_footprint[host], (bodies.Rad[host] * laneReach) + _footprint[moon]);
+                        _height[host] = Math.Max(_height[host], _height[moon] + 1);
                     }
                 }
             }
@@ -329,12 +438,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     float edge = OuterEdge(tuning, shape, widenedRadius, widened);
                     bool isInReach = edge <= regime.MaxReach;
                     bool hasRoom = used + (2f * footprint) <= TwoPi * widenedRadius * fill;
-                    if (!isFirst && !isLastLane && !(hasRoom && isInReach))
+                    bool fitsHere = hasRoom && isInReach;
+                    bool pushesTheLaneOut = widenedRadius > radius;
+                    if (!isFirst && !isLastLane && (!fitsHere || pushesTheLaneOut))
                     {
                         // Otherwise it opens the next lane, if that one stays in reach. If not,
                         // it has to stay here. A smaller body after it may still open that lane.
+                        // A body that fits here but pushes this lane outward opens the next one
+                        // too, when a lane pushed out that far would leave no room for another
+                        // beyond it. The bodies after it would then all have to crowd in here.
                         float nextRadius = LaneRadius(regime, tuning, shape, radius, largest, footprint);
-                        if (OuterEdge(tuning, shape, nextRadius, footprint) <= regime.MaxReach)
+                        bool canOpenNext = OuterEdge(tuning, shape, nextRadius, footprint) <= regime.MaxReach;
+                        if (canOpenNext && (!fitsHere || !LeavesALaneBeyond(regime, tuning, shape, widenedRadius, widened)))
                         {
                             break;
                         }
@@ -372,6 +487,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return overflow;
         }
 
+        /// <summary>
+        /// True when a lane of this radius, whose biggest body takes this much room, still
+        /// leaves room inside the system's reach for another lane of such bodies beyond it.
+        /// </summary>
+        private static bool LeavesALaneBeyond(OrbitRegime regime, SimTuning tuning, in OrbitShape shape, float radius, float largest)
+        {
+            float beyond = LaneRadius(regime, tuning, shape, radius, largest, largest);
+            return OuterEdge(tuning, shape, beyond, largest) <= regime.MaxReach;
+        }
+
         /// <summary>How far from the player the bodies of a lane reach at rest: the lane's furthest point, its play and its biggest body.</summary>
         private static float OuterEdge(SimTuning tuning, in OrbitShape shape, float radius, float largest)
         {
@@ -392,9 +517,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             float tightness = MathF.Max(shape.Nearest, MinTightness);
             if (previousRadius <= 0f)
             {
-                // In a disc the lanes overlap anyway, so the innermost one is only pushed out
-                // as far as the biggest loose rock needs, not for a body with moons of its own.
-                float body = regime.KeepsLanesClear ? largest : MathF.Min(largest, tuning.RockMaxRadius);
+                // In a disc no lane moves for a body, the innermost included: it sits where the
+                // biggest loose rock clears the player, whatever is on it. If it moved, every
+                // lane beyond it would, and a bigger body could fit where a smaller one could not.
+                float body = regime.KeepsLanesClear ? largest : tuning.RockMaxRadius;
                 return MathF.Max(tuning.OrbitFirstLane, (1f + tuning.OrbitLaneGap + body) / (inward * tightness));
             }
 

@@ -115,7 +115,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
 
             Assert.That(run.OrbitLaneRadii.Count, Is.EqualTo(1));
-            Assert.That(run.State.IsOrbitPacked, Is.True);
+            Assert.That(run.Context.Lanes.IsPacked, Is.True);
             Assert.That(run.State.Captured, Is.EqualTo(0), "Twenty slots are still free, but the lanes are not, so the rock is not captured.");
             Assert.That(run.State.OrbitCount, Is.EqualTo(20));
         }

@@ -25,10 +25,24 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return ctx.State.OrbitCount < ctx.OrbitSlots;
         }
 
-        /// <summary>True when the player's orbit can take this body: a slot is free, and the lanes have room for it.</summary>
+        /// <summary>
+        /// True when the player's orbit can take this body: a slot is free, and the lanes have
+        /// room for it. A body turned away for room alone is noted, so a view can say why.
+        /// </summary>
         public static bool CanTake(SimContext ctx, int index)
         {
-            return HasFreeSlot(ctx) && ctx.Lanes.HasRoomFor(ctx, FootprintOf(ctx, index));
+            if (!HasFreeSlot(ctx))
+            {
+                return false;
+            }
+
+            bool hasRoom = ctx.Lanes.HasRoomFor(ctx, FootprintOf(ctx, index));
+            if (!hasRoom)
+            {
+                ctx.State.RoomRefusedAt = ctx.State.Elapsed;
+            }
+
+            return hasRoom;
         }
 
         /// <summary>
@@ -113,22 +127,37 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// </summary>
         public static bool CanNestUnder(SimContext ctx, int host, int moon)
         {
-            BodyStore bodies = ctx.Bodies;
-            return DepthOf(bodies, host) + 1 + HeightOf(bodies, moon) <= ctx.Stats.MoonDepth;
+            // Most candidates bring no moons, and then only where the host sits decides.
+            int depth = DepthOf(ctx.Bodies, host) + 1;
+            int deepest = ctx.Stats.MoonDepth;
+            if (depth > deepest)
+            {
+                return false;
+            }
+
+            return ctx.Bodies.MoonCount[moon] <= 0 || (depth < deepest && depth + HeightOf(ctx, moon) <= deepest);
         }
 
         /// <summary>
         /// How many levels of moons sit under a body: 0 with none, 1 with moons, 2 when one of
         /// those has moons of its own.
         /// </summary>
-        public static int HeightOf(BodyStore bodies, int index)
+        public static int HeightOf(SimContext ctx, int index)
         {
+            BodyStore bodies = ctx.Bodies;
             if (bodies.MoonCount[index] <= 0)
             {
                 return 0;
             }
 
-            // Every moon is walked up its chain of hosts, to see whether the chain passes through the body.
+            // The lanes measure it once a step for every body, and keep it up to date.
+            if (ctx.Lanes.TryMeasuredHeight(bodies, index, out int measured) && measured > 0)
+            {
+                return measured;
+            }
+
+            // For a body they have not measured, every moon is walked up its chain of hosts,
+            // to see whether the chain passes through the body.
             int height = 0;
             for (int i = 0; i < bodies.Count; i++)
             {
@@ -181,8 +210,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public static void Seat(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
-            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
+            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius);
             Vec2 offset = OnItsOrbit(ctx, index, bodies.Pos[index] - position);
+
+            // The pull is read where the body sits on its orbit, which is the orbit's own size
+            // for a round one. Where a halo makes the pull grow with distance, that matters.
+            float gravity = PullOn(ctx, index, radius, offset.Length);
             bool isUsable = KeplerOrbit.TryFromState(offset, bodies.Vel[index] - velocity, gravity, out KeplerOrbit orbit)
                 && orbit.Eccentricity <= ctx.Tuning.OrbitMaxEccentricity
                 && orbit.Periapsis >= radius + bodies.Rad[index];
@@ -203,7 +236,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public static void SeatCircular(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
-            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
+            ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius);
             bool isOnTheShape = bodies.Phase[index] == BodyPhase.Orbiting;
             Vec2 offset = OnItsOrbit(ctx, index, bodies.Pos[index] - position);
             float distance = offset.Length;
@@ -214,6 +247,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             StartTransit(ctx, index);
 
             // It is shown where its new orbit puts it: where it was, unless it had to move clear.
+            float gravity = PullOn(ctx, index, radius, orbit.SemiMajorAxis);
             orbit.GetState(gravity, out Vec2 seated, out Vec2 orbital);
             bodies.Pos[index] = position + (isOnTheShape ? ctx.OrbitShape.Warp(seated, orbit.SemiMajorAxis) : seated);
             bodies.Vel[index] = velocity + orbital;
@@ -292,9 +326,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 ReleaseMoon(ctx, i);
                 if (to != BodyStore.NoHost)
                 {
-                    bodies.Phase[i] = BodyPhase.Moon;
-                    bodies.Host[i] = to;
-                    bodies.MoonCount[to]++;
+                    Attach(ctx, i, to);
                     Seat(ctx, i);
                 }
                 else if (CanTake(ctx, i))
@@ -327,12 +359,48 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>Makes a free body the moon of a host.</summary>
         public static void PlaceMoon(SimContext ctx, int index, int host, double value)
         {
-            BodyStore bodies = ctx.Bodies;
-            bodies.Phase[index] = BodyPhase.Moon;
-            bodies.Host[index] = host;
-            bodies.OrbitValue[index] = value;
-            bodies.MoonCount[host]++;
+            ctx.Bodies.OrbitValue[index] = value;
+            Attach(ctx, index, host);
             SeatCircular(ctx, index);
+        }
+
+        /// <summary>
+        /// Makes a body the moon of a host. This is the one place that happens, so the host's
+        /// count of moons, and the room and depth the lanes hold for its system, always follow.
+        /// The caller seats the moon.
+        /// </summary>
+        public static void Attach(SimContext ctx, int moon, int host)
+        {
+            BodyStore bodies = ctx.Bodies;
+            bodies.Phase[moon] = BodyPhase.Moon;
+            bodies.Host[moon] = host;
+            bodies.MoonCount[host]++;
+            ctx.Lanes.NoteMoonGiven(ctx, host, moon);
+        }
+
+        /// <summary>
+        /// True for a body still travelling to its lane, and for every moon it carries with it:
+        /// a system on the move crosses other lanes as a whole.
+        /// </summary>
+        public static bool IsTravelling(BodyStore bodies, int index)
+        {
+            int current = index;
+            for (int step = 0; step <= MaxChain; step++)
+            {
+                if (bodies.Transit[current] > 0f)
+                {
+                    return true;
+                }
+
+                if (bodies.Phase[current] != BodyPhase.Moon || bodies.Host[current] == BodyStore.NoHost)
+                {
+                    return false;
+                }
+
+                current = bodies.Host[current];
+            }
+
+            return false;
         }
 
         /// <summary>Frees a moon's place around its host.</summary>
@@ -489,23 +557,37 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>What a body orbits: its host for a moon, the player for everything else.</summary>
-        private static void ParentOf(SimContext ctx, int index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity)
+        private static void ParentOf(SimContext ctx, int index, out Vec2 position, out Vec2 velocity, out float radius)
         {
             BodyStore bodies = ctx.Bodies;
             int host = bodies.Host[index];
-            if (bodies.Phase[index] == BodyPhase.Moon && host != BodyStore.NoHost)
+            if (HasHost(bodies, index))
             {
                 position = bodies.Pos[host];
                 velocity = bodies.Vel[host];
                 radius = bodies.Rad[host];
-                gravity = HostGravity(ctx.Tuning, radius);
                 return;
             }
 
             position = ctx.Player.Position;
             velocity = ctx.Player.Velocity;
             radius = 1f;
-            gravity = PlayerGravity(ctx, (bodies.Pos[index] - position).Length);
+        }
+
+        /// <summary>
+        /// The pull of a body's parent on an orbit of this size around it. A host's pull is the
+        /// same at any size. The player's can depend on it: a stage with a halo holds its pull
+        /// up at range.
+        /// </summary>
+        private static float PullOn(SimContext ctx, int index, float parentRadius, float size)
+        {
+            return HasHost(ctx.Bodies, index) ? HostGravity(ctx.Tuning, parentRadius) : PlayerGravity(ctx, size);
+        }
+
+        /// <summary>True for a moon whose host is still there.</summary>
+        private static bool HasHost(BodyStore bodies, int index)
+        {
+            return bodies.Phase[index] == BodyPhase.Moon && bodies.Host[index] != BodyStore.NoHost;
         }
 
         /// <summary>True when "upper" is a host of "lower", at any depth.</summary>

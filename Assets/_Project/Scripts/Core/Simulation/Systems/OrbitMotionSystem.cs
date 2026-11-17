@@ -60,7 +60,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             GiveWayOnNewStage(ctx);
             ctx.Lanes.Assign(ctx, _orbiting, _moons, _depth, deepest);
             ctx.State.OrbitReach = ctx.Lanes.Reach;
-            ctx.State.IsOrbitPacked = ctx.Lanes.IsPacked;
 
             // Around the player the orbits rest in the stage's shape, whose long axis may turn.
             OrbitShape shape = ctx.OrbitShape;

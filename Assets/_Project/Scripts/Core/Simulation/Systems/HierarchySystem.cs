@@ -109,11 +109,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 OrbitRings.ReleaseMoon(ctx, body);
             }
 
-            bodies.Phase[body] = BodyPhase.Moon;
-            bodies.Host[body] = host;
-            bodies.MoonCount[host]++;
-
             // It keeps moving as it was, now around its new parent.
+            OrbitRings.Attach(ctx, body, host);
             OrbitRings.Seat(ctx, body);
             SystemShaping.UpdateValue(ctx, body);
         }

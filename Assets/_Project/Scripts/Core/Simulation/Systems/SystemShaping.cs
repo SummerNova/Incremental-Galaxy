@@ -30,6 +30,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             UpdateValue(ctx, index);
+            ctx.Lanes.NoteResized(ctx, index, OrbitRings.FootprintAt(ctx, index, radius));
         }
 
         /// <summary>Takes a body out of its system for good.</summary>
@@ -95,13 +96,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             // The two halves take the place of the one body. The first half keeps its moons, so
             // it still needs the room of their lane.
+            float kept = OrbitRings.FootprintAt(ctx, index, half);
             bool hasRoom = bodies.Count < ctx.Tuning.MaxBodies - BodyHeadroom
-                && (isMoon || ctx.Lanes.HasRoomToSplit(ctx, index, OrbitRings.FootprintAt(ctx, index, half), half));
+                && (isMoon || ctx.Lanes.HasRoomToSplit(ctx, index, kept, half));
             if (!hasRoom)
             {
                 // No room for a second body, in the store or in the lanes: it stays whole, at its size limit.
-                bodies.Rad[index] = OrbitRings.SizeLimit(ctx, index);
+                float limit = OrbitRings.SizeLimit(ctx, index);
+                bodies.Rad[index] = limit;
                 UpdateValue(ctx, index);
+                ctx.Lanes.NoteResized(ctx, index, OrbitRings.FootprintAt(ctx, index, limit));
                 return;
             }
 
@@ -118,15 +122,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             int twin = bodies.Add(center + (along * spacing), bodies.Vel[index], half, bodies.Type[index], ctx.Random.NextFloat());
             if (isMoon)
             {
-                bodies.Phase[twin] = BodyPhase.Moon;
-                bodies.Host[twin] = host;
-                bodies.MoonCount[host]++;
+                OrbitRings.Attach(ctx, twin, host);
             }
             else
             {
                 bodies.Phase[twin] = BodyPhase.Orbiting;
                 ctx.State.OrbitCount++;
+                ctx.Lanes.NoteJoined(ctx, twin, half);
             }
+
+            // The lanes are told at once, so nothing else that asks in this step counts the
+            // body at its old size, or misses its twin.
+            ctx.Lanes.NoteResized(ctx, index, kept);
 
             // Each half takes the orbit its new place describes, so they start side by side on the same lane.
             OrbitRings.Seat(ctx, index);

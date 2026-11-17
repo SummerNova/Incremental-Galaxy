@@ -30,7 +30,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
 
             Assert.That(run.OrbitLaneRadii.Count, Is.EqualTo(1));
-            Assert.That(run.State.IsOrbitPacked, Is.True);
+            Assert.That(run.Context.Lanes.IsPacked, Is.True);
             Assert.That(run.OrbitReach, Is.LessThanOrEqualTo(3.5f));
         }
 
@@ -44,7 +44,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
             TestGame.Tick(run, 1);
 
-            Assert.That(run.State.IsOrbitPacked, Is.False);
+            Assert.That(run.Context.Lanes.IsPacked, Is.False);
         }
 
         [Test]
@@ -59,7 +59,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
 
             Assert.That(run.OrbitLaneRadii.Count, Is.EqualTo(1));
-            Assert.That(run.State.IsOrbitPacked, Is.True);
+            Assert.That(run.Context.Lanes.IsPacked, Is.True);
         }
 
         [Test]
@@ -176,6 +176,43 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
             Assert.That(run.Bodies.Orbit[body].SemiMajorAxis, Is.EqualTo(size).Within(0.01f));
             Assert.That(run.Bodies.Orbit[body].Eccentricity, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void Seat_OvalRegimeWithAHalo_ReadsTheOrbitWithThePullAtItsOwnSize()
+        {
+            // Beyond the halo the pull grows with distance. Read at the 2.0 the body is seen at,
+            // and not at the 1.667 of its orbit, the pull is a fifth too strong, and the orbit
+            // read from it comes out a seventh too small.
+            RunSimulation run = TestGame.NewRun(TestGame.Create(orbits: new OrbitRegime { Oval = 0.2f, HaloRadius = 1f }));
+            float size = 2f / 1.2f;
+            float pull = run.OrbitShape.Gravity(run.Definition.Tuning.OrbitGravity, size);
+            int body = TestGame.AddBody(run, 2.0f, 0f, 0.1f, velocityY: MathF.Sqrt(pull / size));
+            run.Bodies.Phase[body] = BodyPhase.Orbiting;
+
+            OrbitRings.Seat(run.Context, body);
+
+            Assert.That(run.Bodies.Orbit[body].SemiMajorAxis, Is.EqualTo(size).Within(0.01f));
+            Assert.That(run.Bodies.Orbit[body].Eccentricity, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void Lanes_DiscRegime_FirstLaneStaysPutWhateverSitsOnIt()
+        {
+            // A disc's lanes are spaced by their ratio alone, so none of them may move for a
+            // body. If the first one did, every lane would, and a bigger body could then fit
+            // where a smaller one had been turned away.
+            OrbitRegime disc = new OrbitRegime { MaxLanes = 8, MaxReach = 20f, LaneRatio = 1.1f, KeepsLanesClear = false, Oval = 0.12f };
+            RunSimulation small = TestGame.NewRun(TestGame.Create(orbits: disc), stats => stats.SetBase(StatId.OrbitSlots, 60f));
+            RunSimulation mixed = TestGame.NewRun(TestGame.Create(orbits: disc), stats => stats.SetBase(StatId.OrbitSlots, 60f));
+            PlaceRing(small, 10, 3f, 0.1f);
+            PlaceRing(mixed, 10, 3f, 0.1f);
+            OrbitRings.Place(mixed.Context, TestGame.AddBody(mixed, 0f, 3.5f, 0.4f), 1d);
+
+            TestGame.Tick(small, 1);
+            TestGame.Tick(mixed, 1);
+
+            Assert.That(mixed.OrbitLaneRadii[0], Is.EqualTo(small.OrbitLaneRadii[0]).Within(0.0001f));
         }
 
         [Test]

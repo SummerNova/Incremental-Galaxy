@@ -122,9 +122,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             // Two of the player's bodies only meet when their orbits cross, which takes rough
             // steering. Bodies sharing a lane never combine: like real co-orbital bodies, they
-            // trade places without touching. Nor does one still travelling to its lane.
-            bool isSpared = SharesLane(bodies, moon, other) || bodies.Transit[moon] > 0f || bodies.Transit[other] > 0f;
-            if (_isOwned[other] && isSpared)
+            // trade places without touching. Nor does one still travelling to its lane, or a
+            // moon carried along by one that is.
+            if (_isOwned[other] && (SharesLane(bodies, moon, other) || OrbitRings.IsTravelling(bodies, moon) || OrbitRings.IsTravelling(bodies, other)))
             {
                 return;
             }

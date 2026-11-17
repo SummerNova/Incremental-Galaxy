@@ -94,6 +94,26 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Assert.That(run.Bodies.Host[moon], Is.EqualTo(sibling), "Its moon stays its moon.");
         }
 
+        [Test]
+        public void HeightOf_BodyWhoseMoonHasAMoon_IsTwoBeforeAndAfterTheLanesMeasureIt()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            int host = PlaceInOrbit(run, 2f, 0.5f);
+            int moon = run.Bodies.Add(run.Bodies.Positions[host] + new Vec2(0.95f, 0f), Vec2.Zero, 0.2f, TestGame.PlainType, 0.5f);
+            OrbitRings.PlaceMoon(run.Context, moon, host, 0d);
+            int moonOfMoon = run.Bodies.Add(run.Bodies.Positions[moon] + new Vec2(0.38f, 0f), Vec2.Zero, 0.05f, TestGame.PlainType, 0.5f);
+            OrbitRings.PlaceMoon(run.Context, moonOfMoon, moon, 0d);
+
+            // Counted by walking the moons before the first step, and read from the lanes' own measure after it.
+            int before = OrbitRings.HeightOf(run.Context, host);
+            TestGame.Tick(run, 1);
+
+            Assert.That(before, Is.EqualTo(2));
+            Assert.That(OrbitRings.HeightOf(run.Context, host), Is.EqualTo(2));
+            Assert.That(OrbitRings.HeightOf(run.Context, moon), Is.EqualTo(1));
+            Assert.That(OrbitRings.HeightOf(run.Context, moonOfMoon), Is.EqualTo(0));
+        }
+
         private static int PlaceInOrbit(RunSimulation run, float offsetX, float radius)
         {
             int body = TestGame.AddBody(run, offsetX, 0f, radius);

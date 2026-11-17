@@ -93,7 +93,7 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             WorldPresenter world = new WorldPresenter(_config, _bodies, _backdrop, _cameraRig, _bursts, _runs);
             _settingsApplier = new SettingsApplier(settings, _cameraRig, _backdrop, ui.Floating);
             _settingsPresenter = new SettingsPresenter(ui.Settings, settings, _bindings, ui.Dialog);
-            _treePresenter = new TreePresenter(ui.Tree, definition, settings);
+            _treePresenter = new TreePresenter(ui.Tree, definition, settings, _hints);
             _tutorials = new TutorialPresenter(ui.Tutorial, _hints);
             HudPresenter hud = new HudPresenter(ui.Hud, ui.Floating, _config, _cameraRig.Camera, _hints, settings);
             PlayerProfiles profiles = new PlayerProfiles(definition, saves, time, log);

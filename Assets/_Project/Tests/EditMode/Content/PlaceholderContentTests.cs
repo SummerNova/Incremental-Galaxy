@@ -145,5 +145,14 @@ namespace IncrementalGalaxy.Tests.EditMode.Content
 
             Assert.That(affordableAtFirstDiscovery, Is.GreaterThanOrEqualTo(2));
         }
+
+        [Test]
+        public void SkillNodes_AllSayHowTheyAreUsedInARun()
+        {
+            foreach (SkillNodeDef node in _definition.Tree.Nodes)
+            {
+                Assert.That(node.HowTo, Is.Not.Null.And.Not.Empty, $"'{node.Id}' has no line on how it is used or seen in a run.");
+            }
+        }
     }
 }

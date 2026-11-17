@@ -27,6 +27,8 @@ namespace IncrementalGalaxy.Runtime.UI
         private const float NavigationCone = 0.35f;
         private const long GlideFrameMs = 16;
         private const float GlideShare = 0.28f;
+        private const string HelpTitle = "Skill Tree";
+        private const string HelpText = "Pick a node to see what it does. Select it again to buy a level.";
 
         private readonly SkillTreeDef _tree;
         private readonly VisualElement _viewport;
@@ -36,9 +38,7 @@ namespace IncrementalGalaxy.Runtime.UI
         private readonly Label _stardust;
         private readonly Label _elements;
         private readonly Label _bestStage;
-        private readonly Label _detailName;
-        private readonly Label _detailBody;
-        private readonly Label _detailStatus;
+        private readonly SkillDetailCard _detail = new SkillDetailCard();
         private readonly Button _launch;
         private readonly Button _back;
         private IVisualElementScheduledItem _glide;
@@ -52,7 +52,7 @@ namespace IncrementalGalaxy.Runtime.UI
         private SkillNodeElement _lastFocused;
         private Vector2 _dragStart;
         private Vector2 _panStart;
-        private Func<SkillNodeDef, string> _describe;
+        private Func<SkillNodeDef, SkillNodeDetail> _describe;
 
         public SkillTreeView(SkillTreeDef tree)
             : base("tree")
@@ -78,9 +78,7 @@ namespace IncrementalGalaxy.Runtime.UI
             _viewport = Ui.Box("tree__viewport");
             _viewport.Add(_canvas);
 
-            _detailName = Ui.Text("Skill Tree", "detail__name");
-            _detailBody = Ui.Text("Pick a node to see what it does. Select it again to buy a level.", "detail__body");
-            _detailStatus = Ui.Text(string.Empty, "detail__status");
+            _detail.ShowHelp(HelpTitle, HelpText);
 
             Add(_viewport);
             Add(Ui.Box("tree__header").With(
@@ -90,7 +88,7 @@ namespace IncrementalGalaxy.Runtime.UI
                 Ui.Box("tree__spacer"),
                 _back,
                 _launch));
-            Add(Ui.Box("detail").With(_detailName, _detailBody, _detailStatus));
+            Add(_detail);
 
             BuildNodes();
             _viewport.RegisterCallback<WheelEvent>(OnWheel);
@@ -112,7 +110,7 @@ namespace IncrementalGalaxy.Runtime.UI
         protected override Focusable DefaultFocus => _launch;
 
         /// <summary>Updates every node, the lines between them, and the wallet.</summary>
-        public void Refresh(SkillTreeState state, Wallet wallet, string bestStageName, int bestStage, NumberNotation notation, Func<SkillNodeDef, string> describe)
+        public void Refresh(SkillTreeState state, Wallet wallet, string bestStageName, int bestStage, NumberNotation notation, Func<SkillNodeDef, SkillNodeDetail> describe)
         {
             _describe = describe;
             _stardust.text = NumberFormatter.Format(Math.Floor(wallet.Stardust), notation);
@@ -223,17 +221,10 @@ namespace IncrementalGalaxy.Runtime.UI
 
         private void ShowDetail(SkillNodeElement element)
         {
-            if (element.Status == SkillNodeStatus.Hidden)
+            if (_describe != null)
             {
-                _detailName.text = "Unknown";
-                _detailBody.text = "Buy the nodes leading here to reveal it.";
-                _detailStatus.text = string.Empty;
-                return;
+                _detail.Show(_describe(element.Definition));
             }
-
-            _detailName.text = element.Definition.Name;
-            _detailBody.text = element.Definition.Description;
-            _detailStatus.text = _describe != null ? _describe(element.Definition) : string.Empty;
         }
 
         /// <summary>

@@ -285,7 +285,7 @@ namespace IncrementalGalaxy.Editor.Content
             {
                 new SkillNodeDef
                 {
-                    Id = "core", Name = "First Light", Description = "Your pull reaches 0.3 further.",
+                    Id = "core", Name = "First Light", Description = "Your pull reaches 0.3 further.", HowTo = SkillHowTo.For("core"),
                     Branch = SkillBranch.Core, BaseCost = StardustPrice(5d, 0f),
                     Modifiers = new[] { new StatModifier(StatId.GravityReach, StatOp.Add, 0.3f) },
                 },
@@ -400,7 +400,7 @@ namespace IncrementalGalaxy.Editor.Content
             Vector2 position = Position(angle, distance, side);
             return new SkillNodeDef
             {
-                Id = id, Name = name, Description = description, Branch = branch,
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
                 MaxLevel = maxLevel, BaseCost = StardustPrice(cost, distance), CostGrowth = growth,
@@ -413,7 +413,7 @@ namespace IncrementalGalaxy.Editor.Content
             Vector2 position = Position(angle, distance, side);
             return new SkillNodeDef
             {
-                Id = id, Name = name, Description = description, Branch = branch,
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
                 BaseCost = StardustPrice(cost, distance), CostGrowth = 1d,
@@ -427,7 +427,7 @@ namespace IncrementalGalaxy.Editor.Content
             Vector2 position = Position(angle, distance, side);
             return new SkillNodeDef
             {
-                Id = id, Name = name, Description = description, Branch = branch,
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
                 Currency = CurrencyType.Elements, BaseCost = elements, CostGrowth = 1d,
@@ -441,7 +441,7 @@ namespace IncrementalGalaxy.Editor.Content
             Vector2 position = Position(angle, distance, side);
             return new SkillNodeDef
             {
-                Id = id, Name = name, Description = description, Branch = branch,
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
                 X = position.x, Y = position.y,
                 Requires = new[] { requires },
                 Currency = CurrencyType.Elements, BaseCost = elements, CostGrowth = 1d,

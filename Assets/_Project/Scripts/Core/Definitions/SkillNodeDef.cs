@@ -18,6 +18,12 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>What one level does, in plain words.</summary>
         public string Description { get; init; } = string.Empty;
 
+        /// <summary>
+        /// How the player uses it or sees it at work in a run, in one short line. "{move}",
+        /// "{dash}", "{surge}" and "{shockwave}" stand for the player's own controls.
+        /// </summary>
+        public string HowTo { get; init; } = string.Empty;
+
         public SkillBranch Branch { get; init; }
 
         /// <summary>Position on the tree screen, in tree units.</summary>

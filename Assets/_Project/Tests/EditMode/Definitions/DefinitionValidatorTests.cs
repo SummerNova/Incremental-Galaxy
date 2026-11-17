@@ -38,6 +38,24 @@ namespace IncrementalGalaxy.Tests.EditMode.Definitions
         }
 
         [Test]
+        public void Validate_ALessonThatStaysUpForNoTime_IsReported()
+        {
+            GameDefinition definition = TestGame.Create();
+            definition.Lessons.ReadSeconds = 0f;
+
+            AssertHasError(definition, "more than zero seconds");
+        }
+
+        [Test]
+        public void Validate_QuietShorterThanALessonStaysUp_IsReported()
+        {
+            GameDefinition definition = TestGame.Create();
+            definition.Lessons.QuietSeconds = definition.Lessons.ReadSeconds - 1f;
+
+            AssertHasError(definition, "quiet between two lessons");
+        }
+
+        [Test]
         public void Validate_ANodeNobodyCanReach_IsReported()
         {
             SkillTreeDef tree = new SkillTreeDef(new[]

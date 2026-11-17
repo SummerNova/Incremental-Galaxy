@@ -17,6 +17,9 @@ namespace IncrementalGalaxy.Core.Definitions
 
         public SimTuning Tuning { get; init; } = new SimTuning();
 
+        /// <summary>When the game explains its rules during a run.</summary>
+        public LessonTuning Lessons { get; init; } = new LessonTuning();
+
         /// <summary>Stat values before any skill node or stage trait applies.</summary>
         public IReadOnlyDictionary<StatId, float> BaseStats { get; init; } = new Dictionary<StatId, float>();
 

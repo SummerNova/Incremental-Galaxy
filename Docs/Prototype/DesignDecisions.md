@@ -544,3 +544,84 @@ All of it is drawn in code with UI Toolkit's vector painter and the style sheet.
 - Nothing of the project's was logged as an error or exception.
 
 Not checked: moving through the new layout with a controller (the rule that picks the next node is unchanged), a tree drawn at other screen shapes than 16:9, and what Deep Systems looks like in a run with moons of moons.
+
+# Guide pass, 18 Nov 2026 (placeholder design)
+
+The designer asked for "better tutorials that explain wtf is happening in the game". The evidence is in `Research/Genre-Study.md`, Q8. The decision record is ADR 0016. Everything here is placeholder until the vault covers it, and nothing goes in the vault.
+
+It is built in two changes: the lessons taught in a run, and then the screen that lists them.
+
+## What was wrong
+- **Four lines for the whole game.** [[Progression Design]], First Session, lists five. One was about the slingshot, which the danger pass removed. The four left said how to move, that orbiting bodies earn stardust, that red rings are bigger, and what elements are for.
+- **Nothing built since was explained:** rivals and their orange ring, bodies being taken and how to win them back, the orbit filling up, "no room" beside the orbit count, moons of moons, what happens when the clock reaches zero.
+- **Only the first three runs taught anything.** Moons open at the planet stage, which the vault's own pacing table puts in run 7.
+- **Nothing could be read again.** The lines were flags inside the HUD, and no save kept them.
+
+## Decisions
+| What | Was | Now | Why |
+|---|---|---|---|
+| What is explained | 4 rules | 13: flying, the pull, growing, the orbit, orbit slots, no room, moons, rivals, bigger bodies, taken bodies, the clock, elements, the skill tree | Players of comparable games say the purpose of capturing is not understood early, and that some things can only be found by accident (Genre Q8: Drifter Star, Berry Bury Berry). The game already draws its hidden rules (the faint circle, the rings). Each line says what one of those marks means. |
+| Which runs | The first three | Any run. Each rule once for a save, the first time it matters | The vault's own rule without the limit that left later rules unexplained. "Messages shown only when they are needed" (Fan, tip 7). |
+| While it can be seen | A line could come after its moment | A line is given only while the thing is there: a body in orbit, a rival within 7 radii, a taken body that still carries its mark. A moment that passes while another line is up is left for the next time it comes | "Use visuals to teach" (Fan, tip 9): every line names a mark on the screen, so the mark has to be on the screen. The first build kept a moment until there was room for its line. In the play check "Fill the bar to evolve" then came eight seconds after the player had evolved. |
+| Words | Eight or fewer | The same, and a test counts them. The vault's own sentences are used where it has them | Fan, tip 5, and the vault. My first wording ran to sixteen words a line. |
+| How often | A new line once the last has been up 4.5 s | 4.5 s still, for a line about what is happening to the player right now: the controls, a body just taken, a bigger body close, the clock about to run out. A line about how the game works also waits for 12 s since the last line of its kind | "Spread the teaching out", "do not create noise" (Fan, tips 3 and 8), one idea at a time (Portal). In the first play check a save with twelve runs of upgrades was told eight things back to back in 34 seconds. |
+| Too late to read | - | No line starts with less than 4.5 s on the clock | In a play check a line came up 2.6 s before the run ended, and counted as taught. |
+| Elements | A line in the run | On the card for a new stage, which now ends with the vault's sentence. No line in the run | The designer asked for the card, and the run waits for it. The line came up right behind the card and said the same thing. |
+| The skill tree | Opened after the first run, with no word | One line among the discoveries on the first results screen | "The direction of the tree is not understood early" (Genre Q8: Astro Prospector). |
+| Reading it again | Not possible | A screen, "How It Works", from the pause menu and from the hub. It lists every rule with a longer text. One the save has not met yet is a closed line | Some players learn by trying, and others want to read first and again (Genre Q8: Graner Ray). The closed lines keep "the first time it matters" true: nothing is told early, and the player sees how much is left. |
+| Saves from before | - | Marked as having met the skill tree, if a run was finished, and elements, if a new stage was reached. The lines of a run are all given once more | Several of the rules are newer than those saves: taken bodies, ramming, no room. |
+
+### The lines
+"In a run" is the line shown the first time. `{move}` is the player's own keys or stick.
+
+| Rule | In a run | In the guide |
+|---|---|---|
+| Flying | {move} to move. Absorb smaller rocks. | {move} to fly. Anything smaller than you is food: touch it to absorb it and grow. |
+| Your pull | The faint circle is your pull. | The faint circle around you is your pull. Dust inside it drifts in by itself. Bigger food has to be touched, and a big bite chips a little off you. |
+| Growing | Fill the bar to evolve. | What you absorb fills the bar at the top. A full bar evolves you into the next kind of body and adds time to the clock. |
+| Your orbit | Orbiting bodies earn stardust. | A body big enough to keep is caught into orbit when it comes close, instead of being absorbed. Everything in orbit pays stardust for as long as it stays. |
+| Orbit slots | Orbit full. Better bodies replace the weakest. | The orbit count shows bodies held out of slots. With every slot taken, only a clearly better body is caught, and it takes the place of the weakest. |
+| No room | No room: this stage's rings are full. | Bodies orbit on rings, and each stage has only so many. When the rings are full a body is turned away, even with a slot free. Later stages have more rings and reach further. |
+| Moons of moons | Your orbiters catch moons. Those pay too. | Bodies in your orbit catch moons of their own, and each moon pays stardust too. A body that is taken from you goes with its moons. |
+| Rivals | Orange ring: your size. Ram it fast. | An orange ring marks a body about your size, too big to absorb. Hit it fast, or with a dash, and pieces break off for you to absorb or catch. It takes the bodies in your orbit that it touches. |
+| Bigger bodies | Red rings are bigger. Hits cost time. | A red ring marks a body bigger than you. Touching it costs time and mass, and it carries off the bodies in your orbit that it touches. Steer your whole system clear of it. |
+| Taken bodies | Taken! Fly close to pull it back. | A body taken from you circles its taker, ringed in your colour. Fly close and your pull wins it back. Nothing can eat it while it carries the ring. |
+| The clock | Clock at zero ends the run. Earnings stay. | The run ends when the clock runs out. Evolving adds time, and a hit from a bigger body takes some. Everything you earned stays yours. |
+| Elements | (on the card for a new stage) Elements unlock milestones in the skill tree. | Reaching a stage for the first time ever gives elements. They buy the milestones in the skill tree: new abilities and one-time upgrades. |
+| The skill tree | (on the first results screen) Spend stardust in the skill tree. | Between runs, spend stardust in the skill tree. Levels are kept for good, so every run starts stronger than the last. |
+
+## Where this departs from the vault
+- **"For the first three runs"** became "once for each save, in whichever run it first matters". With the limit, a rule met in run 7 was never explained, which is what the designer's brief complains of.
+- **"There's no tutorial screen"** still holds for a player who does not ask: a new player goes straight into a run, and no line stops play. The guide is a screen, and it opens only from the pause menu or the hub.
+- **"Skim the gold band for bonus stardust"** went with the slingshot (ADR 0013).
+- **The texts in the guide are longer than eight words.** They are read on a paused screen by a player who asked, as the how-to lines of the upgrade card are.
+
+## Not built, and why
+- **A scripted first run** that teaches one verb at a time in a safe spot (Genre Q8: Portal). The evidence for it is the strongest in the study. It goes against the vault's "straight into a run", and it is a second mode of the game to keep in step with every rule (ADR 0016, option 2).
+- **Something to watch.** Graner Ray's second group wants a demonstration, and the guide is text. A looping demo needs a second, small simulation, which the upgrade card wants as well (Tree pass, part 1).
+- **A line for each ability.** The card shown when an ability is bought and the how-to line on its node already say what to press.
+- **The wording as data.** It is in code (`Lessons`), where the designer can't edit it in the inspector. The numbers are data.
+
+## Measured
+| What | Before | After |
+|---|---|---|
+| Rules explained | 4 | 13 |
+| Runs in which a rule can be explained | the first 3 | any |
+| EditMode tests | 415 | 446 |
+
+**Checked by breaking it.** The lines that decide what is taught and when were each changed on purpose, 30 changes in five rounds (the reading time, the quiet, the order, every condition, the marking as taught, the save and its upgrade, the card's text, the word count). In every round exactly the tests written for those lines failed: 16, 10, 6, 2 and 3 of them. With the lines back, all 446 pass.
+
+**Played in the editor.** A pilot flew, so nobody was confused by anything. What follows is what the screen said and when.
+- A brand-new save, first run of 66 s. With the clock at 0:59: "WASD to move. Absorb smaller rocks." At 0:53, with three rocks in orbit: "Orbiting bodies earn stardust." At 0:50: "Red rings are bigger. Hits cost time." At 0:41: "Fill the bar to evolve." At 0:29: "Orbit full. Better bodies replace the weakest." On evolving, the card for Dwarf Planet, and after it "Orange ring: your size. Ram it fast." At 0:14: "Clock at zero ends the run. Earnings stay." At 0:11: "The faint circle is your pull." Nothing in the last five seconds. The results screen ended with "Spend stardust in the skill tree."
+- The guide after that run: 10 of 13 met, the other three closed. With a controller the focus walks the rows, the list follows it, and the Back button is one step past the last row. The cancel button closes it, and focus returns to the screen underneath.
+- The second run of that save said nothing: nothing new happened.
+- A third run with a pilot that steers round nothing: a rival took a body about four seconds in, and "Taken! Fly close to pull it back." was up within two seconds.
+- The late-game save, which is from before lessons: the guide read 2 of 13 met. In 60 s of a run it was told eight things, 9 to 12 seconds apart, among them "Your orbiters catch moons. Those pay too." at the black hole stage.
+- A save with 12 runs, with the first build of the lines: the guide opened from the pause menu and the run went on afterwards.
+- Nothing of the project's was logged as an error or exception.
+
+Not checked:
+- **Whether the lines are understood.** No person has read them in play.
+- **"No room"** never came up as a line in a played run. Its moment lasts 1.5 s and has to fall in a quiet stretch. Tests cover the rule.
+- The arrow keys in the guide. The editor ran behind other windows, where it drops keyboard input, so the controller's D-pad was used.
+- The guide at other screen shapes than 16:9.

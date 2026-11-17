@@ -20,6 +20,9 @@ namespace IncrementalGalaxy.Runtime.Config
         [SerializeField] private SkillTreeConfig _skillTree;
         [SerializeField] private SimTuningConfig _tuning;
 
+        [Tooltip("When the game explains its rules during a run: how long a line stays up, how much quiet follows it, and how close or how late a thing must be to be explained.")]
+        [SerializeField] private LessonTuning _lessons = new LessonTuning();
+
         [Tooltip("Stat values before any skill node or stage trait applies.")]
         [SerializeField] private List<StatValueEntry> _baseStats = new List<StatValueEntry>();
 
@@ -53,17 +56,19 @@ namespace IncrementalGalaxy.Runtime.Config
                 BodyTypes = bodyTypes,
                 Tree = _skillTree != null ? _skillTree.ToDefinition() : new SkillTreeDef(new SkillNodeDef[0]),
                 Tuning = _tuning != null ? _tuning.Tuning : new SimTuning(),
+                Lessons = _lessons ?? new LessonTuning(),
                 BaseStats = baseStats,
             };
         }
 
 #if UNITY_EDITOR
-        internal void Configure(List<StageConfig> stages, List<BodyTypeConfig> bodyTypes, SkillTreeConfig skillTree, SimTuningConfig tuning, List<StatValueEntry> baseStats)
+        internal void Configure(List<StageConfig> stages, List<BodyTypeConfig> bodyTypes, SkillTreeConfig skillTree, SimTuningConfig tuning, LessonTuning lessons, List<StatValueEntry> baseStats)
         {
             _stages = stages;
             _bodyTypes = bodyTypes;
             _skillTree = skillTree;
             _tuning = tuning;
+            _lessons = lessons;
             _baseStats = baseStats;
         }
 #endif

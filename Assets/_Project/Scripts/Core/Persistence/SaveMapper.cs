@@ -32,6 +32,7 @@ namespace IncrementalGalaxy.Core.Persistence
                 LastPlayedUtcTicks = profile.LastPlayedUtc.Ticks,
             };
 
+            data.Lessons.AddRange(profile.Learned);
             foreach (KeyValuePair<string, int> pair in profile.Tree.OwnedLevels())
             {
                 data.Nodes.Add(new SaveNodeLevel { Id = pair.Key, Level = pair.Value });
@@ -65,7 +66,7 @@ namespace IncrementalGalaxy.Core.Persistence
             }
 
             int lastStage = Math.Max(0, definition.Stages.Count - 1);
-            return new Profile(wallet, tree, ToUtc(data.CreatedUtcTicks))
+            Profile profile = new Profile(wallet, tree, ToUtc(data.CreatedUtcTicks))
             {
                 BestStage = Math.Clamp(data.BestStage, 0, lastStage),
                 RunsPlayed = Math.Max(0, data.RunsPlayed),
@@ -74,6 +75,20 @@ namespace IncrementalGalaxy.Core.Persistence
                 HasWon = data.HasWon,
                 LastPlayedUtc = ToUtc(data.LastPlayedUtcTicks),
             };
+
+            // A lesson this build does not have is dropped, as an unknown node is.
+            if (data.Lessons != null)
+            {
+                foreach (string lessonId in data.Lessons)
+                {
+                    if (Lessons.WithId(lessonId) != null)
+                    {
+                        profile.Learn(lessonId);
+                    }
+                }
+            }
+
+            return profile;
         }
 
         private static double Sanitize(double value)

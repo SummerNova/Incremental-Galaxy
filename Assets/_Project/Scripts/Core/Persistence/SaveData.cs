@@ -11,7 +11,7 @@ namespace IncrementalGalaxy.Core.Persistence
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int Version = CurrentVersion;
         public double Stardust;
@@ -24,5 +24,8 @@ namespace IncrementalGalaxy.Core.Persistence
         public bool HasWon;
         public long CreatedUtcTicks;
         public long LastPlayedUtcTicks;
+
+        /// <summary>The ids of the lessons the player has been taught. New in version 2.</summary>
+        public List<string> Lessons = new List<string>();
     }
 }

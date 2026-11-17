@@ -50,7 +50,7 @@ namespace IncrementalGalaxy.Editor.Content
             }
 
             GameConfig game = LoadOrCreate<GameConfig>(ProjectPaths.GameConfig);
-            game.Configure(stages, bodies, tree, tuning, PlaceholderContent.BaseStats());
+            game.Configure(stages, bodies, tree, tuning, new LessonTuning(), PlaceholderContent.BaseStats());
             EditorUtility.SetDirty(game);
             AssetDatabase.SaveAssets();
 

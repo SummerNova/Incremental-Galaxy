@@ -19,7 +19,7 @@ MonoBehaviour:
   _realMassStartKg: 2.4e+30
   _realMassEndKg: 4.6e+30
   _massFactor: 140
-  _growthCost: 663.552
+  _growthCost: 1025.7233
   _elementsAward: 3
   _galaxyTarget: 0
   _growsOrbitSlots: 0

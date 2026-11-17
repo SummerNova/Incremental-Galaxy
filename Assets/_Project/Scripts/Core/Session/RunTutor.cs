@@ -43,11 +43,18 @@ namespace IncrementalGalaxy.Core.Session
         /// <summary>The run's clock when the last lesson about how the game works was taught.</summary>
         private float _lastUnhurriedAt = float.NegativeInfinity;
 
+        /// <summary>How many of the lessons a run can teach are still to be taught. At none, the tutor does no work.</summary>
+        private int _leftToTeach;
+
         /// <summary>A tutor teaches one run. The profile remembers what has been taught from run to run.</summary>
         public RunTutor(Profile profile, LessonTuning tuning)
         {
             _profile = profile ?? throw new ArgumentNullException(nameof(profile));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
+            for (int i = 0; i < ByUrgency.Length; i++)
+            {
+                _leftToTeach += IsToTeach(ByUrgency[i]) ? 1 : 0;
+            }
         }
 
         /// <summary>
@@ -59,6 +66,11 @@ namespace IncrementalGalaxy.Core.Session
             if (run == null)
             {
                 throw new ArgumentNullException(nameof(run));
+            }
+
+            if (_leftToTeach == 0)
+            {
+                return null;
             }
 
             RunState state = run.State;
@@ -77,6 +89,7 @@ namespace IncrementalGalaxy.Core.Session
             {
                 if (_isThere[i] && _profile.Learn(ByUrgency[i]))
                 {
+                    _leftToTeach--;
                     _lastTaughtAt = now;
                     if (i >= UrgentCount)
                     {

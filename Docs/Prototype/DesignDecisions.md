@@ -103,6 +103,18 @@ The designer asked: "study how it feels, and figure out what's wrong. The orbiti
 | Moons of moons | Three levels from the start | None as an Asteroid or Dwarf Planet, one level from Rocky Planet on, none in the galaxy | With moons kept, three levels gave a first-run player 23 bodies around 3 slots. Moons of moons are also not known to exist (Orbits B1: the Hill sphere of a moon is small). |
 | Slot growth from Black Hole on | 4 per doubling of mass | 1 | With moons kept, 4 gave hundreds of bodies within a minute. |
 
+### After an independent review
+A review of the orbit work found places where the code did not do what the rules above say. Each is fixed, with a test that failed first.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| A body in the step it is captured | Could merge at once with a body it landed on | Can't collide with the player's others until it has travelled to its place | The player caught a body and lost one in the same instant. Bodies that share an orbit trade places without touching (Orbits B6). This was also most of the churn the probe measured: in 25 s of gathering mid game, 31 bodies gained and 13 lost before, 7 gained and none lost after. |
+| Whether a body fits | Remembered by size for the rest of the step, and one body's answer was given to another | Every attempt is tried where rings are kept clear | A body with moons pushes its ring outward, and the longer ring holds more. Sixteen bodies fill a ring that still takes a seventeenth with a moon (tested). |
+| Two bodies merging past the size limit in a full system | One body, and the mass over the limit, were lost | They split back into the two places they had | Nothing should vanish without a cause the player can see. |
+| A moon that brings moons of its own | Could end up deeper than moons may go | Is only taken where the depth allows | How deep moons go is something the player earns by stage. |
+| When a rival looks for food | By its place in the body store, which shifts whenever a body stored before it is removed | By its own fixed number, once in eight steps | Some rivals never looked, and others turned eight times too fast. It does not change the pace: with the old schedule and every other fix, 18 to 24 runs. With the new one, 20 to 23. |
+| A body caught in the galaxy | Jumped by up to 12% of its distance on its next step | Stays where it was caught | It is seated on the round orbit that its place on the oval is drawn from. |
+
 ### Pacing
 | What | Was | Now | Why |
 |---|---|---|---|
@@ -116,6 +128,7 @@ Keeping moons changed the economy twice over: the orbit is always full, and the 
 |---|---|---|---|
 | Base mass gain | 3.5 | 2.5 | 3.5 was set when the first run barely reached Dwarf Planet. It now does at 18 to 33 s. At 2.5 it does at 20 to 28 s, still the "quick first win". |
 | Growth cost per stage | 3 times the stage before | 4 times for the first two steps, then 2.5 times | The early stages went by in two runs. The later ones need less of a step than the early ones, because the tree's mass upgrades come late and cost a lot. A flat 4 left the simulation at the Star stage after 25 runs. |
+| Growth cost per stage, after the review fixes | 4 times, then 2.5 times | 3.4 times for the first two steps, then 2.4 times | A capture used to merge at once with a body it landed on. The merged body outgrew its limit, split, and the overflow fell into the player: a stream of mass the player did nothing for. With that gone the middle stages took two to three runs longer (Gas Giant first reached in run 7 to 8, where it had been run 4 to 6), and the playthrough 20 to 23 runs. At 3.4 and 2.4 it takes 16 to 17. |
 
 ## Not changed, and why
 - **One big body to a ring.** [[Run Design]] says a body with significant mass is alone in its ring. With rings bounded for the view, that would cap a system at three or four big bodies. Bodies are sorted by the room they need instead. Design question 25.
@@ -124,36 +137,43 @@ Keeping moons changed the economy twice over: the orbit is always full, and the 
 - **What bigger bodies do to moons.** They still take every moon they touch. That is the next pass.
 
 ## Measured
-All from the feel probe, the step timer and the playthrough simulator (`Logs/feel.txt`, `Logs/timing.txt`, `Logs/balance.txt`), against the targets in `Playtest-2026-11-17.md`.
+All from the feel probe, the step timer and the playthrough simulator (`Logs/feel.txt`, `Logs/timing.txt`, `Logs/balance.txt`), against the targets in `Playtest-2026-11-17.md`. The "after" column is the pass as merged, with the review fixes in.
 
 | Target | Before | After |
 |---|---|---|
-| Moons lost in 8 s at rest, nothing dangerous near: 0 | 10 (mid game), 197 (late) | 0 (new player, 3 kept of 3). In the later profiles every loss at rest comes with a bigger body passing through. |
-| Orbit's reach over the view's half height: 0.3 to 0.6 | 0.45 to 1.4 | 0.27 to 0.61 across all four profiles |
+| Moons lost in 8 s at rest, nothing dangerous near: 0 | 10 (mid game), 197 (late) | 0 (new player, 3 kept of 3 through every phase of the probe). In the later profiles every loss at rest comes with a bigger body passing through. |
+| Orbit's reach over the view's half height: 0.3 to 0.6 | 0.45 to 1.4 | 0.29 to 0.65 across all four profiles |
 | Bodies off screen: 0% | up to 28% | 0% |
-| Lopsidedness at rest: under 0.15 | 0.1 to 0.8 | 0.07 to 0.11 for a new player. 0.07 to 0.20 later, once the system is left alone |
-| Radial swing at rest: under 0.03, or the stage's own shape | 0.04 to 0.17 | 0.02 to 0.04 for a new player. Up to 0.12 later, where bodies are still travelling to their places, and in the galaxy, whose ovals are 0.12 by design |
-| Swing while moving shows, and settles | 0.11 to 0.24, never settled | 0.01 to 0.15 |
-| A turn of the inner ring: 3 to 10 s | 12 to 30 s late on | 2.5 s on the innermost ring, 5 s on the second. The innermost is a little quicker than the target |
+| Lopsidedness at rest: under 0.15 | 0.1 to 0.8 | 0.03 to 0.08 for a new player. 0.01 to 0.22 later, once the system is left alone, and up to 0.46 while a galaxy is still forming |
+| Radial swing at rest: under 0.03, or the stage's own shape | 0.04 to 0.17 | 0.01 to 0.04 for a new player. Up to 0.14 later, where bodies are still travelling to their places, and in the galaxy, whose ovals are 0.12 by design |
+| Swing while moving shows, and settles | 0.11 to 0.24, never settled | 0.02 to 0.17 |
+| A turn of the inner ring: 3 to 10 s | 12 to 30 s late on | 2.7 s on the innermost ring, 5 s on the second. The innermost is a little quicker than the target |
 | Evolutions in the first 2 s of a run: 0 | 2 with the whole tree | 0. The first comes at 5.0 s |
-| Shortest stage with the whole tree: 4 s or more | 0 s | 5 s (5.0, 9.9, 14.9, 19.9, 25.1, 30.3, 35.8) |
-| A careful pilot loses under a third as many moons as a careless one | the same (156 against 162) | Mid game 54 against 152. Late game 190 against 320. Not there yet: the danger pass |
-| Time of one step in the heaviest scene | 13.3 ms, with nothing bounding it | 2.6 ms |
+| Shortest stage with the whole tree: 4 s or more | 0 s | 5 s (5.0, 9.9, 14.9, 19.9, 25.1, 30.3, 35.6) |
+| A careful pilot loses under a third as many moons as a careless one | the same (156 against 162) | Mid game 10 against 117: met. In the galaxy 2,703 against 3,076: not met. Bigger bodies eat a galaxy's stars whatever the pilot does. That is the danger pass |
+| Time of one step in the heaviest scene | 13.3 ms, with nothing bounding it | 2.5 ms |
 
 Bodies overlapping each other, which the playtest put at up to 15%:
-- at rest, once captures stop: 0 to 3%;
-- while the autopilot is capturing fast: 24% mid game and up to 86% late. New captures arrive where the player catches them and travel to their places from there, so a busy system is crowded for a few seconds. In the galaxy stars overlap by design.
+- at rest: 0% for a new player, and 7 to 19% mid game, where the last captures are still travelling to their places;
+- while the autopilot is capturing fast: 24% mid game. New captures arrive where the player catches them and travel to their places from there, so a busy system is crowded for a few seconds;
+- in the galaxy stars overlap by design: 56 to 87%.
 
-**The playthrough:** 17 to 20 runs, 44 to 54 minutes, where the vault asks for 15 to 16 runs and about 40. Every run buys at least 3 upgrades until the tree is nearly full. The first run reaches Dwarf Planet at 20 s. Two or three of the runs are spent at the last stage, where bigger bodies keep eating the galaxy as it forms. I stopped here rather than tune around a rule the next pass changes.
+**The playthrough:** 16 to 17 runs, 41 to 45 minutes, where the vault asks for 15 to 16 runs and about 40. Every run buys at least 3 upgrades until the tree is full. The first run reaches Dwarf Planet at 22 to 27 s. Two to four of the runs are spent at the last stage, where bigger bodies keep eating the galaxy as it forms.
+
+The simulator plays three seeds, and they differ by more than I had assumed. Two builds that were the same on average (the rivals' two schedules, above) gave 20, 23 and 21 runs with one and 24, 18 and 21 with the other. A result is good to about two runs, and the balance pass needs more seeds.
 
 | Stage first reached | Run |
 |---|---|
 | Dwarf Planet | 1 |
 | Rocky Planet | 2 |
-| Gas Giant | 4 to 6 |
+| Gas Giant | 6 |
 | Star | 8 to 9 |
-| Neutron Star | 12 to 15 |
-| Black Hole | 14 to 16 |
-| Supermassive Black Hole | 15 to 17 |
+| Neutron Star | 10 to 12 |
+| Black Hole | 12 to 14 |
+| Supermassive Black Hole | 13 to 15 |
+
+**Still too fast late on.** With thirteen runs of upgrades, a run passes each of the first seven stages in 5 s, the least the feeding rate allows. The brief asks not to "evolve instantly without me doing anything". The feeding rate holds the floor, but a floor is not pacing. Design question 23.
 
 **Played in the editor:** a late-game save through every stage, and a new save's first minute, with frames captured along the way. The rings read as rings, the player's own bodies read apart from loose ones by their glow and by what they have become, and the galaxy forms as an oval disc of about 450 stars within 50 seconds of reaching the last stage. Two things the frames show that are not fixed here: stars glow so much that a ring of them washes out, and bigger bodies still fill the screen.
+
+Played again after the review fixes: the late-game save for 92 s, from Dwarf Planet to a galaxy of 354 stars, and the near-new save for 55 s, with eight frames between them. Nothing was logged as an error. The count in the corner read "27/33 no room" at the Star stage, where four rings of planets with moons were full with six slots left. A new player's three rocks sat evenly round one ring.

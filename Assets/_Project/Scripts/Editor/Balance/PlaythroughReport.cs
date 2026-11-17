@@ -30,7 +30,11 @@ namespace IncrementalGalaxy.Editor.Balance
 
         public bool Won { get; }
 
-        /// <summary>True when the playthrough was stopped because its runs had stopped changing anything.</summary>
+        /// <summary>
+        /// True when the playthrough was stopped because run after run bought nothing and
+        /// reached no new stage. It says the pacing broke down there, not that the game could
+        /// never be won: the stardust saved over those runs might still buy something later.
+        /// </summary>
         public bool Stalled { get; }
 
         /// <summary>How many skill levels the tree holds in all.</summary>
@@ -81,6 +85,10 @@ namespace IncrementalGalaxy.Editor.Balance
             PlaythroughRun last = Runs[Runs.Count - 1];
             text.AppendLine(FormattableString.Invariant(
                 $"seed {Seed}: {Verdict} after {Runs.Count} runs, {RunSeconds / 60f:0.0} min in runs, about {EstimatedMinutes:0} min played, {last.LevelsOwned}/{TotalLevels} skill levels"));
+            if (Stalled)
+            {
+                text.AppendLine("  stopped early: its last runs bought nothing and reached no new stage");
+            }
 
             int[] first = FirstRunPerStage(definition.Stages.Count);
             float elapsed = 0f;

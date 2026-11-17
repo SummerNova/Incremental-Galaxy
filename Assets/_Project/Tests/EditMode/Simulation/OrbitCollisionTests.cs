@@ -1,6 +1,7 @@
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Stats;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
@@ -51,7 +52,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.OrbitCount, Is.EqualTo(1));
-            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.3536f).Within(Tolerance));
+            Assert.That(run.Bodies.Radii[TestGame.TheOnly(run, BodyPhase.Orbiting)], Is.EqualTo(0.3536f).Within(Tolerance));
         }
 
         [Test]
@@ -139,6 +140,27 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Assert.That(run.State.OrbitCount, Is.EqualTo(0));
             Assert.That(run.Bodies.Count, Is.EqualTo(1));
             Assert.That(run.Bodies.Radii[0], Is.EqualTo(0.9487f).Within(Tolerance), "The rival takes the moon's area.");
+        }
+
+        [Test]
+        public void Merge_BiggerBodyTouchingAMoonFarOutsideTheLanes_StillTakesIt()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create());
+            int moon = TestGame.AddBody(run, 2.0f, 0f, 0.3f);
+            TestGame.Settle(run);
+
+            // Its orbit is three times wider than the one lane, as a body's is for a moment
+            // when a system has just lost its outer lanes. It is still the player's to lose.
+            run.Bodies.Orbit[moon] = KeplerOrbit.Circular(7f, 0f);
+            TestGame.Tick(run, 1);
+
+            // The body that reaches it is so big that its centre is far from the moon, where
+            // the moon's own look around does not find it. Only its size brings it this close.
+            Vec2 outward = (run.Bodies.Positions[moon] - run.Player.Position).Normalized;
+            run.Bodies.Add(run.Bodies.Positions[moon] + (outward * 3f), Vec2.Zero, 3f, TestGame.PlainType, 0.5f);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.State.OrbitCount, Is.EqualTo(0));
         }
     }
 }

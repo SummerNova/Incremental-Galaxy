@@ -17,6 +17,12 @@ namespace IncrementalGalaxy.Core.Simulation.Orbits
     {
         private const float MinRadius = 0.0001f;
 
+        /// <summary>Newton steps taken to undo a warp. Each roughly squares the error, so six leave none to see.</summary>
+        private const int UnwarpSteps = 6;
+
+        /// <summary>The least slope a Newton step divides by, so ovals stretched close to crossing can't throw it off.</summary>
+        private const float MinSlope = 0.1f;
+
         private readonly float _twist;
         private readonly float _patternAngle;
         private readonly float _innerRadius;
@@ -88,6 +94,38 @@ namespace IncrementalGalaxy.Core.Simulation.Orbits
 
             float fromLongAxis = MathF.Atan2(offset.Y, offset.X) - OvalAngle(size);
             return offset * (1f + (Oval * MathF.Cos(2f * fromLongAxis)));
+        }
+
+        /// <summary>
+        /// The reverse of <see cref="Warp"/> for a round orbit: where on its orbit a body seen
+        /// at "place" sits, so that warping that spot puts it back at "place". A body caught
+        /// where it is seen is seated there, so it doesn't jump when its oval is first applied.
+        /// </summary>
+        public Vec2 Unwarp(Vec2 place)
+        {
+            float distance = place.Length;
+            if (Oval <= 0f || distance < MinRadius)
+            {
+                return place;
+            }
+
+            // Solves size * (1 + oval * cos(2 * (angle - OvalAngle(size)))) = distance for the
+            // orbit's size by Newton's method. Ovals that don't cross make the left side rise
+            // with size, so there is one answer, and it lies between the oval's two extremes.
+            float angle = MathF.Atan2(place.Y, place.X);
+            float smallest = distance / (1f + Oval);
+            float largest = distance / (1f - Oval);
+            float size = distance;
+            for (int step = 0; step < UnwarpSteps; step++)
+            {
+                float fromLongAxis = 2f * (angle - OvalAngle(size));
+                float stretch = 1f + (Oval * MathF.Cos(fromLongAxis));
+                float slope = stretch - (2f * Oval * _twist * MathF.Sin(fromLongAxis));
+                size -= ((size * stretch) - distance) / MathF.Max(slope, MinSlope);
+                size = Math.Clamp(size, smallest, largest);
+            }
+
+            return place * (size / distance);
         }
 
         /// <summary>

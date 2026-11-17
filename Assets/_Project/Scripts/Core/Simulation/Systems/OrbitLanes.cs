@@ -20,38 +20,45 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class OrbitLanes
     {
+        /// <summary>Stands for "no body" where a body's index is asked for.</summary>
+        internal const int NoBody = -1;
+
         private const float TwoPi = 2f * MathF.PI;
         private const float MinMeanMotion = 0.0001f;
         private const float MinFootprint = 0.0001f;
         private const float MinTightness = 0.1f;
         private const float MinLaneRatio = 1.01f;
-        private const int NoBody = -1;
+        private const float NoFootprint = -1f;
 
-        /// <summary>Slack when comparing how much is squeezed in, so rounding never reads as "no room".</summary>
-        private const float SqueezeSlack = 0.0001f;
-
-        /// <summary>
-        /// Seconds a body travelling to its place round its own lane stays unable to collide
-        /// with the player's others after it last needed to. Long enough to come back onto its
-        /// lane, and much shorter than the grace of a body moving to another lane.
-        /// </summary>
-        internal const float TravelGraceSeconds = 0.5f;
+        /// <summary>Slack when comparing how much does not fit, so rounding never reads as "no room".</summary>
+        private const float FitSlack = 0.0001f;
 
         private readonly List<float> _radii = new List<float>(16);
         private readonly List<int> _sorted = new List<int>(64);
         private readonly List<float> _widths = new List<float>(64);
-        private readonly List<float> _joined = new List<float>(16);
         private readonly List<float> _trial = new List<float>(64);
         private readonly List<Lane> _lanes = new List<Lane>(16);
         private readonly List<int> _members = new List<int>(64);
-        private readonly FootprintOrder _byFootprint = new FootprintOrder();
-        private readonly LongitudeOrder _byLongitude = new LongitudeOrder();
+
+        // Sorting through a delegate made once allocates nothing. Sorting through a comparer
+        // object does: the list wraps it in a new delegate on every call.
+        private readonly Comparison<int> _byFootprint;
+        private readonly Comparison<int> _byLongitude;
+        private BodyStore _sorting;
+        private int _footprintDirection = 1;
         private float[] _footprint = new float[256];
         private float[] _target = new float[256];
         private float[] _errors = new float[64];
-        private float _squeezed;
-        private float _smallestMisfit = float.MaxValue;
-        private float _smallestGrowthMisfit = float.MaxValue;
+        private int _measured;
+        private int _sweepsWhenAssigned;
+        private float _overflow;
+        private float _discMisfit = float.MaxValue;
+
+        public OrbitLanes()
+        {
+            _byFootprint = CompareFootprint;
+            _byLongitude = CompareLongitude;
+        }
 
         /// <summary>The radii of the lanes around the player, innermost first.</summary>
         public IReadOnlyList<float> Radii => _radii;
@@ -68,10 +75,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return _target[index];
         }
 
-        /// <summary>How much room a body takes: its own radius, or the reach of its moons when it has any.</summary>
-        public float Footprint(int index)
+        /// <summary>
+        /// How much room a body took when the lanes were last worked out: its own radius, or the
+        /// reach of its moons when it had any. False for a body added since, and after a sweep
+        /// has moved the bodies about.
+        /// </summary>
+        public bool TryMeasured(BodyStore bodies, int index, out float footprint)
         {
-            return _footprint[index];
+            bool isKnown = index < _measured && bodies.Sweeps == _sweepsWhenAssigned;
+            footprint = isKnown ? _footprint[index] : 0f;
+            return isKnown;
         }
 
         /// <summary>
@@ -97,28 +110,35 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 _target = new float[bodies.Count * 2];
             }
 
+            _sweepsWhenAssigned = bodies.Sweeps;
             MeasureFootprints(bodies, tuning, moons, depth, deepest);
             AssignPlayerLanes(ctx, orbiting);
             AssignMoonLanes(bodies, tuning, moons);
+            _discMisfit = float.MaxValue;
             IsPacked = !HasRoomFor(ctx, OrbitRings.SmallestCapture(ctx));
         }
 
         /// <summary>
-        /// True when a body needing this much room would fit into the player's system without
-        /// anything being squeezed in: along a lane, or on a new lane within the stage's reach.
+        /// True when one more body needing this much room would fit into the player's system:
+        /// along a lane, or on a new lane within the stage's reach.
         /// </summary>
         public bool HasRoomFor(SimContext ctx, float footprint)
         {
-            // What is too big for the system stays too big until the lanes are next worked out.
-            if (footprint >= _smallestMisfit)
+            // In a disc the lanes sit by their ratio whatever is on them, so a disc with no room
+            // for a body has none for a bigger one. It is not tried again until the lanes are
+            // next worked out: a full disc has hundreds of bodies, and as many pass through it
+            // every step. Where lanes are kept clear every body is tried, because there a big
+            // body pushes its lane outward, and the longer lane can hold what the short one could not.
+            bool isDisc = !ctx.CurrentStage.Orbits.KeepsLanesClear;
+            if (isDisc && footprint >= _discMisfit)
             {
                 return false;
             }
 
-            bool fits = Fits(ctx, NoBody, footprint);
-            if (!fits)
+            bool fits = Fits(ctx, NoBody, NoBody, footprint, NoFootprint);
+            if (isDisc && !fits)
             {
-                _smallestMisfit = footprint;
+                _discMisfit = footprint;
             }
 
             return fits;
@@ -126,62 +146,100 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         /// <summary>
         /// True when a body in the player's orbit could come to need this much room, by gaining
-        /// a moon say, without anything being squeezed in. It also answers whether a new body
-        /// could take that body's place.
+        /// a moon say. It also answers whether a new body could take that body's place.
+        /// "leaving" is a body that leaves the player's orbit in the same move, such as a
+        /// sibling that becomes the moon.
         /// </summary>
-        public bool HasRoomToGrow(SimContext ctx, int body, float footprint)
+        public bool HasRoomToGrow(SimContext ctx, int body, float footprint, int leaving = NoBody)
         {
-            // As for a new body: a size that did not fit is not tried again this step.
-            if (footprint >= _smallestGrowthMisfit)
-            {
-                return false;
-            }
-
-            bool fits = Fits(ctx, body, footprint);
-            if (!fits)
-            {
-                _smallestGrowthMisfit = footprint;
-            }
-
-            return fits;
+            return Fits(ctx, body, leaving, footprint, NoFootprint);
         }
 
-        /// <summary>Tells the lanes a body has joined the player's orbit since they were last worked out.</summary>
-        public void NoteJoined(float footprint)
+        /// <summary>True when a body in the player's orbit could become two bodies that need this much room each.</summary>
+        public bool HasRoomToSplit(SimContext ctx, int body, float oneHalf, float otherHalf)
         {
-            _joined.Add(footprint);
+            return Fits(ctx, body, NoBody, oneHalf, otherHalf);
         }
 
         /// <summary>
-        /// Packs the system again with one footprint added, or with one body's footprint
-        /// changed, and compares what had to be squeezed in with what is squeezed in now.
+        /// Tells the lanes a body has joined the player's orbit since they were last worked out.
+        /// It has no place in them yet, only a share of the room.
         /// </summary>
-        private bool Fits(SimContext ctx, int changed, float footprint)
+        public void NoteJoined(SimContext ctx, int body, float footprint)
+        {
+            bool biggestFirst = ctx.CurrentStage.Orbits.HeaviestInside;
+            int at = 0;
+            while (at < _widths.Count && !IsBefore(footprint, _widths[at], biggestFirst))
+            {
+                at++;
+            }
+
+            _widths.Insert(at, footprint);
+            _sorted.Insert(at, body);
+        }
+
+        /// <summary>
+        /// Packs the system again with up to two bodies' footprints taken out and up to two
+        /// footprints put in, and compares what does not fit with what did not fit when the
+        /// lanes were worked out. Bodies that have left the player's orbit since are left out.
+        /// </summary>
+        private bool Fits(SimContext ctx, int without, int alsoWithout, float first, float second)
         {
             OrbitRegime regime = ctx.CurrentStage.Orbits;
+            BodyStore bodies = ctx.Bodies;
+            bool biggestFirst = regime.HeaviestInside;
+            if (second != NoFootprint && IsBefore(second, first, biggestFirst))
+            {
+                (first, second) = (second, first);
+            }
+
+            // After a sweep the indices kept here may point at other bodies, so none is trusted,
+            // and every footprint stays in. That can only make the answer more careful.
+            bool canTellWhoIsWho = bodies.Sweeps == _sweepsWhenAssigned;
             _trial.Clear();
             for (int s = 0; s < _sorted.Count; s++)
             {
-                if (_sorted[s] != changed)
+                int body = _sorted[s];
+                bool isOut = canTellWhoIsWho && (bodies.Phase[body] != BodyPhase.Orbiting || body == without || body == alsoWithout);
+                if (isOut)
                 {
-                    _trial.Add(_widths[s]);
+                    continue;
                 }
+
+                // The widths are in packing order already, so the new ones are slipped in as it passes their place.
+                float width = _widths[s];
+                while (first != NoFootprint && IsBefore(first, width, biggestFirst))
+                {
+                    _trial.Add(first);
+                    first = second;
+                    second = NoFootprint;
+                }
+
+                _trial.Add(width);
             }
 
-            _trial.AddRange(_joined);
-            _trial.Add(footprint);
-            _trial.Sort();
-            if (regime.HeaviestInside)
+            if (first != NoFootprint)
             {
-                _trial.Reverse();
+                _trial.Add(first);
             }
 
-            return Pack(regime, ctx.Tuning, ctx.OrbitShape, _trial, null) <= _squeezed + SqueezeSlack;
+            if (second != NoFootprint)
+            {
+                _trial.Add(second);
+            }
+
+            return Pack(regime, ctx.Tuning, ctx.OrbitShape, _trial, null) <= _overflow + FitSlack;
+        }
+
+        private static bool IsBefore(float footprint, float other, bool biggestFirst)
+        {
+            return biggestFirst ? footprint > other : footprint < other;
         }
 
         /// <summary>A host takes the room of its moons' lane, so the deepest moons are measured first.</summary>
         private void MeasureFootprints(BodyStore bodies, SimTuning tuning, List<int> moons, int[] depth, int deepest)
         {
+            _measured = bodies.Count;
             for (int i = 0; i < bodies.Count; i++)
             {
                 _footprint[i] = bodies.Rad[i];
@@ -210,7 +268,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             OrbitShape shape = ctx.OrbitShape;
             _sorted.Clear();
             _sorted.AddRange(orbiting);
-            _byFootprint.Set(bodies, _footprint, regime.HeaviestInside);
+            _sorting = bodies;
+            _footprintDirection = regime.HeaviestInside ? -1 : 1;
             _sorted.Sort(_byFootprint);
             _widths.Clear();
             for (int s = 0; s < _sorted.Count; s++)
@@ -218,10 +277,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 _widths.Add(_footprint[_sorted[s]]);
             }
 
-            _joined.Clear();
-            _smallestMisfit = float.MaxValue;
-            _smallestGrowthMisfit = float.MaxValue;
-            _squeezed = Pack(regime, tuning, shape, _widths, _lanes);
+            _overflow = Pack(regime, tuning, shape, _widths, _lanes);
 
             _radii.Clear();
             float reach = 1f;
@@ -229,7 +285,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             {
                 Lane lane = _lanes[l];
                 _radii.Add(lane.Radius);
-                reach = MathF.Max(reach, OuterEdge(tuning, shape, lane.Radius, lane.Largest));
+                reach = MathF.Max(reach, OuterEdge(tuning, shape, lane.Radius, lane.Biggest));
                 Space(bodies, tuning, _sorted, lane.Start, lane.End, l, lane.Radius, OrbitRings.PlayerGravity(ctx, lane.Radius));
             }
 
@@ -237,66 +293,83 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// Deals footprints, in the order given, out into lanes. Returns the total footprint
-        /// that had to be squeezed into a lane with no room for it, and fills "lanes" when given.
+        /// Deals footprints, in the order given, out into lanes, and fills "lanes" when given.
+        /// Returns how much does not fit, which is 0 when everything does:
+        /// - how far a lane's first body pokes past the system's reach;
+        /// - the footprint of any other body its lane could not widen for without passing it;
+        /// - half of what a lane holds beyond the share of its length it may fill.
         /// It reads nothing but its arguments, so it can also try out a change before it is made.
         /// </summary>
         private static float Pack(OrbitRegime regime, SimTuning tuning, in OrbitShape shape, List<float> widths, List<Lane> lanes)
         {
             lanes?.Clear();
-            float previousRadius = 0f;
-            float previousLargest = 0f;
-            float radius = 0f;
-            float largest = 0f;
-            float used = 0f;
-            float squeezed = 0f;
-            int laneStart = 0;
-            int closed = 0;
             int lastLane = Math.Max(1, regime.MaxLanes) - 1;
             float fill = tuning.OrbitLaneFill * shape.Crowding;
-            for (int s = 0; s < widths.Count; s++)
+            float previousRadius = 0f;
+            float previousLargest = 0f;
+            float overflow = 0f;
+            int start = 0;
+            for (int lane = 0; start < widths.Count; lane++)
             {
-                // A body joins the lane being filled while there is room along it and the lane,
-                // widened for it, stays within the system's reach.
-                float footprint = widths[s];
-                float widened = MathF.Max(largest, footprint);
-                float widenedRadius = LaneRadius(regime, tuning, shape, previousRadius, previousLargest, widened);
-                bool hasRoom = used + (2f * footprint) <= TwoPi * widenedRadius * fill;
-                bool isInReach = OuterEdge(tuning, shape, widenedRadius, widened) <= regime.MaxReach;
-                if (s == 0 || (hasRoom && isInReach))
+                // The last lane the system may have takes everything that is left.
+                bool isLastLane = lane >= lastLane;
+                float radius = 0f;
+                float largest = 0f;
+                float biggest = 0f;
+                float used = 0f;
+                int next = start;
+                for (; next < widths.Count; next++)
                 {
-                    largest = widened;
-                    radius = widenedRadius;
+                    // A body joins the lane while there is room along it and the lane, widened
+                    // for it, stays within the system's reach.
+                    float footprint = widths[next];
+                    bool isFirst = next == start;
+                    float widened = MathF.Max(largest, footprint);
+                    float widenedRadius = LaneRadius(regime, tuning, shape, previousRadius, previousLargest, widened);
+                    float edge = OuterEdge(tuning, shape, widenedRadius, widened);
+                    bool isInReach = edge <= regime.MaxReach;
+                    bool hasRoom = used + (2f * footprint) <= TwoPi * widenedRadius * fill;
+                    if (!isFirst && !isLastLane && !(hasRoom && isInReach))
+                    {
+                        // Otherwise it opens the next lane, if that one stays in reach. If not,
+                        // it has to stay here. A smaller body after it may still open that lane.
+                        float nextRadius = LaneRadius(regime, tuning, shape, radius, largest, footprint);
+                        if (OuterEdge(tuning, shape, nextRadius, footprint) <= regime.MaxReach)
+                        {
+                            break;
+                        }
+                    }
+
+                    if (isInReach || isFirst)
+                    {
+                        // A lane sits where its first body needs it, whatever that reaches.
+                        largest = widened;
+                        radius = widenedRadius;
+                        overflow += MathF.Max(0f, edge - regime.MaxReach);
+                    }
+                    else
+                    {
+                        // The lane can't widen for it, so it sits on the lane as that stands.
+                        overflow += footprint;
+                    }
+
+                    biggest = MathF.Max(biggest, footprint);
                     used += 2f * footprint;
-                    continue;
                 }
 
-                // Otherwise it opens the next lane, if the system may have one and it stays in reach.
-                float nextRadius = LaneRadius(regime, tuning, shape, radius, largest, footprint);
-                if (closed < lastLane && OuterEdge(tuning, shape, nextRadius, footprint) <= regime.MaxReach)
+                // One body alone always has room on its lane, however short the lane is.
+                if (next - start > 1)
                 {
-                    lanes?.Add(new Lane(laneStart, s, radius, largest));
-                    closed++;
-                    previousRadius = radius;
-                    previousLargest = largest;
-                    laneStart = s;
-                    largest = footprint;
-                    radius = nextRadius;
-                    used = 2f * footprint;
-                    continue;
+                    overflow += MathF.Max(0f, (used - (TwoPi * radius * fill)) * 0.5f);
                 }
 
-                // No room is left to grow into: it squeezes into the last lane as that stands.
-                squeezed += footprint;
-                used += 2f * footprint;
+                lanes?.Add(new Lane(start, next, radius, biggest));
+                previousRadius = radius;
+                previousLargest = largest;
+                start = next;
             }
 
-            if (widths.Count > laneStart)
-            {
-                lanes?.Add(new Lane(laneStart, widths.Count, radius, largest));
-            }
-
-            return squeezed;
+            return overflow;
         }
 
         /// <summary>How far from the player the bodies of a lane reach at rest: the lane's furthest point, its play and its biggest body.</summary>
@@ -388,7 +461,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
-            _byLongitude.Set(bodies);
+            _sorting = bodies;
             _members.Sort(_byLongitude);
             if (_errors.Length < count)
             {
@@ -427,7 +500,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     // A body far from its place travels there on a phasing orbit, well off its
                     // lane. It crosses other lanes on the way, so until it arrives it can't
                     // collide with the player's other bodies.
-                    bodies.Transit[body] = MathF.Max(bodies.Transit[body], TravelGraceSeconds);
+                    bodies.Transit[body] = MathF.Max(bodies.Transit[body], tuning.OrbitTravelGraceSeconds);
                 }
 
                 float most = bodies.Transit[body] > 0f ? tuning.OrbitTransitLift : tuning.OrbitPhaseLift;
@@ -441,67 +514,43 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return wrapped < 0f ? wrapped + TwoPi : wrapped;
         }
 
-        /// <summary>One lane of the player's system: which of the sorted bodies it holds, its radius, and its biggest footprint.</summary>
+        /// <summary>
+        /// Smallest footprint first, or biggest first for a stage whose heaviest bodies sink to
+        /// the middle. Ties go by the body's fixed seed, so the order doesn't flicker.
+        /// </summary>
+        private int CompareFootprint(int a, int b)
+        {
+            int byFootprint = _footprint[a].CompareTo(_footprint[b]);
+            if (byFootprint != 0)
+            {
+                return byFootprint * _footprintDirection;
+            }
+
+            int bySeed = _sorting.Seed[a].CompareTo(_sorting.Seed[b]);
+            return bySeed != 0 ? bySeed : a.CompareTo(b);
+        }
+
+        /// <summary>By where each body is along its orbit.</summary>
+        private int CompareLongitude(int a, int b)
+        {
+            int byLongitude = _sorting.Orbit[a].MeanLongitude.CompareTo(_sorting.Orbit[b].MeanLongitude);
+            return byLongitude != 0 ? byLongitude : a.CompareTo(b);
+        }
+
+        /// <summary>One lane of the player's system: which of the sorted bodies it holds, its radius, and the biggest footprint on it.</summary>
         private readonly struct Lane
         {
             public readonly int Start;
             public readonly int End;
             public readonly float Radius;
-            public readonly float Largest;
+            public readonly float Biggest;
 
-            public Lane(int start, int end, float radius, float largest)
+            public Lane(int start, int end, float radius, float biggest)
             {
                 Start = start;
                 End = end;
                 Radius = radius;
-                Largest = largest;
-            }
-        }
-
-        /// <summary>
-        /// Smallest footprint first, or biggest first for a stage whose heaviest bodies sink to
-        /// the middle. Ties go by the body's fixed seed, so the order doesn't flicker.
-        /// </summary>
-        private sealed class FootprintOrder : IComparer<int>
-        {
-            private BodyStore _bodies;
-            private float[] _footprint;
-            private int _direction = 1;
-
-            public void Set(BodyStore bodies, float[] footprint, bool biggestFirst)
-            {
-                _bodies = bodies;
-                _footprint = footprint;
-                _direction = biggestFirst ? -1 : 1;
-            }
-
-            public int Compare(int a, int b)
-            {
-                int byFootprint = _footprint[a].CompareTo(_footprint[b]);
-                if (byFootprint != 0)
-                {
-                    return byFootprint * _direction;
-                }
-
-                int bySeed = _bodies.Seed[a].CompareTo(_bodies.Seed[b]);
-                return bySeed != 0 ? bySeed : a.CompareTo(b);
-            }
-        }
-
-        /// <summary>By where each body is along its orbit.</summary>
-        private sealed class LongitudeOrder : IComparer<int>
-        {
-            private BodyStore _bodies;
-
-            public void Set(BodyStore bodies)
-            {
-                _bodies = bodies;
-            }
-
-            public int Compare(int a, int b)
-            {
-                int byLongitude = _bodies.Orbit[a].MeanLongitude.CompareTo(_bodies.Orbit[b].MeanLongitude);
-                return byLongitude != 0 ? byLongitude : a.CompareTo(b);
+                Biggest = biggest;
             }
         }
     }

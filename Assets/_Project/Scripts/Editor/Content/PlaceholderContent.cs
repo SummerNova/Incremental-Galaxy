@@ -35,10 +35,10 @@ namespace IncrementalGalaxy.Editor.Content
         /// one before. With <see cref="LateGrowthCostPerStage"/> it is the main dial for how long
         /// the game lasts: the skill tree has to buy back every step.
         /// </summary>
-        private const float GrowthCostPerStage = 4f;
+        private const float GrowthCostPerStage = 3.4f;
 
         /// <summary>The same step for the later stages, which start after <see cref="EarlyStages"/> steps.</summary>
-        private const float LateGrowthCostPerStage = 2.5f;
+        private const float LateGrowthCostPerStage = 2.4f;
 
         /// <summary>How many steps up from the first stage use the early growth cost.</summary>
         private const int EarlyStages = 2;

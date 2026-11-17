@@ -71,6 +71,31 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
+        public void Unwarp_TwistedOvals_GivesTheSpotThatWarpsBackToThePlace()
+        {
+            // The galaxy's own ovals: stretched 12% and twisted 2.75 radians for every e-fold of size.
+            OrbitShape shape = new OrbitShape(new OrbitRegime { Oval = 0.12f, Twist = 2.75f, PatternSpeed = 0.05f }, InnerRadius, 7f);
+
+            for (int i = 0; i < 48; i++)
+            {
+                Vec2 place = Vec2.FromAngle(MathUtil.Tau * i / 48f) * (2f + (0.19f * i));
+
+                Vec2 spot = shape.Unwarp(place);
+                Vec2 back = shape.Warp(spot, spot.Length);
+
+                Assert.That((back - place).Length, Is.LessThan(0.001f), "At " + place.Length + " from the centre.");
+            }
+        }
+
+        [Test]
+        public void Unwarp_RoundRegime_LeavesThePlaceAlone()
+        {
+            OrbitShape shape = new OrbitShape(new OrbitRegime(), InnerRadius, 0f);
+
+            Assert.That(shape.Unwarp(new Vec2(3f, 1f)), Is.EqualTo(new Vec2(3f, 1f)));
+        }
+
+        [Test]
         public void OvalAngle_WithTwist_TurnsEachOvalBackByTheLogOfItsSize()
         {
             OrbitShape shape = new OrbitShape(new OrbitRegime { Oval = 0.09f, Twist = 2.75f }, InnerRadius, 0f);

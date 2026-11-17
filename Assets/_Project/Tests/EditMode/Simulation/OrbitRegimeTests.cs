@@ -145,6 +145,40 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
+        public void Capture_OvalRegime_BodyStaysWhereItWasCaught()
+        {
+            // Caught on the long axis of ovals stretched by a fifth. Seated as if its lane were
+            // round, it would jump a fifth of its distance outward (0.4) on its next step.
+            RunSimulation run = TestGame.NewRun(TestGame.Create(orbits: new OrbitRegime { Oval = 0.2f }));
+            int moon = TestGame.AddBody(run, 2.0f, 0f, 0.25f);
+            TestGame.Tick(run, 1);
+            Assert.That(run.Bodies.Phases[moon], Is.EqualTo(BodyPhase.Orbiting));
+            Vec2 caught = run.Bodies.Positions[moon];
+
+            TestGame.Tick(run, 1);
+
+            // One step along its orbit moves it about a tenth of a radius.
+            Assert.That((run.Bodies.Positions[moon] - caught).Length, Is.LessThan(0.2f));
+        }
+
+        [Test]
+        public void Seat_OvalRegime_ReadsTheOrbitFromTheSpotTheBodyIsDrawnFrom()
+        {
+            // On the long axis of ovals stretched by a fifth, a body seen at 2.0 rides the round
+            // orbit of 1.667, and moves at that orbit's speed.
+            RunSimulation run = TestGame.NewRun(TestGame.Create(orbits: new OrbitRegime { Oval = 0.2f }));
+            float size = 2f / 1.2f;
+            float speed = MathF.Sqrt(run.Definition.Tuning.OrbitGravity / size);
+            int body = TestGame.AddBody(run, 2.0f, 0f, 0.25f, velocityY: speed);
+            run.Bodies.Phase[body] = BodyPhase.Orbiting;
+
+            OrbitRings.Seat(run.Context, body);
+
+            Assert.That(run.Bodies.Orbit[body].SemiMajorAxis, Is.EqualTo(size).Within(0.01f));
+            Assert.That(run.Bodies.Orbit[body].Eccentricity, Is.LessThan(0.01f));
+        }
+
+        [Test]
         public void Lanes_DiscRegime_AreSpacedByTheRatioAlone()
         {
             GameDefinition disc = TestGame.Create(orbits: new OrbitRegime { MaxLanes = 8, MaxReach = 20f, LaneRatio = 1.1f, KeepsLanesClear = false });

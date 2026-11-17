@@ -6,6 +6,7 @@ using IncrementalGalaxy.Core.Economy;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Stats;
+using NUnit.Framework;
 
 namespace IncrementalGalaxy.Tests.EditMode.Support
 {
@@ -189,6 +190,28 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             {
                 run.Tick(Step, in input);
             }
+        }
+
+        /// <summary>
+        /// The index of the one body in a phase. A test looks a body up this way after a step
+        /// that removed others: the store closes the gaps, so an index kept from before the
+        /// step may point at another body.
+        /// </summary>
+        public static int TheOnly(RunSimulation run, BodyPhase phase)
+        {
+            int found = -1;
+            int count = 0;
+            for (int i = 0; i < run.Bodies.Count; i++)
+            {
+                if (run.Bodies.Phases[i] == phase)
+                {
+                    found = i;
+                    count++;
+                }
+            }
+
+            Assert.That(count, Is.EqualTo(1), "Bodies that are " + phase + ".");
+            return found;
         }
 
         /// <summary>

@@ -26,7 +26,9 @@ namespace IncrementalGalaxy.Editor.Balance
 
         /// <summary>
         /// A playthrough stops after this many runs in a row that bought nothing and reached no
-        /// new stage. Nothing changes between such runs, so the game can't be won from there.
+        /// new stage. Stardust still adds up over such runs, so the game might yet be won from
+        /// there. But a player left that long with nothing to buy and nowhere new to get to is
+        /// no longer being paced, and that is what the report has to show.
         /// </summary>
         private const int StalledRunLimit = 8;
 
@@ -58,7 +60,7 @@ namespace IncrementalGalaxy.Editor.Balance
                 won = run.Reason == RunEndReason.Victory;
                 runs.Add(run);
 
-                // A run that buys nothing and reaches nothing new leaves the next run the same.
+                // A run that buys nothing and reaches nothing new leaves the next run just as hard.
                 bool movedOn = run.LevelsBought > 0 || run.StageReached > bestStage;
                 stalledRuns = movedOn ? 0 : stalledRuns + 1;
                 bestStage = Math.Max(bestStage, run.StageReached);

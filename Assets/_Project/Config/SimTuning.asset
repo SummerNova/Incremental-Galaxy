@@ -47,6 +47,7 @@ MonoBehaviour:
     OrbitLaneFill: 0.8
     OrbitSpacingRate: 1.2
     OrbitTransitLift: 0.25
+    OrbitTravelGraceSeconds: 0.5
     OrbitPhaseLift: 0.06
     MoonLaneRadius: 1.9
     MoonGravityScale: 0.4
@@ -77,6 +78,7 @@ MonoBehaviour:
     HazardSpeedMin: 0.25
     HazardSpeedMax: 1
     ForagerSight: 6
+    ForagerLookEverySteps: 8
     ForagerTurnRate: 0.8
     ForagerPreyRatio: 0.5
     ForagerSwallowDepth: 0.85

@@ -48,7 +48,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
-            if (!IsHeld(bodies, host) || IsBusy(bodies, host) || OrbitRings.DepthOf(bodies, host) >= ctx.Stats.MoonDepth)
+            if (!IsHeld(bodies, host) || IsBusy(ctx, host) || OrbitRings.DepthOf(bodies, host) >= ctx.Stats.MoonDepth)
             {
                 return;
             }
@@ -60,7 +60,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             for (int k = 0; k < _near.Count && bodies.MoonCount[host] < tuning.MoonSlots; k++)
             {
                 int sibling = _near[k];
-                if (!IsSiblingOf(bodies, sibling, host) || IsBusy(bodies, sibling))
+                if (!IsSiblingOf(bodies, sibling, host) || IsBusy(ctx, sibling))
                 {
                     continue;
                 }
@@ -85,8 +85,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                // A moon widens the room its host takes in the player's lanes, which has to be there.
-                if (!OrbitRings.HasRoomForMoon(ctx, host, radius))
+                // The sibling comes with any moons of its own, which must not end up deeper than
+                // moons may go. And a moon widens the room its host takes in the player's lanes,
+                // which has to be there.
+                if (!OrbitRings.CanNestUnder(ctx, host, sibling) || !OrbitRings.HasRoomForMoon(ctx, host, sibling))
                 {
                     continue;
                 }
@@ -121,9 +123,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// is only finding its place round its own lane can be adopted: that is when two bodies
         /// of a lane come close.
         /// </summary>
-        private static bool IsBusy(BodyStore bodies, int index)
+        private static bool IsBusy(SimContext ctx, int index)
         {
-            return bodies.Timer[index] > 0f || bodies.Transit[index] > OrbitLanes.TravelGraceSeconds;
+            BodyStore bodies = ctx.Bodies;
+            return bodies.Timer[index] > 0f || bodies.Transit[index] > ctx.Tuning.OrbitTravelGraceSeconds;
         }
 
         /// <summary>True for a body still in a system: in the player's orbit, or a moon.</summary>

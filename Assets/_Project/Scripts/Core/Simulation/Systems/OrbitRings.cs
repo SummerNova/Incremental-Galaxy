@@ -32,24 +32,56 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// How much room a body would take in a lane of the player's system: its own radius, or
-        /// the reach of its moons' lane when it brings moons. Its biggest moon can't be told
-        /// without looking for it, so the biggest a moon may be stands in.
+        /// How much room a body takes, or would take, in a lane of the player's system: its own
+        /// radius, or the reach of its moons' lane when it has moons, however deep they go.
+        /// That reach was measured when the lanes were last worked out. For a body that has
+        /// gained its first moon since, the biggest a moon may be stands in.
         /// </summary>
         public static float FootprintOf(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
             float radius = bodies.Rad[index];
-            return bodies.MoonCount[index] > 0 ? MoonLaneReach(ctx.Tuning, radius) + (radius * ctx.Tuning.MoonMaxRatio) : radius;
+            if (bodies.MoonCount[index] <= 0)
+            {
+                return radius;
+            }
+
+            bool isMeasured = ctx.Lanes.TryMeasured(bodies, index, out float measured) && measured > radius;
+            return isMeasured ? measured : MoonLaneReach(ctx.Tuning, radius) + (radius * ctx.Tuning.MoonMaxRatio);
         }
 
         /// <summary>
-        /// True when a body could take a moon of this size without the player's system running
-        /// out of room. A moon widens the room its host needs, and with it the room of the body
-        /// in the player's orbit that the host belongs to. A body outside the player's system
-        /// can always take one: the player's lanes don't have to hold it.
+        /// The room a body would take at another radius, with the moons it has now. Its moons
+        /// are looked for one by one, so this is for the moment a body changes size, not for
+        /// every step.
         /// </summary>
-        public static bool HasRoomForMoon(SimContext ctx, int host, float moonRadius)
+        public static float FootprintAt(SimContext ctx, int index, float radius)
+        {
+            BodyStore bodies = ctx.Bodies;
+            if (bodies.MoonCount[index] <= 0)
+            {
+                return radius;
+            }
+
+            float widestMoon = 0f;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (bodies.Phase[i] == BodyPhase.Moon && bodies.Host[i] == index)
+                {
+                    widestMoon = MathF.Max(widestMoon, FootprintOf(ctx, i));
+                }
+            }
+
+            return MoonLaneReach(ctx.Tuning, radius) + widestMoon;
+        }
+
+        /// <summary>
+        /// True when a body could take another as its moon without the player's system running
+        /// out of room. A moon, with any moons it brings, widens the room its host needs, and
+        /// with it the room of the body in the player's orbit that the host belongs to. A body
+        /// outside the player's system can always take one: the player's lanes don't have to hold it.
+        /// </summary>
+        public static bool HasRoomForMoon(SimContext ctx, int host, int moon)
         {
             BodyStore bodies = ctx.Bodies;
             int root = RootOf(bodies, host);
@@ -58,10 +90,66 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return true;
             }
 
+            // The host's own room grows to its moons' lane plus the new moon. Every body above
+            // it, up to the one in the player's orbit, grows by no more than the host did.
             float held = FootprintOf(ctx, root);
-            float withMoon = MoonLaneReach(ctx.Tuning, bodies.Rad[host]) + moonRadius;
-            float needed = root == host ? MathF.Max(held, withMoon) : held + withMoon;
-            return needed <= held || ctx.Lanes.HasRoomToGrow(ctx, root, needed);
+            float withMoon = MoonLaneReach(ctx.Tuning, bodies.Rad[host]) + FootprintOf(ctx, moon);
+            float needed = root == host
+                ? MathF.Max(held, withMoon)
+                : held + MathF.Max(0f, withMoon - FootprintOf(ctx, host));
+            if (needed <= held)
+            {
+                return true;
+            }
+
+            // A moon that comes from the player's own orbit gives its place there up.
+            int leaving = bodies.Phase[moon] == BodyPhase.Orbiting ? moon : OrbitLanes.NoBody;
+            return ctx.Lanes.HasRoomToGrow(ctx, root, needed, leaving);
+        }
+
+        /// <summary>
+        /// True when a body, with any moons of its own, could become this host's moon without
+        /// sitting deeper in the player's system than moons may go.
+        /// </summary>
+        public static bool CanNestUnder(SimContext ctx, int host, int moon)
+        {
+            BodyStore bodies = ctx.Bodies;
+            return DepthOf(bodies, host) + 1 + HeightOf(bodies, moon) <= ctx.Stats.MoonDepth;
+        }
+
+        /// <summary>
+        /// How many levels of moons sit under a body: 0 with none, 1 with moons, 2 when one of
+        /// those has moons of its own.
+        /// </summary>
+        public static int HeightOf(BodyStore bodies, int index)
+        {
+            if (bodies.MoonCount[index] <= 0)
+            {
+                return 0;
+            }
+
+            // Every moon is walked up its chain of hosts, to see whether the chain passes through the body.
+            int height = 0;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                int current = i;
+                for (int levels = 1; levels <= MaxChain && bodies.Phase[current] == BodyPhase.Moon; levels++)
+                {
+                    current = bodies.Host[current];
+                    if (current == BodyStore.NoHost)
+                    {
+                        break;
+                    }
+
+                    if (current == index)
+                    {
+                        height = Math.Max(height, levels);
+                        break;
+                    }
+                }
+            }
+
+            return height;
         }
 
         /// <summary>
@@ -94,13 +182,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
-            bool isUsable = KeplerOrbit.TryFromState(bodies.Pos[index] - position, bodies.Vel[index] - velocity, gravity, out KeplerOrbit orbit)
+            Vec2 offset = OnItsOrbit(ctx, index, bodies.Pos[index] - position);
+            bool isUsable = KeplerOrbit.TryFromState(offset, bodies.Vel[index] - velocity, gravity, out KeplerOrbit orbit)
                 && orbit.Eccentricity <= ctx.Tuning.OrbitMaxEccentricity
                 && orbit.Periapsis >= radius + bodies.Rad[index];
             if (isUsable)
             {
                 bodies.Orbit[index] = orbit;
-                bodies.Lane[index] = BodyStore.NoLane;
+                StartTransit(ctx, index);
                 return;
             }
 
@@ -115,16 +204,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             ParentOf(ctx, index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity);
-            Vec2 offset = bodies.Pos[index] - position;
+            bool isOnTheShape = bodies.Phase[index] == BodyPhase.Orbiting;
+            Vec2 offset = OnItsOrbit(ctx, index, bodies.Pos[index] - position);
             float distance = offset.Length;
             float angle = distance > MinDistance ? MathF.Atan2(offset.Y, offset.X) : bodies.Seed[index] * 2f * MathF.PI;
             float clear = radius + bodies.Rad[index] + (ctx.Tuning.OrbitLaneGap * radius);
             KeplerOrbit orbit = KeplerOrbit.Circular(MathF.Max(distance, clear), angle);
             bodies.Orbit[index] = orbit;
-            bodies.Lane[index] = BodyStore.NoLane;
+            StartTransit(ctx, index);
 
+            // It is shown where its new orbit puts it: where it was, unless it had to move clear.
             orbit.GetState(gravity, out Vec2 seated, out Vec2 orbital);
-            bodies.Pos[index] = position + seated;
+            bodies.Pos[index] = position + (isOnTheShape ? ctx.OrbitShape.Warp(seated, orbit.SemiMajorAxis) : seated);
             bodies.Vel[index] = velocity + orbital;
         }
 
@@ -156,15 +247,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public static void Place(SimContext ctx, int index, double value)
         {
             BodyStore bodies = ctx.Bodies;
-            ctx.Lanes.NoteJoined(FootprintOf(ctx, index));
+            float footprint = FootprintOf(ctx, index);
             bodies.Phase[index] = BodyPhase.Orbiting;
             bodies.Host[index] = BodyStore.NoHost;
             bodies.OrbitValue[index] = value;
             SeatCircular(ctx, index);
             ctx.State.OrbitCount++;
+            ctx.Lanes.NoteJoined(ctx, index, footprint);
 
             // A captured system brings its moons, and from now on they earn for the player.
-            RevalueMoons(ctx, index);
+            if (bodies.MoonCount[index] > 0)
+            {
+                RevalueMoons(ctx, index);
+            }
         }
 
         /// <summary>Sets what every moon in a body's system earns, at any depth.</summary>
@@ -364,6 +459,27 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             return smallest;
+        }
+
+        /// <summary>
+        /// The spot on its orbit that a body is drawn from, given where it is seen. Around the
+        /// player a stage may stretch the lanes into ovals: a body is seen on its oval, and its
+        /// orbit is the round one the oval is drawn from. Moons are seen where they are.
+        /// </summary>
+        private static Vec2 OnItsOrbit(SimContext ctx, int index, Vec2 seen)
+        {
+            return ctx.Bodies.Phase[index] == BodyPhase.Orbiting ? ctx.OrbitShape.Unwarp(seen) : seen;
+        }
+
+        /// <summary>
+        /// A body given a new orbit has no lane yet. From this moment until the lanes have given
+        /// it one and it has travelled there, it can't collide with the player's other bodies:
+        /// not even in the step it arrives in, when it may land right on top of one.
+        /// </summary>
+        private static void StartTransit(SimContext ctx, int index)
+        {
+            ctx.Bodies.Lane[index] = BodyStore.NoLane;
+            ctx.Bodies.Transit[index] = ctx.Tuning.OrbitTransitSeconds;
         }
 
         /// <summary>How far the lane of a host's moons reaches from the host's centre, with the play a lane allows.</summary>

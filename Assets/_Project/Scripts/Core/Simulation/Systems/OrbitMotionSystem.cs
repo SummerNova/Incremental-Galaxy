@@ -29,12 +29,21 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         private readonly List<int> _orbiting = new List<int>(64);
         private readonly List<int> _moons = new List<int>(64);
-        private readonly HostOrder _byHost = new HostOrder();
+
+        // Sorting through a delegate made once allocates nothing. Sorting through a comparer
+        // object does: the list wraps it in a new delegate on every call.
+        private readonly Comparison<int> _byHost;
+        private BodyStore _sorting;
         private int[] _depth = new int[256];
         private bool[] _sways = new bool[256];
         private Vec2 _followedVelocity;
         private bool _isFollowing;
         private int _stage = NoStage;
+
+        public OrbitMotionSystem()
+        {
+            _byHost = CompareHost;
+        }
 
         public void Update(SimContext ctx, float dt)
         {
@@ -113,7 +122,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // Sorted by host, so the moons of one host sit together for the lanes.
-            _byHost.Bodies = bodies;
+            _sorting = bodies;
             _moons.Sort(_byHost);
             return deepest;
         }
@@ -306,15 +315,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>Orders moons by host, then by index, so the order is the same on every run.</summary>
-        private sealed class HostOrder : IComparer<int>
+        private int CompareHost(int a, int b)
         {
-            public BodyStore Bodies { get; set; }
-
-            public int Compare(int a, int b)
-            {
-                int byHost = Bodies.Host[a].CompareTo(Bodies.Host[b]);
-                return byHost != 0 ? byHost : a.CompareTo(b);
-            }
+            int byHost = _sorting.Host[a].CompareTo(_sorting.Host[b]);
+            return byHost != 0 ? byHost : a.CompareTo(b);
         }
 
         /// <summary>What a body orbits, as its orbit sees it.</summary>

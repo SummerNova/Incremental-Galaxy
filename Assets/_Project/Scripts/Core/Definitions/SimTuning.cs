@@ -165,6 +165,14 @@ namespace IncrementalGalaxy.Core.Definitions
         public float OrbitTransitLift = 0.25f;
 
         /// <summary>
+        /// Seconds a body travelling to its place round its own lane stays unable to collide with
+        /// the player's others after it last needed to. Long enough to come back onto its lane,
+        /// and much shorter than <see cref="OrbitTransitSeconds"/>, the grace of a body moving to
+        /// another lane.
+        /// </summary>
+        public float OrbitTravelGraceSeconds = 0.5f;
+
+        /// <summary>
         /// The most a body's orbit rises or drops to fall back or catch up along its lane, as a
         /// share of the lane's radius. It keeps lanes thin.
         /// </summary>
@@ -279,6 +287,13 @@ namespace IncrementalGalaxy.Core.Definitions
 
         /// <summary>How far a rival or bigger body looks for food, in its own radii.</summary>
         public float ForagerSight = 6f;
+
+        /// <summary>
+        /// A rival or bigger body looks around once in this many steps, and they take turns, so a
+        /// step only pays for a share of them. They are slow, heavy bodies: eight looks a second
+        /// is as good as sixty, and a look is a pass over every body there is.
+        /// </summary>
+        public int ForagerLookEverySteps = 8;
 
         /// <summary>How fast it turns toward food, in radians per second. Its speed stays the same.</summary>
         public float ForagerTurnRate = 0.8f;

@@ -22,8 +22,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.DropOnto(run, outer, inner);
             TestGame.Tick(run, 1);
 
-            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.4243f).Within(Tolerance));
-            Assert.That(run.Bodies.Types[inner], Is.EqualTo(LadderGame.Planet));
+            int merged = TestGame.TheOnly(run, BodyPhase.Orbiting);
+            Assert.That(run.Bodies.Radii[merged], Is.EqualTo(0.4243f).Within(Tolerance));
+            Assert.That(run.Bodies.Types[merged], Is.EqualTo(LadderGame.Planet));
         }
 
         [Test]
@@ -40,19 +41,14 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.DropOnto(run, loser, winner);
             TestGame.Tick(run, 1);
 
-            // The store sweeps the loser away, so the moon is found by what it is, not where it was.
-            int moonsOfWinner = 0;
-            for (int i = 0; i < run.Bodies.Count; i++)
-            {
-                if (run.Bodies.Phases[i] == BodyPhase.Moon && run.Bodies.Hosts[i] == winner)
-                {
-                    moonsOfWinner++;
-                }
-            }
+            // The store sweeps the loser away, so both are found by what they are, not where they were.
+            int kept = TestGame.TheOnly(run, BodyPhase.Orbiting);
+            int itsMoon = TestGame.TheOnly(run, BodyPhase.Moon);
 
             Assert.That(run.Bodies.Count, Is.EqualTo(2), "The loser is gone, its moon is not.");
-            Assert.That(moonsOfWinner, Is.EqualTo(1));
-            Assert.That(run.Bodies.MoonCount[winner], Is.EqualTo(1));
+            Assert.That(run.Bodies.Radii[kept], Is.GreaterThan(0.3f), "The bigger of the two won.");
+            Assert.That(run.Bodies.Hosts[itsMoon], Is.EqualTo(kept));
+            Assert.That(run.Bodies.MoonCount[kept], Is.EqualTo(1));
         }
 
         [Test]
@@ -69,7 +65,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             TestGame.Tick(run, 1);
 
             Assert.That(run.State.OrbitCount, Is.EqualTo(1));
-            Assert.That(run.Bodies.Radii[inner], Is.EqualTo(0.6f).Within(Tolerance), "The absorb limit.");
+            Assert.That(run.Bodies.Radii[TestGame.TheOnly(run, BodyPhase.Orbiting)], Is.EqualTo(0.6f).Within(Tolerance), "The absorb limit.");
         }
 
         [Test]

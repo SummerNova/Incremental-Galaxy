@@ -79,8 +79,10 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return false;
             }
 
-            // A moon widens the room its host takes in the player's lanes, which has to be there.
-            if (!OrbitRings.HasRoomForMoon(ctx, host, radius))
+            // The body comes with any moons of its own, which must not end up deeper than moons
+            // may go. And a moon widens the room its host takes in the player's lanes, which
+            // has to be there.
+            if (!OrbitRings.CanNestUnder(ctx, host, body) || !OrbitRings.HasRoomForMoon(ctx, host, body))
             {
                 return false;
             }

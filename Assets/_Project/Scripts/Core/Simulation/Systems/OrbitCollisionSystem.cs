@@ -13,13 +13,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class OrbitCollisionSystem
     {
-        /// <summary>Extra distance allowed for when looking for big bodies near the system, in player radii.</summary>
-        private const float ReachMargin = 1f;
-
         private readonly List<int> _owned = new List<int>(64);
         private readonly List<int> _near = new List<int>(64);
         private readonly List<int> _largeInReach = new List<int>(16);
         private bool[] _isOwned = new bool[256];
+        private float _ownedReach;
 
         /// <summary>
         /// Checks each of the player's bodies against the bodies near it, found through the grid,
@@ -28,7 +26,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public void Update(SimContext ctx)
         {
             BodyStore bodies = ctx.Bodies;
-            CollectOwned(bodies);
+            CollectOwned(ctx);
             if (_owned.Count == 0)
             {
                 return;
@@ -62,18 +60,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>
         /// The bodies too big to absorb that are close enough to the player to touch its system.
         /// Most are far away, so finding them once spares every body of the system the whole list.
+        /// A body can only touch one of the player's if it comes within the furthest of them.
         /// </summary>
         private void CollectLargeInReach(SimContext ctx)
         {
             BodyStore bodies = ctx.Bodies;
             List<int> large = ctx.LargeBodies;
             Vec2 center = ctx.Player.Position;
-            float systemReach = (ctx.State.OrbitReach * ctx.Tuning.OrbitReachFactor) + ReachMargin;
             _largeInReach.Clear();
             for (int k = 0; k < large.Count; k++)
             {
                 int index = large[k];
-                float reach = systemReach + bodies.Rad[index];
+                float reach = _ownedReach + bodies.Rad[index];
                 if ((bodies.Pos[index] - center).LengthSquared < reach * reach)
                 {
                     _largeInReach.Add(index);
@@ -81,21 +79,28 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
         }
 
-        /// <summary>The player's bodies at the start of the pass, worked out once rather than for every pair.</summary>
-        private void CollectOwned(BodyStore bodies)
+        /// <summary>
+        /// The player's bodies at the start of the pass, worked out once rather than for every
+        /// pair, and how far the furthest of them reaches from the player.
+        /// </summary>
+        private void CollectOwned(SimContext ctx)
         {
+            BodyStore bodies = ctx.Bodies;
             if (_isOwned.Length < bodies.Count)
             {
                 _isOwned = new bool[bodies.Count * 2];
             }
 
+            Vec2 center = ctx.Player.Position;
             _owned.Clear();
+            _ownedReach = 0f;
             for (int i = 0; i < bodies.Count; i++)
             {
                 _isOwned[i] = OrbitRings.IsPlayers(bodies, i);
                 if (_isOwned[i])
                 {
                     _owned.Add(i);
+                    _ownedReach = MathF.Max(_ownedReach, (bodies.Pos[i] - center).Length + bodies.Rad[i]);
                 }
             }
         }

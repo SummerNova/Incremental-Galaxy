@@ -184,7 +184,12 @@ namespace IncrementalGalaxy.Runtime.App
             }
 
             _hud.SetStardust(NumberFormatter.Format(Math.Floor(state.StardustEarned), notation), income);
-            _hud.SetOrbit($"{state.OrbitCount}/{run.OrbitSlots}", state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
+
+            // Slots can be free while the lanes are not: a stage's lanes only reach so far. The
+            // count then says why nothing more is caught.
+            bool lanesAreFull = state.IsOrbitPacked && state.OrbitCount < run.OrbitSlots;
+            string orbit = $"{state.OrbitCount}/{run.OrbitSlots}" + (lanesAreFull ? "  no room" : string.Empty);
+            _hud.SetOrbit(orbit, state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
 
             if (!_isNewPlayer)
             {

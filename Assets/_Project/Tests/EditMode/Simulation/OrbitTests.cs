@@ -327,6 +327,21 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
+        public void Moon_PassingBodyWithAMoonOfItsOwn_IsOnlyCaughtWhereMoonsMayNestThatDeep()
+        {
+            // Caught, the body would sit one level down, and its own moon two.
+            RunSimulation shallow = HostPassedByABodyWithAMoon(1f);
+            RunSimulation deep = HostPassedByABodyWithAMoon(2f);
+
+            TestGame.Tick(shallow, 1);
+            TestGame.Tick(deep, 1);
+
+            Assert.That(CountBodies(shallow, BodyPhase.Free, 0.2f), Is.EqualTo(1), "It is left alone.");
+            Assert.That(CountBodies(deep, BodyPhase.Moon, 0.2f), Is.EqualTo(1));
+            Assert.That(CountBodies(deep, BodyPhase.Moon, 0.05f), Is.EqualTo(1), "Its moon comes with it.");
+        }
+
+        [Test]
         public void Moon_SmallBodyNearAnOrbiter_BecomesItsMoonOnItsLane()
         {
             // One orbit slot, so the orbit is full and its body catches moons of its own.
@@ -439,6 +454,27 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int body = TestGame.AddBody(run, offsetX, offsetY, radius);
             OrbitRings.Place(run.Context, body, 1d);
             return body;
+        }
+
+        /// <summary>
+        /// One orbit slot, taken by a body of 0.5, so that body catches moons. Inside its reach
+        /// drifts a body of 0.2 that has a moon of 0.05 of its own.
+        /// </summary>
+        private static RunSimulation HostPassedByABodyWithAMoon(float moonDepth)
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), stats =>
+            {
+                stats.SetBase(StatId.OrbitSlots, 1f);
+                stats.SetBase(StatId.MoonDepth, moonDepth);
+            });
+            int host = TestGame.AddBody(run, 2.1f, 0f, 0.5f);
+            TestGame.Tick(run, 1);
+
+            Vec2 velocity = run.Bodies.Velocities[host];
+            int passing = run.Bodies.Add(run.Bodies.Positions[host] + new Vec2(0.8f, 0f), velocity, 0.2f, TestGame.PlainType, 0.5f);
+            int moon = run.Bodies.Add(run.Bodies.Positions[passing] + new Vec2(0.4f, 0f), velocity, 0.05f, TestGame.PlainType, 0.5f);
+            OrbitRings.PlaceMoon(run.Context, moon, passing, 0d);
+            return run;
         }
 
         /// <summary>How many bodies are in a phase and have a radius, found by what they are, not by index.</summary>

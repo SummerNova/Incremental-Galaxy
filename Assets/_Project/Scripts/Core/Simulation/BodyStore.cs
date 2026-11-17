@@ -56,6 +56,12 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public int Count { get; private set; }
 
+        /// <summary>
+        /// How many sweeps have dropped a body so far. An index kept from before one may point at
+        /// a different body after it, so anything that keeps indices compares this first.
+        /// </summary>
+        internal int Sweeps { get; private set; }
+
         public ReadOnlySpan<Vec2> Positions => new ReadOnlySpan<Vec2>(Pos, 0, Count);
 
         /// <summary>Positions one tick ago, for views to interpolate from.</summary>
@@ -137,6 +143,7 @@ namespace IncrementalGalaxy.Core.Simulation
             }
 
             Count = write;
+            Sweeps++;
             for (int i = 0; i < Count; i++)
             {
                 if (Host[i] == NoHost)

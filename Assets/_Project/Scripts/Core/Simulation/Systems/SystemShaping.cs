@@ -92,8 +92,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bool isMoon = bodies.Phase[index] == BodyPhase.Moon;
             float radius = bodies.Rad[index];
             float half = radius / MathF.Sqrt(2f);
+
+            // The two halves take the place of the one body. The first half keeps its moons, so
+            // it still needs the room of their lane.
             bool hasRoom = bodies.Count < ctx.Tuning.MaxBodies - BodyHeadroom
-                && (isMoon || ctx.Lanes.HasRoomFor(ctx, half));
+                && (isMoon || ctx.Lanes.HasRoomToSplit(ctx, index, OrbitRings.FootprintAt(ctx, index, half), half));
             if (!hasRoom)
             {
                 // No room for a second body, in the store or in the lanes: it stays whole, at its size limit.

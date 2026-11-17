@@ -30,9 +30,12 @@ Real systems differ by scale in ways that are simple to state (`Docs/Prototype/R
 Option 3. `StageDef.Orbits` is an `OrbitRegime`, a plain data object the stage's config asset holds. `OrbitShape` turns it and the run's clock into the shape of this step, which both the simulation and the view read.
 
 **Room.** `MaxLanes` and `MaxReach` bound the system.
-- A body joins the lane being filled while there is room along it and the lane stays within the reach. Otherwise it opens the next lane, if there is one in reach.
-- **A body only joins a system it fits into.** Before a capture, a swap, a moon caught by one of the player's bodies or a split, `OrbitLanes` packs the system again with the change made (`HasRoomFor`, `HasRoomToGrow`). If something would have to be squeezed into a lane with no room for it, the change doesn't happen. The first play check without this rule had 29 bodies clumped on top of each other in two lanes.
-- Slots and room are now two limits. `OrbitRings.HasFreeSlot` is the count, and `OrbitRings.CanTake` asks both. `RunState.IsOrbitPacked` is true when not even the smallest body the stage captures would fit.
+- A body joins the lane being filled while there is room along it and the lane, widened for it, stays within the reach. Otherwise it opens the next lane, if there is one in reach. A body that can do neither stays on the lane it was dealt to, and counts as not fitting.
+- **A body only joins a system it fits into.** Before a capture, a swap, a moon caught or adopted by one of the player's bodies, or a split, `OrbitLanes` packs the system again with the change made (`HasRoomFor`, `HasRoomToGrow`, `HasRoomToSplit`) and compares how much does not fit with how much did not fit before. If more would have to be squeezed in, the change doesn't happen. The first play check without this rule had 29 bodies clumped on top of each other in two lanes.
+  - The trial takes out the body that is changing and every body that has left the orbit earlier in the same step. Two bodies that merge past the size limit and split again get their own two places back, in a system with no room for a third.
+  - A body's room is its own radius, or the reach of its moons' lane however deep its moons go, as measured when the lanes were last worked out (`OrbitRings.FootprintOf`).
+  - The same question is asked for a moon: its host's system must have the room (`OrbitRings.HasRoomForMoon`), and the moon, with any moons it brings, must sit no deeper than moons may go (`OrbitRings.CanNestUnder`).
+- Slots and room are now two limits. `OrbitRings.HasFreeSlot` is the count, and `OrbitRings.CanTake` asks both. `RunState.IsOrbitPacked` is true when not even the smallest body the stage captures would fit, and the HUD then shows "no room" beside the count.
 - A system can still be over-full after a stage changes its lanes. Its extra bodies then share the last lane until there is room. No stage in the placeholder content has less room than the one before it.
 - The reach sets the view (ADR 0011), so each stage's `MaxReach` is also how much of space that stage shows.
 
@@ -42,7 +45,7 @@ Option 3. `StageDef.Orbits` is an `OrbitRegime`, a plain data object the stage's
 
 **Shape at rest.** Orbits still run as Kepler ellipses and still take kicks (ADR 0010). What changes is the shape they settle back to.
 - **Ellipses on a shared axis** (`Eccentricity`, `Precession`). Every orbit around the player settles to the same eccentricity vector, which turns at the precession rate. Ellipses of one eccentricity on one axis are scaled copies of each other, so their lanes can never cross. Lanes are spaced for their near side, where they come closest, and hold fewer bodies, because bodies bunch at the far end where they move slowest (Kepler's second law).
-- **Twisted ovals** (`Oval`, `Twist`, `PatternSpeed`). Each body's place is stretched into an oval centred on the player, r = a(1 + eps cos 2 psi), and each oval is turned by -K ln(a) against the one inside it. The ovals crowd along two spiral arms with pitch angle atan(1/K). This is Kalnajs's kinematic density wave (research J5): the arms are a pattern, and the bodies pass through it. `DefinitionValidator` rejects a stretch and twist at which the ovals would cross (eps sqrt(1 + 4K^2) >= 1).
+- **Twisted ovals** (`Oval`, `Twist`, `PatternSpeed`). Each body's place is stretched into an oval centred on the player, r = a(1 + eps cos 2 psi), and each oval is turned by -K ln(a) against the one inside it. The ovals crowd along two spiral arms with pitch angle atan(1/K). This is Kalnajs's kinematic density wave (research J5): the arms are a pattern, and the bodies pass through it. `DefinitionValidator` rejects a stretch and twist at which the ovals would cross (eps sqrt(1 + 4K^2) >= 1). A body joining the system is seated on the round orbit its place on the oval is drawn from (`OrbitShape.Unwarp`), so it stays where it was caught.
 - **Pull** (`Pull`, `HaloRadius`). A stage can pull harder, which turns every orbit faster. Beyond the halo radius the pull grows with distance, as the mass inside an orbit does in a galaxy, so orbital speed stays the same at every radius: a flat rotation curve (research J3).
 - Moons of the player's bodies always rest on circles.
 
@@ -52,7 +55,7 @@ Option 3. `StageDef.Orbits` is an `OrbitRegime`, a plain data object the stage's
 - `CapturesAtItsEdge` captures anything that comes inside the system, not only what passes close to the player, so a wider system sweeps up more.
 - `SwapsInBetterBodies` set to false turns off the swap of a better body for the weakest in a full system. With dust-sized bodies of every size arriving, the swap fired about 8,500 times in one run of the last stage.
 
-**A new stage re-forms the system.** The lanes and the resting shape change at an evolution, and bodies cross paths while they travel. For `OrbitTransitSeconds` they can't collide with each other.
+**A new stage re-forms the system.** The lanes and the resting shape change at an evolution, and bodies cross paths while they travel. For `OrbitTransitSeconds` they can't collide with each other. The same holds for a body that has just joined, from the step it arrives in: it may land right on top of one that is already there.
 
 **The stages** (placeholder values in `PlaceholderContent`, evidence in `Docs/Prototype/DesignDecisions.md`):
 
@@ -70,9 +73,11 @@ Option 3. `StageDef.Orbits` is an `OrbitRegime`, a plain data object the stage's
 **Not built: one big body to a ring.** [[Run Design]] says a body with significant mass is alone in its ring. With the lanes bounded for the view, that would cap a system at three or four big bodies. Bodies are sorted by the room they need instead, so small ones share the inner lanes as a belt and big ones share the outer lanes. Logged as a design question.
 
 ## Consequences
-- The view is bounded at every stage: 25 radii half-high at the most, where it reached 30 and had no bound. The heaviest step fell from 13.3 ms to 2.6 ms (`Logs/timing.txt`, Incremental Galaxy / Balance / Time The Simulation), helped by three fixes found with the new step timer: foragers take turns to look around, pulls are ruled out by squared distance, and collisions only check the big bodies near the system.
+- The view is bounded at every stage: 25 radii half-high at the most, where it reached 30 and had no bound. The heaviest step fell from 13.3 ms to 2.5 ms (`Logs/timing.txt`, Incremental Galaxy / Balance / Time The Simulation), helped by three fixes found with the new step timer: foragers take turns to look around, pulls are ruled out by squared distance, and collisions only check the big bodies near the system.
 - The last stage can hold a galaxy, and it looks like one: about 450 stars in an oval disc within 50 seconds of reaching it, in the play check.
-- Trying a change before making it means packing the system again, which sorts every footprint. It happens only on a capture attempt with a slot free, and a size that did not fit is not tried again in the same step.
+- Trying a change before making it means packing the system again. That is one pass over the bodies in orbit, with no sorting, because their footprints are kept in packing order.
+  - Where lanes are kept clear, every attempt is tried. A bigger body can fit where a smaller one did not: it pushes its lane outward, and the longer lane holds more.
+  - In a disc the lanes sit by their ratio whatever is on them, a full one holds hundreds of bodies, and as many pass through it every step. There a size that did not fit rules out every bigger size until the lanes are next worked out.
 - A stage is now a different thing to look at and to fly, not only a bigger number. Changing one is a change to its config asset.
 - Orbit slots can now exceed the room. The skill tree sells slots, so its text has to say what happens when the system is full. That is part of the upgrade work that follows.
 - The oval is applied to a body's place, not to its orbit. A body's stored velocity is that of its round orbit, which is close enough for what reads it (effects, and the state of a body that leaves the system).

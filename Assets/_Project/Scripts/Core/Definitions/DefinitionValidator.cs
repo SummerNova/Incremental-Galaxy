@@ -20,7 +20,7 @@ namespace IncrementalGalaxy.Core.Definitions
         {
             StatId.MoveSpeed, StatId.GravityReach, StatId.GravityPull, StatId.MassGain, StatId.AbsorbRatio,
             StatId.OrbitSlots, StatId.OrbitIncome, StatId.RunDuration, StatId.EvolveEffort,
-            StatId.MatterDensity, StatId.StardustGain,
+            StatId.MatterDensity, StatId.StardustGain, StatId.RecallReach,
         };
 
         /// <summary>Returns every problem found. An empty list means the definition is sound.</summary>

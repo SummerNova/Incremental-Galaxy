@@ -36,17 +36,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>Takes a body out of its system for good.</summary>
         public static void Remove(SimContext ctx, int index)
         {
-            BodyStore bodies = ctx.Bodies;
-            if (bodies.Phase[index] == BodyPhase.Orbiting)
-            {
-                OrbitRings.Release(ctx, index);
-            }
-            else if (bodies.Phase[index] == BodyPhase.Moon)
-            {
-                OrbitRings.ReleaseMoon(ctx, index);
-            }
-
-            bodies.Phase[index] = BodyPhase.Removed;
+            OrbitRings.Leave(ctx, index);
+            ctx.Bodies.Phase[index] = BodyPhase.Removed;
         }
 
         /// <summary>Re-reads what a body earns from its size and kind.</summary>

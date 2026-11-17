@@ -199,6 +199,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
+            // A thief the player has outgrown is too small to hold what it took, and lets it go.
+            if (MoonTheft.LetGoIfOutgrown(ctx, index, host))
+            {
+                return;
+            }
+
             // Only the player's steering shakes an orbit, so the systems of free bodies stay calm.
             // Moons rest on circles whatever shape the player's own lanes have.
             float hostRadius = bodies.Rad[host];

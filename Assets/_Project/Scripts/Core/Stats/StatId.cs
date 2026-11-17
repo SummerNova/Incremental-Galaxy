@@ -28,8 +28,11 @@ namespace IncrementalGalaxy.Core.Stats
         /// <summary>Multiplier on stardust earned from orbiting bodies.</summary>
         OrbitIncome = 6,
 
-        /// <summary>Multiplier on stardust earned while the player orbits a bigger body.</summary>
-        SlingshotIncome = 7,
+        /// <summary>
+        /// How far the player's pull reaches when it wins a moon back from a rival or bigger body,
+        /// as a multiplier on the distance. It took the place of the slingshot's income.
+        /// </summary>
+        RecallReach = 7,
 
         /// <summary>Seconds on the clock when a run starts.</summary>
         RunDuration = 8,

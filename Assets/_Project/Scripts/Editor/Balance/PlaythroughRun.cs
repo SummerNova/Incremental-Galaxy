@@ -21,8 +21,8 @@ namespace IncrementalGalaxy.Editor.Balance
         public readonly int LevelsOwned;
         public readonly RunEndReason Reason;
 
-        /// <summary>The share of the run's stardust that came from orbiting bigger bodies, from 0 to 1.</summary>
-        public readonly float SlingshotShare;
+        /// <summary>The share of the bodies taken from the player in the run that it won back, from 0 to 1. 1 when none was taken.</summary>
+        public readonly float MoonsWonBack;
 
         /// <summary>Bodies captured in the stage the run ended in.</summary>
         public readonly int StageCaptures;
@@ -46,7 +46,7 @@ namespace IncrementalGalaxy.Editor.Balance
             int levelsBought,
             int levelsOwned,
             RunEndReason reason,
-            float slingshotShare,
+            float moonsWonBack,
             int stageCaptures,
             string evolvedAt,
             int orbitCount,
@@ -63,7 +63,7 @@ namespace IncrementalGalaxy.Editor.Balance
             LevelsBought = levelsBought;
             LevelsOwned = levelsOwned;
             Reason = reason;
-            SlingshotShare = slingshotShare;
+            MoonsWonBack = moonsWonBack;
             StageCaptures = stageCaptures;
             EvolvedAt = evolvedAt;
         }

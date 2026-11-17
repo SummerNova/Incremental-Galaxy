@@ -16,7 +16,6 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private const int CategoryCount = 4;
         private const int MaxSpawnsPerPass = 48;
         private const float InnerMatterRadius = 2.4f;
-        private const float HazardSafeFactor = 1.8f;
         private const float RivalMinSpeed = 0.2f;
 
         /// <summary>Big bodies are sent toward a random point this far from the player, never at it.</summary>
@@ -34,8 +33,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             StageDef stage = ctx.CurrentStage;
             SpawnMany(ctx, SpawnCategory.Dust, DustTarget(ctx), InnerMatterRadius, tuning.SpawnOuterRadius);
             SpawnMany(ctx, SpawnCategory.Rock, RockTarget(ctx), InnerMatterRadius, tuning.SpawnOuterRadius);
-            SpawnMany(ctx, SpawnCategory.Rival, (int)stage.RivalCount, tuning.SafeRadius, tuning.SpawnOuterRadius);
-            SpawnMany(ctx, SpawnCategory.Hazard, (int)stage.HazardCount, tuning.SafeRadius * HazardSafeFactor, tuning.SpawnOuterRadius);
+
+            // Nothing dangerous starts a run in view. A rival begins beyond the safe radius by
+            // its own size, and a bigger body beyond the corner of the screen: the first
+            // seconds of a run are for moving and absorbing (ADR 0013).
+            SpawnMany(ctx, SpawnCategory.Rival, (int)stage.RivalCount, tuning.SafeRadius + tuning.RivalMaxRadius, tuning.SpawnOuterRadius);
+            SpawnMany(ctx, SpawnCategory.Hazard, (int)stage.HazardCount, MathF.Min(tuning.HazardStartDistance, tuning.SpawnOuterRadius), tuning.SpawnOuterRadius);
             _cometTimer = tuning.CometInterval;
         }
 
@@ -69,8 +72,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             StageDef stage = ctx.CurrentStage;
             float area = field * field;
             int budget = MaxSpawnsPerPass;
-            budget -= SpawnMany(ctx, SpawnCategory.Hazard, Math.Min(budget, (int)(stage.HazardCount * area) - _counts[(int)SpawnCategory.Hazard]), inner, outer);
-            budget -= SpawnMany(ctx, SpawnCategory.Rival, Math.Min(budget, (int)(stage.RivalCount * area) - _counts[(int)SpawnCategory.Rival]), inner, outer);
+
+            // Dust and rocks stay as dense when the field widens. Rivals and bigger bodies grow
+            // in number with its width only, so the gaps between them widen with the player's
+            // system and there is always a way through (ADR 0013).
+            budget -= SpawnMany(ctx, SpawnCategory.Hazard, Math.Min(budget, (int)(stage.HazardCount * field) - _counts[(int)SpawnCategory.Hazard]), inner, outer);
+            budget -= SpawnMany(ctx, SpawnCategory.Rival, Math.Min(budget, (int)(stage.RivalCount * field) - _counts[(int)SpawnCategory.Rival]), inner, outer);
             budget -= SpawnMany(ctx, SpawnCategory.Rock, Math.Min(budget, (int)(RockTarget(ctx) * area) - _counts[(int)SpawnCategory.Rock]), inner, outer);
             SpawnMany(ctx, SpawnCategory.Dust, Math.Min(budget, (int)(DustTarget(ctx) * area) - _counts[(int)SpawnCategory.Dust]), inner, outer);
         }

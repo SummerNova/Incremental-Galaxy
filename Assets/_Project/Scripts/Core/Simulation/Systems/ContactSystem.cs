@@ -76,19 +76,30 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                // A body coming back from a thief is one of the player's own before it is matter
+                // to absorb. It is given a place again whatever its size, and even when it has
+                // come right up to the player.
+                bool isComingBack = bodies.Lost[i] > 0f && distance <= captureRadius;
+                if (isComingBack && TryTakeBack(ctx, i))
+                {
+                    continue;
+                }
+
                 bool inCaptureZone = radius >= smallestCapture && distance <= captureRadius && distance > 1f + radius;
-                if (inCaptureZone && TryCapture(ctx, i))
+                if (!isComingBack && inCaptureZone && TryCapture(ctx, i))
                 {
                     continue;
                 }
 
                 // Small food is taken in by the pull without a touch. Bigger food has to be touched,
-                // and touching it chips some of the player's own mass off.
-                if (radius <= tuning.SafeAbsorbRatio && distance <= tuning.PassiveAbsorbReach)
+                // and touching it chips some of the player's own mass off. One of the player's
+                // own that found no place to come back to does no such harm.
+                bool isTouching = distance <= 1f + (radius * (1f - tuning.AbsorbContactDepth));
+                if ((radius <= tuning.SafeAbsorbRatio && distance <= tuning.PassiveAbsorbReach) || (isTouching && isComingBack))
                 {
                     Absorb(ctx, i);
                 }
-                else if (distance <= 1f + (radius * (1f - tuning.AbsorbContactDepth)))
+                else if (isTouching)
                 {
                     AbsorbByTouch(ctx, i, offset, distance);
                 }
@@ -148,9 +159,34 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
+        /// Gives a body that was taken from the player a place in its system again: in the
+        /// orbit if it can go there, and otherwise as a moon of the nearest of the player's
+        /// bodies that can hold it. One of the player's small moons is too small to orbit the
+        /// player itself, and goes back this second way. Returns false when the system has no
+        /// place for it, and it is then matter like any other.
+        /// </summary>
+        private bool TryTakeBack(SimContext ctx, int index)
+        {
+            if (ctx.Bodies.Rad[index] >= OrbitRings.SmallestCapture(ctx) && TryCapture(ctx, index))
+            {
+                return true;
+            }
+
+            int host = OrbitRings.NearestHostFor(ctx, index);
+            if (host == BodyStore.NoHost)
+            {
+                return false;
+            }
+
+            OrbitRings.CatchMoon(ctx, host, index);
+            return true;
+        }
+
+        /// <summary>
         /// Captures a body into orbit, if a slot is free and it fits into the lanes. Otherwise a
         /// body worth clearly more than the weakest one takes its place, if it fits there, so
-        /// the player's income keeps up with its growth.
+        /// the player's income keeps up with its growth. One coming back from a thief only has
+        /// to be worth as much as the weakest.
         /// </summary>
         private bool TryCapture(SimContext ctx, int index)
         {
@@ -173,7 +209,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             BodyStore bodies = ctx.Bodies;
-            if (_lowestOrbitIndex < 0 || value <= bodies.OrbitValue[_lowestOrbitIndex] * ctx.Tuning.OrbitReplaceMargin)
+            if (_lowestOrbitIndex < 0)
+            {
+                return false;
+            }
+
+            // A body that was taken from the player gets its place back from any body worth
+            // no more than it. Anything else has to be clearly better than the weakest.
+            double weakest = bodies.OrbitValue[_lowestOrbitIndex];
+            bool isWorthThePlace = bodies.Lost[index] > 0f ? value >= weakest : value > weakest * ctx.Tuning.OrbitReplaceMargin;
+            if (!isWorthThePlace)
             {
                 return false;
             }

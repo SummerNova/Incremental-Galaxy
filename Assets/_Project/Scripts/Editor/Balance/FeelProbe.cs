@@ -148,6 +148,8 @@ namespace IncrementalGalaxy.Editor.Balance
             SimEvents events = run.Events;
             report.Gained += events.Captures.Count;
             report.Hits += events.PlayerHits.Count;
+            report.Taken += events.MoonsLost.Count;
+            report.WonBack += events.MoonsReturned.Count;
             for (int i = 0; i < events.Evolves.Count; i++)
             {
                 _evolvedAt.Add(run.State.Elapsed);

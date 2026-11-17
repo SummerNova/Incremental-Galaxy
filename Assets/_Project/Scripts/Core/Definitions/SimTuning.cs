@@ -249,27 +249,50 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float IncomePerStage = 3f;
 
-        /// <summary>Stardust per second, in standard-orbiter units, for orbiting a bigger body.</summary>
-        public float SlingshotValue = 0.6f;
+        // ---- Danger: what rivals and bigger bodies do to the player's system (ADR 0013)
+        // DESIGN-TBD: every value here. The vault says bigger bodies are weather to steer round,
+        // and that moons can be stolen and stolen back, but gives no numbers.
 
         /// <summary>
-        /// While the player holds an orbit around a bigger body, its own orbiting bodies pay this
-        /// much more, as a share of their income. It keeps the risk worth taking at every stage,
-        /// because it grows with the orbit the player has built.
+        /// How many moons a rival or bigger body can hold, its own included. One that holds
+        /// this many takes no more: the player's bodies pass it by.
         /// </summary>
-        public float SlingshotOrbitShare = 0.25f;
+        public int TakenMoonSlots = 4;
 
         /// <summary>
-        /// The player earns from a bigger body while the gap between their surfaces is at least this.
-        /// It keeps the earning band clear of the lethal contact distance.
+        /// A rival or bigger body only holds a body smaller than this share of its own size.
+        /// It lets one go that it has shrunk too small to hold, as the player outgrows it.
         /// </summary>
-        public float SlingshotGapMin = 0.35f;
+        public float TakenHoldRatio = 0.8f;
 
-        /// <summary>The widest gap between the surfaces at which the player still earns.</summary>
-        public float SlingshotGapMax = 3.6f;
+        /// <summary>
+        /// Seconds a body shaken loose, or pulled back out of a thief's orbit, stays marked as
+        /// the player's own while it flies free. While it is marked nothing else may eat it,
+        /// and it keeps its size as the player grows.
+        /// </summary>
+        public float StraySeconds = 12f;
 
-        /// <summary>How much more the inner edge of the band pays than the outer edge.</summary>
-        public float SlingshotClosenessBonus = 1.5f;
+        /// <summary>How fast a body shaken loose is thrown clear of what held it, in radii per second.</summary>
+        public float StrayKickSpeed = 2.5f;
+
+        /// <summary>Seconds a body that has just come back to the player's system can't be taken again, or hit.</summary>
+        public float ReturnGraceSeconds = 2f;
+
+        /// <summary>
+        /// One of the player's bodies that meets a rival at this speed or more rams it: the
+        /// rival loses pieces and the body keeps its orbit. Slower, the rival carries it off.
+        /// A bigger body is too heavy to ram at any speed.
+        /// </summary>
+        public float RamSpeed = 6f;
+
+        /// <summary>
+        /// A body that rams a rival breaks off pieces weighing this many times its own mass, and
+        /// never more than a normal chip. A small moon knocks a small piece loose.
+        /// </summary>
+        public float RamChipShare = 1f;
+
+        /// <summary>Seconds a body that has just rammed a rival, or been shaken loose, can't be hit again.</summary>
+        public float RamGraceSeconds = 0.6f;
 
         // ---- Bigger bodies
         /// <summary>Pull on the player at a bigger body's surface.</summary>
@@ -408,6 +431,12 @@ namespace IncrementalGalaxy.Core.Definitions
 
         /// <summary>Nothing dangerous starts a run closer than this.</summary>
         public float SafeRadius = 8f;
+
+        /// <summary>
+        /// A bigger body starts a run at least this far from the player, so none is on screen:
+        /// beyond the corner of a 16:9 view at its starting size (18.4), by the biggest of them.
+        /// </summary>
+        public float HazardStartDistance = 26f;
 
         public int DustCount = 190;
 

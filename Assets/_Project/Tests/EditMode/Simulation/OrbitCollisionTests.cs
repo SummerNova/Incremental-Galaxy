@@ -128,23 +128,6 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Merge_BiggerBodyHittingAMoon_TakesItFromTheOrbit()
-        {
-            RunSimulation run = TestGame.NewRun(TestGame.Create());
-            int moon = TestGame.AddBody(run, 2.0f, 0f, 0.3f);
-            TestGame.Settle(run);
-
-            Vec2 outward = (run.Bodies.Positions[moon] - run.Player.Position).Normalized;
-            run.Bodies.Add(run.Bodies.Positions[moon] + (outward * 1.1f), Vec2.Zero, 0.9f, TestGame.PlainType, 0.5f);
-            TestGame.Tick(run, 1);
-
-            // Once the moon is gone, the rival is the only body left.
-            Assert.That(run.State.OrbitCount, Is.EqualTo(0));
-            Assert.That(run.Bodies.Count, Is.EqualTo(1));
-            Assert.That(run.Bodies.Radii[0], Is.EqualTo(0.9487f).Within(Tolerance), "The rival takes the moon's area.");
-        }
-
-        [Test]
         public void Capture_SystemWhoseMoonLandsOnAnOrbitingBody_KeepsItsMoon()
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());

@@ -118,7 +118,6 @@ namespace IncrementalGalaxy.Editor.Balance
         {
             RunSimulation run = session.StartRun(new XorShiftRandom(seed));
             StringBuilder evolvedAt = new StringBuilder();
-            double fromSlingshot = 0d;
             int steps = 0;
             while (!run.State.HasEnded && steps < MaxStepsPerRun)
             {
@@ -126,14 +125,6 @@ namespace IncrementalGalaxy.Editor.Balance
                 run.Tick(Step, in intent);
 
                 SimEvents events = run.Events;
-                for (int i = 0; i < events.Incomes.Count; i++)
-                {
-                    if (events.Incomes[i].Source == IncomeSource.Slingshot)
-                    {
-                        fromSlingshot += events.Incomes[i].Amount;
-                    }
-                }
-
                 for (int i = 0; i < events.Evolves.Count; i++)
                 {
                     evolvedAt.Append((int)run.State.Elapsed).Append(' ');
@@ -151,7 +142,7 @@ namespace IncrementalGalaxy.Editor.Balance
             RunOutcome outcome = session.CompleteRun(run.BuildResult());
             double banked = session.Profile.Wallet.Stardust;
             int bought = shopAfterwards ? Shop(session) : 0;
-            double share = outcome.Result.Stardust > 0d ? fromSlingshot / outcome.Result.Stardust : 0d;
+            float wonBack = run.State.MoonsLost > 0 ? (float)run.State.MoonsReturned / run.State.MoonsLost : 1f;
             return new PlaythroughRun(
                 number,
                 outcome.Result.Duration,
@@ -162,7 +153,7 @@ namespace IncrementalGalaxy.Editor.Balance
                 bought,
                 OwnedLevels(session.Profile.Tree),
                 outcome.Result.Reason,
-                (float)share,
+                wonBack,
                 run.State.StageCaptures,
                 evolvedAt.ToString().TrimEnd(),
                 run.State.OrbitCount,

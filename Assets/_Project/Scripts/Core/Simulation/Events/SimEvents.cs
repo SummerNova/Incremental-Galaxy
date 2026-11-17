@@ -19,6 +19,8 @@ namespace IncrementalGalaxy.Core.Simulation.Events
         private readonly List<TimeBonusEvent> _timeBonuses = new List<TimeBonusEvent>(8);
         private readonly List<AbilityEvent> _abilities = new List<AbilityEvent>(8);
         private readonly List<PlayerHitEvent> _playerHits = new List<PlayerHitEvent>(4);
+        private readonly List<MoonLostEvent> _moonsLost = new List<MoonLostEvent>(16);
+        private readonly List<MoonReturnedEvent> _moonsReturned = new List<MoonReturnedEvent>(16);
 
         public IReadOnlyList<AbsorbEvent> Absorbs => _absorbs;
 
@@ -38,6 +40,10 @@ namespace IncrementalGalaxy.Core.Simulation.Events
 
         public IReadOnlyList<PlayerHitEvent> PlayerHits => _playerHits;
 
+        public IReadOnlyList<MoonLostEvent> MoonsLost => _moonsLost;
+
+        public IReadOnlyList<MoonReturnedEvent> MoonsReturned => _moonsReturned;
+
         public void Clear()
         {
             _absorbs.Clear();
@@ -49,6 +55,8 @@ namespace IncrementalGalaxy.Core.Simulation.Events
             _timeBonuses.Clear();
             _abilities.Clear();
             _playerHits.Clear();
+            _moonsLost.Clear();
+            _moonsReturned.Clear();
         }
 
         internal void Add(in AbsorbEvent e) => _absorbs.Add(e);
@@ -68,5 +76,9 @@ namespace IncrementalGalaxy.Core.Simulation.Events
         internal void Add(in AbilityEvent e) => _abilities.Add(e);
 
         internal void Add(in PlayerHitEvent e) => _playerHits.Add(e);
+
+        internal void Add(in MoonLostEvent e) => _moonsLost.Add(e);
+
+        internal void Add(in MoonReturnedEvent e) => _moonsReturned.Add(e);
     }
 }

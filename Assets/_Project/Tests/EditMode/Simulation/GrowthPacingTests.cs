@@ -67,31 +67,6 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Assert.That(run.Context.EconomyScale, Is.EqualTo(IncomePerStage).Within(Tolerance), "Income carries over an evolution without a jump.");
         }
 
-        [Test]
-        public void Slingshot_WithABodyInOrbit_PaysAShareOfTheOrbitOnTop()
-        {
-            SimTuning tuning = Tuning();
-            RunSimulation orbitOnly = TestGame.NewRun(TestGame.Create(tuning: tuning));
-            TestGame.AddBody(orbitOnly, 2.1f, 0f, 0.3f);
-            RunSimulation bandOnly = TestGame.NewRun(TestGame.Create(tuning: tuning));
-            TestGame.AddBody(bandOnly, -4f, 0f, 2f);
-            RunSimulation both = TestGame.NewRun(TestGame.Create(tuning: tuning));
-            TestGame.AddBody(both, 2.1f, 0f, 0.3f);
-            TestGame.AddBody(both, -4f, 0f, 2f);
-
-            TestGame.Tick(orbitOnly, 1);
-            TestGame.Tick(bandOnly, 1);
-            TestGame.Tick(both, 1);
-
-            // The bigger body's surface is 1 radius from the player's, inside the earning band.
-            float closeness = 1f - ((1f - tuning.SlingshotGapMin) / (tuning.SlingshotGapMax - tuning.SlingshotGapMin));
-            double band = 1d + (closeness * tuning.SlingshotClosenessBonus);
-            double orbit = orbitOnly.State.IncomePerSecond;
-            double expected = orbit + bandOnly.State.IncomePerSecond + (orbit * tuning.SlingshotOrbitShare * band);
-            Assert.That(orbit, Is.GreaterThan(0d), "The rock was captured and pays.");
-            Assert.That(both.State.IncomePerSecond, Is.EqualTo(expected).Within(1e-4));
-        }
-
         private static SimTuning Tuning()
         {
             return new SimTuning { DustCount = 0, RockCount = 0, IncomePerStage = IncomePerStage, BaseOrbitValue = 1f };

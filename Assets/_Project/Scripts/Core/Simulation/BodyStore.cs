@@ -52,6 +52,12 @@ namespace IncrementalGalaxy.Core.Simulation
         /// </summary>
         internal float[] Transit = new float[InitialCapacity];
 
+        /// <summary>
+        /// Seconds for which a body taken from the player's system stays marked as the
+        /// player's own. It only runs down while the body flies free. 0 for every other body.
+        /// </summary>
+        internal float[] Lost = new float[InitialCapacity];
+
         private int[] _remap = new int[InitialCapacity];
 
         public int Count { get; private set; }
@@ -83,6 +89,9 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>For a moon of another body, that body's index. -1 for everything else, bodies in the player's orbit included.</summary>
         public ReadOnlySpan<int> Hosts => new ReadOnlySpan<int>(Host, 0, Count);
 
+        /// <summary>Above 0 for a body that was taken from the player's system and can still be won back.</summary>
+        public ReadOnlySpan<float> LostMarks => new ReadOnlySpan<float>(Lost, 0, Count);
+
         internal int Add(Vec2 position, Vec2 velocity, float radius, int type, float seed)
         {
             if (Count == Pos.Length)
@@ -105,6 +114,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Orbit[index] = default;
             Lane[index] = NoLane;
             Transit[index] = 0f;
+            Lost[index] = 0f;
             return index;
         }
 
@@ -180,6 +190,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Orbit[to] = Orbit[from];
             Lane[to] = Lane[from];
             Transit[to] = Transit[from];
+            Lost[to] = Lost[from];
         }
 
         private void Grow()
@@ -199,6 +210,7 @@ namespace IncrementalGalaxy.Core.Simulation
             Array.Resize(ref Orbit, capacity);
             Array.Resize(ref Lane, capacity);
             Array.Resize(ref Transit, capacity);
+            Array.Resize(ref Lost, capacity);
             Array.Resize(ref _remap, capacity);
         }
     }

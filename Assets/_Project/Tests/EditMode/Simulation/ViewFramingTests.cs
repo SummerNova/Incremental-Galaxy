@@ -1,4 +1,5 @@
 using System;
+using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Tests.EditMode.Support;
 using NUnit.Framework;
@@ -84,6 +85,50 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 
             // Reach 9 needs a half height of 19.8, against the base 9.
             Assert.That(ViewFraming.FieldScale(run.Definition.Tuning, 9f), Is.EqualTo(2.2f).Within(Tolerance));
+        }
+
+        [Test]
+        public void TryTimeToEnterView_BodyAtRestThatTheViewFliesToward_IsOnItsWayIn()
+        {
+            // 5 beyond the right edge of a view 16 by 9 half-wide, with its near side 3 from it.
+            // The body stands still and the player flies at it at 6, so it closes at 6.
+            Vec2 offset = new Vec2(21f, 0f);
+            Vec2 againstTheView = Vec2.Zero - new Vec2(6f, 0f);
+
+            bool isComing = ViewFraming.TryTimeToEnterView(offset, againstTheView, 2f, new Vec2(16f, 9f), out float seconds);
+
+            Assert.That(isComing, Is.True);
+            Assert.That(seconds, Is.EqualTo(0.5f).Within(Tolerance));
+        }
+
+        [Test]
+        public void TryTimeToEnterView_BodyBeyondACorner_IsMeasuredToTheCorner()
+        {
+            // 3 beyond the right edge and 4 above the top: 5 from the corner, 3 once its radius is taken off.
+            Vec2 offset = new Vec2(19f, 13f);
+            Vec2 towardTheCorner = new Vec2(-3f, -4f).Normalized * 2f;
+
+            bool isComing = ViewFraming.TryTimeToEnterView(offset, towardTheCorner, 2f, new Vec2(16f, 9f), out float seconds);
+
+            Assert.That(isComing, Is.True);
+            Assert.That(seconds, Is.EqualTo(1.5f).Within(Tolerance));
+        }
+
+        [Test]
+        public void TryTimeToEnterView_BodyMovingAway_IsNotOnItsWayIn()
+        {
+            bool isComing = ViewFraming.TryTimeToEnterView(new Vec2(21f, 0f), new Vec2(1f, 0f), 2f, new Vec2(16f, 9f), out float _);
+
+            Assert.That(isComing, Is.False);
+        }
+
+        [Test]
+        public void TryTimeToEnterView_BodyAlreadyReachingIntoTheView_IsNotOnItsWayIn()
+        {
+            // Its centre is 1 beyond the edge, and it is 2 across: part of it shows.
+            bool isComing = ViewFraming.TryTimeToEnterView(new Vec2(17f, 0f), new Vec2(-5f, 0f), 2f, new Vec2(16f, 9f), out float _);
+
+            Assert.That(isComing, Is.False);
         }
 
         [Test]

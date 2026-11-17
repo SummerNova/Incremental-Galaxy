@@ -58,6 +58,9 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             set => _autoPilot = value;
         }
 
+        /// <summary>When true, that autopilot steers round nothing. For checks of what danger does.</summary>
+        public bool AutoPilotIgnoresDanger { get; set; }
+
         /// <summary>The run in progress, if any. For tests and debugging.</summary>
         public RunSimulation CurrentRun => _runs != null ? _runs.Simulation : null;
 
@@ -107,6 +110,7 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             }
 
             _flow.UseAutoPilot = _autoPilot;
+            _flow.AutoPilotIgnoresDanger = AutoPilotIgnoresDanger;
             _flow.Tick(Time.deltaTime);
         }
 

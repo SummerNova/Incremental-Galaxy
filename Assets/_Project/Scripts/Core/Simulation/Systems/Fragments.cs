@@ -104,6 +104,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
         }
 
+        /// <summary>True when this much area can leave a body as pieces: there is room for them, and they are not too small to exist.</summary>
+        public static bool CanBreakOff(SimContext ctx, float area)
+        {
+            return TrySize(ctx, area, false, out int _, out float _);
+        }
+
         /// <summary>
         /// The body type pieces broken off the player look like: the stage's rival type, which is
         /// the player's own kind of body.

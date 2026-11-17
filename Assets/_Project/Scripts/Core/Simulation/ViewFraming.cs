@@ -1,4 +1,5 @@
 using System;
+using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 
 namespace IncrementalGalaxy.Core.Simulation
@@ -80,6 +81,44 @@ namespace IncrementalGalaxy.Core.Simulation
         public static float HalfHeight(RunSimulation run)
         {
             return HalfHeight(run, SettledCoverage(run), run == null ? 1f : run.OrbitReach);
+        }
+
+        /// <summary>
+        /// How long until a round body that is out of view reaches the edge of it, moving as
+        /// it does now. Returns false for a body already in view, and for one not on its way in.
+        /// </summary>
+        /// <param name="offset">From the middle of the view to the body's centre.</param>
+        /// <param name="velocity">
+        /// The body's velocity against the view. The view moves with the player, so a body at
+        /// rest that the player flies toward is on its way in.
+        /// </param>
+        /// <param name="radius">The body's radius.</param>
+        /// <param name="halfSize">Half the width and half the height of the view.</param>
+        /// <param name="seconds">How long until its near edge reaches the view.</param>
+        public static bool TryTimeToEnterView(Vec2 offset, Vec2 velocity, float radius, Vec2 halfSize, out float seconds)
+        {
+            seconds = 0f;
+
+            // How far its centre is beyond the view on each axis. Past a corner both count.
+            float beyondX = MathF.Max(MathF.Abs(offset.X) - halfSize.X, 0f);
+            float beyondY = MathF.Max(MathF.Abs(offset.Y) - halfSize.Y, 0f);
+            float away = MathF.Sqrt((beyondX * beyondX) + (beyondY * beyondY));
+            float gap = away - radius;
+            if (gap <= 0f)
+            {
+                return false;
+            }
+
+            // Its speed toward the nearest point of the view.
+            Vec2 toView = new Vec2(-MathF.Sign(offset.X) * beyondX, -MathF.Sign(offset.Y) * beyondY) / away;
+            float closing = Vec2.Dot(velocity, toView);
+            if (closing <= 0f)
+            {
+                return false;
+            }
+
+            seconds = gap / closing;
+            return true;
         }
     }
 }

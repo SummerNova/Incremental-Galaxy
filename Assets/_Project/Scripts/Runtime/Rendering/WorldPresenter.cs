@@ -21,6 +21,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private const float EvolveFreezeSeconds = 0.1f;
         private const float ShatterFreezeSeconds = 0.03f;
         private const int MaxAbsorbBurstsPerFrame = 10;
+        private const int MaxShatterBurstsPerFrame = 6;
+        private const float ChippedShake = 0.14f;
+        private const float DestroyedShake = 0.28f;
 
         private static readonly Color HitColor = new Color(1f, 0.3f, 0.25f, 0.9f);
         private static readonly Color TimeColor = new Color(0.5f, 0.95f, 1f, 0.9f);
@@ -69,7 +72,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             _camera.Sync(simulation, PlayerPosition, deltaTime);
             _backdrop.ZoomLog = _camera.CoverageLog;
             _backdrop.Tint = Color.Lerp(_backdrop.Tint, StageOf(simulation).AccentColor, 1f - Mathf.Exp(-2f * deltaTime));
-            _bodies.Render(simulation, alpha, _pulses, deltaTime);
+            _bodies.Render(simulation, alpha, _pulses, deltaTime, _camera.ViewHalfSize);
         }
 
         /// <summary>Stops drawing the world, for screens that don't show a run.</summary>
@@ -118,17 +121,27 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 _bursts.Emit(position, WithAlpha(accent, 1f), 6, 2f, 0.1f, 0.4f);
             }
 
+            // A ring of bodies can ram one rival many times in a frame. They share one shake,
+            // the strongest, and only the first few throw sparks.
             IReadOnlyList<ShatterEvent> shatters = events.Shatters;
+            float shatterShake = 0f;
+            bool wasDestroyed = false;
             for (int i = 0; i < shatters.Count; i++)
             {
                 ShatterEvent shatter = shatters[i];
-                int count = shatter.Destroyed ? 18 : 10;
-                _bursts.EmitCone(shatter.Position.ToVector2(), shatter.Direction.ToVector2(), shatter.Destroyed ? 180f : 55f, ColorOf(shatter.Type), count, 5f, Mathf.Clamp(shatter.Radius * 0.22f, 0.08f, 0.3f));
-                _camera.Shake(shatter.Destroyed ? 0.28f : 0.14f);
-                if (shatter.Destroyed)
+                shatterShake = Mathf.Max(shatterShake, shatter.Destroyed ? DestroyedShake : ChippedShake);
+                wasDestroyed |= shatter.Destroyed;
+                if (i < MaxShatterBurstsPerFrame)
                 {
-                    _runs.Freeze(ShatterFreezeSeconds);
+                    int count = shatter.Destroyed ? 18 : 10;
+                    _bursts.EmitCone(shatter.Position.ToVector2(), shatter.Direction.ToVector2(), shatter.Destroyed ? 180f : 55f, ColorOf(shatter.Type), count, 5f, Mathf.Clamp(shatter.Radius * 0.22f, 0.08f, 0.3f));
                 }
+            }
+
+            _camera.Shake(shatterShake);
+            if (wasDestroyed)
+            {
+                _runs.Freeze(ShatterFreezeSeconds);
             }
 
             IReadOnlyList<BounceEvent> bounces = events.Bounces;

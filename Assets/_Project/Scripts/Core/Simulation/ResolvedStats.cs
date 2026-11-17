@@ -13,6 +13,7 @@ namespace IncrementalGalaxy.Core.Simulation
     {
         private const float MinCooldown = 0.25f;
         private const float MinEvolveEffort = 0.2f;
+        private const float MinRecallReach = 0.1f;
 
         public float MoveSpeed { get; private set; }
 
@@ -28,7 +29,8 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public float OrbitIncome { get; private set; }
 
-        public float SlingshotIncome { get; private set; }
+        /// <summary>Multiplier on the distance at which the player wins a moon back from another body.</summary>
+        public float RecallReach { get; private set; }
 
         public float RunDuration { get; private set; }
 
@@ -89,7 +91,7 @@ namespace IncrementalGalaxy.Core.Simulation
             AbsorbRatio = Math.Clamp(block.Get(StatId.AbsorbRatio), 0.2f, tuning.HazardMinRatio - 0.05f);
             OrbitSlots = Math.Max(0, (int)MathF.Floor(block.Get(StatId.OrbitSlots) + 0.001f));
             OrbitIncome = MathF.Max(0f, block.Get(StatId.OrbitIncome));
-            SlingshotIncome = MathF.Max(0f, block.Get(StatId.SlingshotIncome));
+            RecallReach = MathF.Max(MinRecallReach, block.Get(StatId.RecallReach));
             RunDuration = MathF.Max(5f, block.Get(StatId.RunDuration));
             EvolveTimeBonus = MathF.Max(0f, block.Get(StatId.EvolveTimeBonus));
             EvolveEffort = MathF.Max(MinEvolveEffort, block.Get(StatId.EvolveEffort));

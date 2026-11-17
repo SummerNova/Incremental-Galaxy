@@ -175,6 +175,9 @@ namespace IncrementalGalaxy.Core.Simulation
             _profiler?.EndPart(StepPart.Growth);
             _spawnSystem.Update(_ctx, deltaSeconds);
             bodies.Sweep();
+
+            // Last, so it sees every way a taken body can have come back during the step.
+            MoonTheft.WelcomeReturned(_ctx);
             _profiler?.EndPart(StepPart.Spawning);
 
             RunState state = _ctx.State;

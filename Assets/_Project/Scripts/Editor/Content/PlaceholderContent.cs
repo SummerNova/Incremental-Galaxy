@@ -35,10 +35,10 @@ namespace IncrementalGalaxy.Editor.Content
         /// one before. With <see cref="LateGrowthCostPerStage"/> it is the main dial for how long
         /// the game lasts: the skill tree has to buy back every step.
         /// </summary>
-        private const float GrowthCostPerStage = 3.4f;
+        private const float GrowthCostPerStage = 4.5f;
 
         /// <summary>The same step for the later stages, which start after <see cref="EarlyStages"/> steps.</summary>
-        private const float LateGrowthCostPerStage = 2.4f;
+        private const float LateGrowthCostPerStage = 3.2f;
 
         /// <summary>How many steps up from the first stage use the early growth cost.</summary>
         private const int EarlyStages = 2;
@@ -66,7 +66,7 @@ namespace IncrementalGalaxy.Editor.Content
                 new StatValueEntry(StatId.AbsorbRatio, 0.6f),
                 new StatValueEntry(StatId.OrbitSlots, 3f),
                 new StatValueEntry(StatId.OrbitIncome, 1f),
-                new StatValueEntry(StatId.SlingshotIncome, 1f),
+                new StatValueEntry(StatId.RecallReach, 1f),
                 new StatValueEntry(StatId.RunDuration, 60f),
                 new StatValueEntry(StatId.EvolveTimeBonus, 6f),
                 new StatValueEntry(StatId.EvolveEffort, 1f),
@@ -312,7 +312,7 @@ namespace IncrementalGalaxy.Editor.Content
             // Orbit: more slots and more stardust.
             nodes.Add(Stat("o_slot", "Extra Orbit", "+1 orbit slot per level.", SkillBranch.Orbit, OrbitAngle, Tier1, 0f, "core", 4, 15d, 1.9d, StatId.OrbitSlots, StatOp.Add, 1f));
             nodes.Add(Stat("o_income", "Rich Orbits", "+20% stardust from orbiting bodies per level.", SkillBranch.Orbit, OrbitAngle, Tier2, 0f, "o_slot", 5, 35d, 1.6d, StatId.OrbitIncome, StatOp.Multiply, 0.2f));
-            nodes.Add(Stat("o_sling", "Slingshot", "+50% stardust from orbiting bigger bodies per level.", SkillBranch.Orbit, OrbitAngle, Tier2, Side, "o_slot", 4, 280d, 1.8d, StatId.SlingshotIncome, StatOp.Multiply, 0.5f));
+            nodes.Add(Stat("o_sling", "Recall", "Win a taken body back from 25% further away per level. What orbits inside that reach can't be taken.", SkillBranch.Orbit, OrbitAngle, Tier2, Side, "o_slot", 4, 280d, 1.8d, StatId.RecallReach, StatOp.Multiply, 0.25f));
             nodes.Add(Stat("o_heavy", "Heavy Moons", "+25% stardust from orbiting bodies per level.", SkillBranch.Orbit, OrbitAngle, Tier3, 0f, "o_income", 3, 400d, 2d, StatId.OrbitIncome, StatOp.Multiply, 0.25f));
             nodes.Add(Stat("o_rings", "Moon Rings", "+2 orbit slots per level.", SkillBranch.Orbit, OrbitAngle, Tier4, 0f, "o_heavy", 4, 2500d, 2.2d, StatId.OrbitSlots, StatOp.Add, 2f));
             nodes.Add(Milestone("o_resonance", "Resonance", "2.5 times the stardust from orbiting bodies.", SkillBranch.Orbit, OrbitAngle, Tier4, -Side, "o_rings", 1d, 3, StatId.OrbitIncome, 1.5f));

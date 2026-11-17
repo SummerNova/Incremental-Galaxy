@@ -54,7 +54,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (i == forager || bodies.Phase[i] != BodyPhase.Free || bodies.Timer[i] > 0f)
+                // A body taken from the player stays the player's to win back: nothing eats it
+                // or makes it a moon while it is marked.
+                if (i == forager || bodies.Phase[i] != BodyPhase.Free || bodies.Timer[i] > 0f || bodies.Lost[i] > 0f)
                 {
                     continue;
                 }
@@ -153,19 +155,23 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         /// <summary>
         /// Tears another body's moon free when the player pulls on it harder than its host does.
-        /// Being close enough, or having a strong enough pull, both do it. The player's own pull
-        /// and capture then take it in.
+        /// Being close enough, or having a strong enough pull, both do it, and a gravity surge
+        /// aimed at the moon pulls harder still. The player's own pull and capture then take it
+        /// in. A body a thief took from the player is won back the same way, against the hold
+        /// the thief took it with (ADR 0013).
         /// </summary>
         private static void StealMoons(SimContext ctx)
         {
-            if (!ctx.Player.IsAlive)
+            PlayerState player = ctx.Player;
+            if (!player.IsAlive)
             {
                 return;
             }
 
             BodyStore bodies = ctx.Bodies;
-            Vec2 player = ctx.Player.Position;
-            float strength = ctx.Stats.GravityPull / MathF.Max(MinSpeed, ctx.Tuning.StealPullReference);
+            SimTuning tuning = ctx.Tuning;
+            Vec2 center = player.Position;
+            float strength = ctx.Stats.GravityPull / MathF.Max(MinSpeed, tuning.StealPullReference);
             for (int i = 0; i < bodies.Count; i++)
             {
                 int host = bodies.Host[i];
@@ -174,15 +180,33 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
-                float toPlayer = MathF.Max(MinSpeed, (bodies.Pos[i] - player).LengthSquared);
+                if (bodies.Lost[i] > 0f)
+                {
+                    if (MoonTheft.PlayerOutpulls(ctx, i, host))
+                    {
+                        MoonTheft.SetFree(ctx, i);
+                    }
+
+                    continue;
+                }
+
+                // The moons of a body taken from the player come back with it. The player's
+                // pull does not strip them off it on the way.
+                if (MoonTheft.CarriesAMark(bodies, host))
+                {
+                    continue;
+                }
+
+                Vec2 toMoon = bodies.Pos[i] - center;
+                float toPlayer = MathF.Max(MinSpeed, toMoon.LengthSquared);
                 float toHost = MathF.Max(MinSpeed, (bodies.Pos[i] - bodies.Pos[host]).LengthSquared);
                 float hostRadius = bodies.Rad[host];
+                float pull = MoonTheft.IsInSurge(player, tuning, toMoon, toPlayer) ? strength * tuning.SurgePullMultiplier : strength;
 
                 // Pull is mass over distance squared, and mass is area. The player's area is 1.
-                if (strength / toPlayer > hostRadius * hostRadius / toHost)
+                if (pull / toPlayer > hostRadius * hostRadius / toHost)
                 {
-                    OrbitRings.ReleaseMoon(ctx, i);
-                    bodies.Phase[i] = BodyPhase.Free;
+                    MoonTheft.SetFree(ctx, i);
                 }
             }
         }

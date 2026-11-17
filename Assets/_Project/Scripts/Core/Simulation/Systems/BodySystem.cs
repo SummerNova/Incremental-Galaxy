@@ -71,6 +71,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bodies.Timer[index] = MathF.Max(0f, bodies.Timer[index] - dt);
             }
 
+            // A body taken from the player and flying free again is only the player's to fetch for a while.
+            if (bodies.Lost[index] > 0f)
+            {
+                bodies.Lost[index] = MathF.Max(0f, bodies.Lost[index] - dt);
+            }
+
             // Most bodies are far outside the pull, so they are ruled out before any square root.
             Vec2 toPlayer = player.Position - position;
             float furthestPull = stats.GravityReach * (player.IsSurging ? MathF.Max(1f, tuning.SurgeReachMultiplier) : 1f);
@@ -118,7 +124,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 }
             }
 
-            if (!isHazard)
+            // A stray of the player's is left to drift clear of what held it, so it can be fetched.
+            if (!isHazard && bodies.Lost[index] <= 0f)
             {
                 ApplyHazards(ctx, index, radius, position, ref velocity, dt);
             }

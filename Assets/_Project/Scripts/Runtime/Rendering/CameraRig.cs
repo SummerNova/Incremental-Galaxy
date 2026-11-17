@@ -33,6 +33,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
         /// <summary>Natural log of how much the view has widened since the run began.</summary>
         public float CoverageLog => (float)_coverage;
 
+        /// <summary>Half the width and half the height of what the camera shows, in world units.</summary>
+        public Vector2 ViewHalfSize => new Vector2(_orthoSize * _camera.aspect, _orthoSize);
+
         /// <summary>From 0 (off) to 1. Scales every screen shake.</summary>
         public float ShakeScale
         {

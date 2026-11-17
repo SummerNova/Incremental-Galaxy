@@ -36,7 +36,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                 { StatId.AbsorbRatio, 0.6f },
                 { StatId.OrbitSlots, 2f },
                 { StatId.OrbitIncome, 1f },
-                { StatId.SlingshotIncome, 1f },
+                { StatId.RecallReach, 1f },
                 { StatId.RunDuration, 60f },
                 { StatId.EvolveTimeBonus, 8f },
                 { StatId.EvolveEffort, 1f },

@@ -25,8 +25,10 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 
 | Area | Types | Notes |
 |---|---|---|
-| Definitions | `GameDefinition`, `StageDef`, `BodyTypeDef`, `SkillNodeDef`, `SimTuning`, `DefinitionValidator` | Plain data the rules run on. Built from config assets at start-up. |
-| Simulation | `RunSimulation`, `SimContext`, `BodyStore`, the `Systems` | One run. Fixed 60 Hz step, seeded random, no engine calls. See ADR 0002. Moons of moons: ADR 0006. Physical orbits, pressure, tethers and merging: ADR 0007. Tether, spiral arms, nested systems, splitting and the galaxy count: ADR 0008. The body ladder (evolving bodies), re-parenting (`HierarchySystem`), `SystemShaping` and the `SpatialGrid` for neighbour searches: ADR 0009. |
+| Definitions | `GameDefinition`, `StageDef`, `OrbitRegime`, `BodyTypeDef`, `SkillNodeDef`, `SimTuning`, `DefinitionValidator` | Plain data the rules run on. Built from config assets at start-up. Each stage carries its own `OrbitRegime`: how its system is laid out and moves (ADR 0012). |
+| Simulation | `RunSimulation`, `SimContext`, `BodyStore`, the `Systems` | One run. Fixed 60 Hz step, seeded random, no engine calls. See ADR 0002. Merging: ADR 0007. Nested systems, splitting and the galaxy count: ADR 0008. The body ladder (evolving bodies), adopting moons (`HierarchySystem`), `SystemShaping` and the `SpatialGrid` for neighbour searches: ADR 0009. |
+| Orbits | `KeplerOrbit`, `OrbitShape`, `OrbitMotionSystem`, `OrbitLanes`, `OrbitRings` | Every body in a system holds an exact Kepler ellipse, which moves it. Steering kicks the ellipses, and they settle back into lanes. See ADR 0010. A system keeps its size as the player grows: ADR 0011. The stage's `OrbitRegime` sets the lanes, the reach and the shape orbits rest in (circles, ellipses on a shared axis, or ovals that wind into spiral arms), and `OrbitShape` is that shape at one moment: ADR 0012. To move a body in a system, change its orbit or call `OrbitRings.Seat`. Never write its position. To add a body to the player's system, ask `OrbitRings.CanTake` first: a body only joins a system it fits into. |
+| View | `ViewFraming` | How much of space the player sees. The camera, the spawning and the feel probe all read it. See ADR 0011. |
 | Events | `SimEvents` and its structs | What happened this step. Views read the lists once a frame, then clear them. |
 | Stats | `StatBlock`, `ResolvedStats`, `FeatureSet` | (base + added) x multipliers. Skill nodes and stage traits are modifiers. |
 | Progression | `SkillTreeState`, `CostFormula`, `Wallet` | What the player owns and what the next level costs. |
@@ -35,7 +37,21 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 | Settings | `SettingsService`, `SettingsData` | One settings file shared by all slots. |
 | Formatting | `NumberFormatter`, `MassFormatter`, `TimeFormatter` | The only places a number becomes text. |
 
-A simulation step runs the systems in this order: player movement, free bodies and gravity, orbit physics (gravity, pressure, orbit keeping, falling in and escaping), foraging (rivals and bigger bodies turn toward food, eat, catch moons, and lose moons the player out-pulls), collisions between bigger bodies, contacts (absorb, capture, bounce, hit), moons catching moons of their own, moon collisions (merging, breaking apart, being taken), shockwave, income, growth and evolution, spawning. The player's radius is always 1: growing shrinks everything else.
+A simulation step runs the systems in this order:
+1. player movement;
+2. free bodies and gravity;
+3. orbit motion (lanes, kicks from the player's steering, rounding off, advancing every orbit, falling in);
+4. foraging (rivals and bigger bodies turn toward food, eat, catch moons, and lose moons the player out-pulls);
+5. collisions between bigger bodies;
+6. contacts (absorb, capture, bounce, hit);
+7. moons catching moons of their own, and bodies adopting smaller neighbours;
+8. collisions of the player's bodies (merging, splitting, being taken);
+9. shockwave;
+10. income;
+11. growth (what was absorbed feeds in at the feeding rate), evolution and the win check;
+12. spawning.
+
+The player's radius is always 1: growing shrinks everything else, except the player's own system, which keeps its size.
 
 ## Runtime
 
@@ -65,13 +81,17 @@ Config assets, prefabs and the scene are built from code, so they can be rebuilt
 | Content / Rebuild Placeholder Content | Writes the stage, body, skill tree and tuning assets from `PlaceholderContent`. |
 | Build / Rebuild Scene And Prefabs | Writes the prefabs, materials, input actions, UI panel settings and `Scenes/Game.unity`. |
 | Balance / Simulate Playthroughs | Plays whole playthroughs headless and writes `Logs/balance.txt`. |
+| Balance / Probe Orbit Feel | Flies a fixed routine at four points in the game and writes how the orbit behaved to `Logs/feel.txt`. |
+| Balance / Time The Simulation | Times every part of a simulation step, for a new player and with the whole tree, and writes `Logs/timing.txt`. |
 | Tests / Run EditMode Tests | Runs the tests and writes `Logs/test-results.txt`. |
 
 Rebuilding content overwrites edits made on the config assets. Until the design lives in the vault, change `PlaceholderContent` instead.
 
 ## Checking the game without playing it
 
-- `PlaythroughSimulator` (Editor/Balance) plays every run with Core's `AutoPilot` and buys upgrades between runs. Use it for pacing.
+- `PlaythroughSimulator` (Editor/Balance) plays every run with Core's `AutoPilot` and buys upgrades between runs. Use it for pacing. Every finished run is added to `Logs/balance-progress.txt` as it ends, and a playthrough whose runs stop buying anything is stopped as stalled.
+- `StepTimer` (Editor/Balance) times the parts of a step through `IStepProfiler`, which a run takes when it is started. The whole-tree run it times is the heaviest scene the game has. Use it before and after any change that could cost time in a step.
+- `FeelProbe` (Editor/Balance) flies a run through rest, cruise, weave and circle, and measures the orbit in each: bodies owned, gained and lost, its reach against the view, how round and how evenly spread the orbits are. A second pass compares a careful pilot with a careless one. Use it before and after any change to orbits, the camera or danger. The numbers it has to hit are in `Docs/Prototype/Playtest-2026-11-17.md`.
 - `PlayDriver` (Editor/Testing) feeds scripted mouse, keyboard and controller input to the game in play mode through the Input System, and writes what is on screen to `Logs/play-driver.txt`. Use it for flow and UI.
 
 ## Not built yet

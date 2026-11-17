@@ -53,6 +53,9 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>The most moons each rock of this stage spawns with, so space holds whole systems to capture.</summary>
         public int SystemMoons { get; init; }
 
+        /// <summary>How the player's system is laid out and moves at this stage.</summary>
+        public OrbitRegime Orbits { get; init; } = new OrbitRegime();
+
         /// <summary>How many bigger, dangerous bodies to keep around the player.</summary>
         public float HazardCount { get; init; } = 3f;
 

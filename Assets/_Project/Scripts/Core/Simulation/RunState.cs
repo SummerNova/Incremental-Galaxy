@@ -39,6 +39,15 @@ namespace IncrementalGalaxy.Core.Simulation
         /// </summary>
         public float OrbitReach { get; internal set; } = 1f;
 
+        /// <summary>
+        /// Matter the player has absorbed that is not yet part of it, as the natural log of the
+        /// growth it will give. It feeds in at the feeding rate.
+        /// </summary>
+        public double BankedGrowth { get; internal set; }
+
+        /// <summary>True when the player's system has filled every lane it may have, and can take no more.</summary>
+        public bool IsOrbitPacked { get; internal set; }
+
         public bool HasEnded => EndReason != RunEndReason.None;
 
         public RunEndReason EndReason { get; internal set; }

@@ -30,6 +30,12 @@ namespace IncrementalGalaxy.Editor.Balance
         /// <summary>The second of the run at which each evolution happened, separated by spaces.</summary>
         public readonly string EvolvedAt;
 
+        /// <summary>Bodies orbiting the player itself when the run ended.</summary>
+        public readonly int OrbitCount;
+
+        /// <summary>The galaxy count when the run ended: every body in the player's system, by size.</summary>
+        public readonly int GalaxyScore;
+
         public PlaythroughRun(
             int number,
             float seconds,
@@ -42,8 +48,12 @@ namespace IncrementalGalaxy.Editor.Balance
             RunEndReason reason,
             float slingshotShare,
             int stageCaptures,
-            string evolvedAt)
+            string evolvedAt,
+            int orbitCount,
+            int galaxyScore)
         {
+            OrbitCount = orbitCount;
+            GalaxyScore = galaxyScore;
             Number = number;
             Seconds = seconds;
             StageReached = stageReached;

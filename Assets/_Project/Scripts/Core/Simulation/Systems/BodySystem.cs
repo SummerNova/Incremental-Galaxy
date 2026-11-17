@@ -6,7 +6,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
     /// Moves every body: free ones feel the player's pull and the pull of bigger bodies,
-    /// and absorbed ones sink into the player. Orbits and moons are moved by <see cref="OrbitPhysicsSystem"/>.
+    /// and absorbed ones sink into the player. Orbits and moons are moved by <see cref="OrbitMotionSystem"/>.
     /// </summary>
     internal sealed class BodySystem
     {
@@ -71,9 +71,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bodies.Timer[index] = MathF.Max(0f, bodies.Timer[index] - dt);
             }
 
-            if (player.IsAlive && !isHazard && !isEjected)
+            // Most bodies are far outside the pull, so they are ruled out before any square root.
+            Vec2 toPlayer = player.Position - position;
+            float furthestPull = stats.GravityReach * (player.IsSurging ? MathF.Max(1f, tuning.SurgeReachMultiplier) : 1f);
+            bool isInPull = toPlayer.LengthSquared < furthestPull * furthestPull;
+            if (player.IsAlive && !isHazard && !isEjected && isInPull)
             {
-                Vec2 toPlayer = player.Position - position;
                 float distance = toPlayer.Length;
                 float reach = stats.GravityReach;
                 float pull = stats.GravityPull;
@@ -145,13 +148,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                // Most bodies are outside a bigger body's pull, so they are ruled out before any square root.
                 Vec2 offset = bodies.Pos[hazard] - position;
-                float distance = offset.Length;
-                if (distance > hazardRadius * tuning.HazardInfluence || distance < MinDistance)
+                float influence = hazardRadius * tuning.HazardInfluence;
+                float distanceSquared = offset.LengthSquared;
+                if (distanceSquared > influence * influence || distanceSquared < MinDistance * MinDistance)
                 {
                     continue;
                 }
 
+                float distance = MathF.Sqrt(distanceSquared);
                 float ratio = hazardRadius / MathF.Max(distance, hazardRadius);
                 velocity += offset * (tuning.HazardSurfaceGravity * HazardPullOnMatter * ratio * ratio * dt / distance);
             }

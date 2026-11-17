@@ -14,16 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: gas_giant
   _displayName: Gas Giant
-  _traitText: Runaway gas capture. Pull +30%, and four more orbit slots.
+  _traitText: Runaway gas capture. Pull +30%, four more orbit slots and a third ring. Each ring turns twice for every turn of the next, like Jupiter's moons.
   _materialName: Hydrogen
   _realMassStartKg: 6e+25
   _realMassEndKg: 2.5e+28
   _massFactor: 120
-  _growthCost: 27
+  _growthCost: 40
   _elementsAward: 2
   _galaxyTarget: 0
   _growsOrbitSlots: 0
   _systemMoons: 0
+  _orbits:
+    MaxLanes: 3
+    MaxReach: 7.2
+    LaneRatio: 1.587
+    KeepsLanesClear: 1
+    HeaviestInside: 0
+    BodiesPerSlot: 1
+    CapturesAtItsEdge: 0
+    GathersDust: 0
+    SwapsInBetterBodies: 1
+    Pull: 1
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 0
+    Oval: 0
+    Twist: 0
+    PatternSpeed: 0
+    BodiesCombine: 1
+    DrawsLanes: 1
   _hazardCount: 3
   _rivalCount: 6
   _spawns:

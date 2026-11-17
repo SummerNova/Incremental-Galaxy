@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Core.Stats;
 
@@ -28,13 +29,15 @@ namespace IncrementalGalaxy.Core.Simulation
         private readonly IncomeSystem _incomeSystem = new IncomeSystem();
         private readonly GrowthSystem _growthSystem = new GrowthSystem();
         private readonly SpawnSystem _spawnSystem = new SpawnSystem();
+        private readonly IStepProfiler _profiler;
 
         /// <param name="definition">The game's rules and tuning.</param>
         /// <param name="playerStats">Base stats with the skill tree already applied.</param>
         /// <param name="features">The features the skill tree has unlocked.</param>
         /// <param name="random">The random source. Seed it for a repeatable run.</param>
         /// <param name="bestStageBefore">The highest stage the player has ever reached. Stages beyond it award elements.</param>
-        public RunSimulation(GameDefinition definition, StatBlock playerStats, FeatureSet features, IRandom random, int bestStageBefore)
+        /// <param name="profiler">Told when each part of a step finishes, or null to time nothing.</param>
+        public RunSimulation(GameDefinition definition, StatBlock playerStats, FeatureSet features, IRandom random, int bestStageBefore, IStepProfiler profiler = null)
         {
             if (definition == null)
             {
@@ -46,6 +49,7 @@ namespace IncrementalGalaxy.Core.Simulation
                 throw new ArgumentException("A game definition needs at least one stage.", nameof(definition));
             }
 
+            _profiler = profiler;
             _ctx = new SimContext(definition, playerStats, features, random, bestStageBefore);
             _ctx.ResolveStats();
             _ctx.State.TimeLeft = MathF.Min(_ctx.Stats.RunDuration, definition.Tuning.MaxRunSeconds);
@@ -75,6 +79,12 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>How far through its current stage the player is, from 0 to 1.</summary>
         public float StageProgress => GrowthSystem.StageProgress(_ctx);
 
+        /// <summary>
+        /// How much further along its stage the matter still feeding in will take the player, on
+        /// the same scale as <see cref="StageProgress"/>.
+        /// </summary>
+        public float BankedProgress => GrowthSystem.BankedProgress(_ctx);
+
         /// <summary>A body this close to the player gets captured, if a place in orbit is free.</summary>
         public float CaptureRadius => OrbitRings.CaptureRadius(_ctx);
 
@@ -85,7 +95,10 @@ namespace IncrementalGalaxy.Core.Simulation
         public int GalaxyScore => _ctx.State.GalaxyScore;
 
         /// <summary>The radii of the lanes the player's orbiting bodies share, innermost first, in player radii.</summary>
-        public IReadOnlyList<float> OrbitLaneRadii => _orbitMotionSystem.Lanes.Radii;
+        public IReadOnlyList<float> OrbitLaneRadii => _ctx.Lanes.Radii;
+
+        /// <summary>The shape those lanes rest in right now: round, ellipses on a shared axis, or twisted ovals.</summary>
+        public OrbitShape OrbitShape => _ctx.OrbitShape;
 
         /// <summary>
         /// How far the player's system reaches from its centre when at rest: its outermost lane
@@ -123,29 +136,46 @@ namespace IncrementalGalaxy.Core.Simulation
             }
 
             BodyStore bodies = _ctx.Bodies;
+            _profiler?.BeginStep();
             bodies.SnapshotPositions();
             _ctx.RebuildLargeBodyLists();
+            _profiler?.EndPart(StepPart.Prepare);
 
             _playerSystem.Update(_ctx, input, deltaSeconds);
+            _profiler?.EndPart(StepPart.Player);
             _bodySystem.Update(_ctx, deltaSeconds);
+            _profiler?.EndPart(StepPart.FreeBodies);
             _orbitMotionSystem.Update(_ctx, deltaSeconds);
+            _profiler?.EndPart(StepPart.Orbits);
             _foragerSystem.Update(_ctx, deltaSeconds);
+            _profiler?.EndPart(StepPart.Foraging);
             _largeBodySystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.LargeBodies);
             _contactSystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.Contacts);
             _ctx.Grid.Build(bodies, _ctx.Tuning.GridCellSize);
+            _profiler?.EndPart(StepPart.Grid);
             _orbiterFeedSystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.OrbiterFeeding);
             _hierarchySystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.Hierarchy);
             _orbitCollisionSystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.OrbitCollisions);
             _shockwaveSystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.Shockwave);
 
             // Removed bodies are dropped here, which changes indices, so the lists are rebuilt.
             bodies.Sweep();
             _ctx.RebuildLargeBodyLists();
+            _profiler?.EndPart(StepPart.Sweep);
 
             _incomeSystem.Update(_ctx, deltaSeconds);
-            _growthSystem.Update(_ctx);
+            _profiler?.EndPart(StepPart.Income);
+            _growthSystem.Update(_ctx, deltaSeconds);
+            _profiler?.EndPart(StepPart.Growth);
             _spawnSystem.Update(_ctx, deltaSeconds);
             bodies.Sweep();
+            _profiler?.EndPart(StepPart.Spawning);
 
             RunState state = _ctx.State;
             state.Elapsed += deltaSeconds;

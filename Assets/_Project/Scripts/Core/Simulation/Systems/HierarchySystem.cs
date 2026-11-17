@@ -21,7 +21,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         public void Update(SimContext ctx)
         {
-            if (!ctx.Player.IsAlive)
+            // In a stage whose bodies leave each other alone, such as a galaxy's stars, none adopts another.
+            if (!ctx.Player.IsAlive || !ctx.CurrentStage.Orbits.BodiesCombine)
             {
                 return;
             }
@@ -47,7 +48,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
-            if (!IsHeld(bodies, host) || IsBusy(bodies, host) || OrbitRings.DepthOf(bodies, host) >= tuning.MaxMoonDepth)
+            if (!IsHeld(bodies, host) || IsBusy(bodies, host) || OrbitRings.DepthOf(bodies, host) >= ctx.Stats.MoonDepth)
             {
                 return;
             }
@@ -84,6 +85,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                // A moon widens the room its host takes in the player's lanes, which has to be there.
+                if (!OrbitRings.HasRoomForMoon(ctx, host, radius))
+                {
+                    continue;
+                }
+
                 Adopt(ctx, sibling, host);
             }
         }
@@ -109,10 +116,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             SystemShaping.UpdateValue(ctx, body);
         }
 
-        /// <summary>True for a body that has just split, or is still travelling to its lane.</summary>
+        /// <summary>
+        /// True for a body that has just split, or is still travelling to another lane. One that
+        /// is only finding its place round its own lane can be adopted: that is when two bodies
+        /// of a lane come close.
+        /// </summary>
         private static bool IsBusy(BodyStore bodies, int index)
         {
-            return bodies.Timer[index] > 0f || bodies.Transit[index] > 0f;
+            return bodies.Timer[index] > 0f || bodies.Transit[index] > OrbitLanes.TravelGraceSeconds;
         }
 
         /// <summary>True for a body still in a system: in the player's orbit, or a moon.</summary>

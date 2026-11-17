@@ -62,6 +62,19 @@ namespace IncrementalGalaxy.Core.Common
         /// <summary>A unit vector pointing at the given angle in radians.</summary>
         public static Vec2 FromAngle(float radians) => new Vec2(MathF.Cos(radians), MathF.Sin(radians));
 
+        /// <summary>This vector turned counter-clockwise by an angle in radians.</summary>
+        public Vec2 Rotated(float radians)
+        {
+            if (radians == 0f)
+            {
+                return this;
+            }
+
+            float cos = MathF.Cos(radians);
+            float sin = MathF.Sin(radians);
+            return new Vec2((X * cos) - (Y * sin), (X * sin) + (Y * cos));
+        }
+
         /// <summary>Clamps the length without changing the direction.</summary>
         public Vec2 ClampLength(float maxLength)
         {

@@ -75,5 +75,11 @@ namespace IncrementalGalaxy.Core.Stats
 
         /// <summary>Multiplier on the pull bigger bodies have on the player. Lower is safer.</summary>
         HazardPull = 22,
+
+        /// <summary>
+        /// How deep the player's systems can nest. At 0 only the player holds bodies. At 1 a body
+        /// in its orbit can hold moons of its own, at 2 those moons can too.
+        /// </summary>
+        MoonDepth = 23,
     }
 }

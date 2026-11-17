@@ -14,15 +14,27 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         private const float MinSpeed = 0.0001f;
 
+        /// <summary>
+        /// Each forager looks around once in this many steps, and the foragers take turns, so a
+        /// step only pays for a share of them. They are slow, heavy bodies: eight looks a second
+        /// is as good as sixty, and a look is a pass over every body there is.
+        /// </summary>
+        private const int LookEverySteps = 8;
+
+        private int _step;
+
         public void Update(SimContext ctx, float dt)
         {
+            _step++;
             List<int> foragers = ctx.LargeBodies;
             for (int f = 0; f < foragers.Count; f++)
             {
                 int forager = foragers[f];
-                if (ctx.Bodies.Phase[forager] == BodyPhase.Free)
+                bool isItsTurn = (forager + _step) % LookEverySteps == 0;
+                if (isItsTurn && ctx.Bodies.Phase[forager] == BodyPhase.Free)
                 {
-                    Forage(ctx, forager, dt);
+                    // It turns for all the steps since its last look.
+                    Forage(ctx, forager, dt * LookEverySteps);
                 }
             }
 

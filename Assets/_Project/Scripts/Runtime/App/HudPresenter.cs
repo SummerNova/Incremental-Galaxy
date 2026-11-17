@@ -175,7 +175,7 @@ namespace IncrementalGalaxy.Runtime.App
             string detail = run.IsLastStage && stage.GalaxyTarget > 0
                 ? $"Galaxy {run.GalaxyScore}/{stage.GalaxyTarget}"
                 : MassFormatter.Format(run.DisplayMassKg, notation);
-            _hud.SetStage(stage.Name, run.StageProgress, detail, StageOf(run.Player.Stage).AccentColor);
+            _hud.SetStage(stage.Name, run.StageProgress, run.IsLastStage ? 0f : run.BankedProgress, detail, StageOf(run.Player.Stage).AccentColor);
 
             string income = string.Empty;
             if (state.IncomePerSecond > 0d)

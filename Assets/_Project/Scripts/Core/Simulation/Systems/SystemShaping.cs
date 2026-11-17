@@ -89,23 +89,25 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         private static void Split(SimContext ctx, int index)
         {
             BodyStore bodies = ctx.Bodies;
-            if (bodies.Count >= ctx.Tuning.MaxBodies - BodyHeadroom)
+            bool isMoon = bodies.Phase[index] == BodyPhase.Moon;
+            float radius = bodies.Rad[index];
+            float half = radius / MathF.Sqrt(2f);
+            bool hasRoom = bodies.Count < ctx.Tuning.MaxBodies - BodyHeadroom
+                && (isMoon || ctx.Lanes.HasRoomFor(ctx, half));
+            if (!hasRoom)
             {
-                // No room for a second body: it stays whole, at its size limit.
+                // No room for a second body, in the store or in the lanes: it stays whole, at its size limit.
                 bodies.Rad[index] = OrbitRings.SizeLimit(ctx, index);
                 UpdateValue(ctx, index);
                 return;
             }
 
-            bool isMoon = bodies.Phase[index] == BodyPhase.Moon;
             int host = isMoon ? bodies.Host[index] : BodyStore.NoHost;
             Vec2 parent = isMoon ? bodies.Pos[host] : ctx.Player.Position;
             Vec2 center = bodies.Pos[index];
             Vec2 outward = center - parent;
             Vec2 direction = outward.LengthSquared > MinDirection ? outward.Normalized : Vec2.Right;
             Vec2 along = new Vec2(-direction.Y, direction.X);
-            float radius = bodies.Rad[index];
-            float half = radius / MathF.Sqrt(2f);
             float spacing = half * ctx.Tuning.SplitSpacing;
 
             bodies.Rad[index] = half;

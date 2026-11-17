@@ -17,7 +17,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         {
             // Moons only catch moons of their own once the player's orbit is full. Before that,
             // what passes belongs to the player's own capture, which earns in full.
-            if (!ctx.Player.IsAlive || ctx.State.OrbitCount < ctx.OrbitSlots)
+            if (!ctx.Player.IsAlive || OrbitRings.HasFreeSlot(ctx))
             {
                 return;
             }
@@ -27,7 +27,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             for (int i = 0; i < bodies.Count; i++)
             {
                 // Any body in the player's system can host moons, down to the deepest level allowed.
-                bool canHost = OrbitRings.IsPlayers(bodies, i) && OrbitRings.DepthOf(bodies, i) < ctx.Tuning.MaxMoonDepth;
+                bool canHost = OrbitRings.IsPlayers(bodies, i) && OrbitRings.DepthOf(bodies, i) < ctx.Stats.MoonDepth;
                 if (canHost && bodies.MoonCount[i] < ctx.Tuning.MoonSlots)
                 {
                     _hosts.Add(i);
@@ -75,6 +75,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             float reach = hostRadius * tuning.MoonCaptureReach;
             if ((bodies.Pos[body] - bodies.Pos[host]).LengthSquared > reach * reach)
+            {
+                return false;
+            }
+
+            // A moon widens the room its host takes in the player's lanes, which has to be there.
+            if (!OrbitRings.HasRoomForMoon(ctx, host, radius))
             {
                 return false;
             }

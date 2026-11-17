@@ -51,6 +51,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                 { StatId.ShieldCharges, 0f },
                 { StatId.CometTimeBonus, 3f },
                 { StatId.HazardPull, 1f },
+
+                // Tests of moons need them from the first stage. The real game opens them later.
+                { StatId.MoonDepth, 3f },
             };
         }
 
@@ -77,12 +80,22 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
             };
         }
 
-        /// <summary>Three stages. With "populated" false, space stays empty so tests can place bodies by hand.</summary>
-        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f)
+        /// <summary>
+        /// Three stages. With "populated" false, space stays empty so tests can place bodies by hand.
+        /// "orbits" is the orbit regime of every stage: four round, clear lanes when left out.
+        /// </summary>
+        public static GameDefinition Create(bool populated = false, SimTuning tuning = null, Dictionary<StatId, float> stats = null, SkillTreeDef tree = null, float growthCost = 1f, bool growsAtOnce = true, OrbitRegime orbits = null)
         {
             float bigBodies = populated ? 3f : 0f;
             // Income tests work in units of one stardust per standard orbiter, whatever the real balance is.
             SimTuning usedTuning = tuning ?? (populated ? new SimTuning { BaseOrbitValue = 1f } : new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f });
+
+            // Tests set growth and look at once. The feeding rate, which spreads growth out, has tests of its own.
+            if (growsAtOnce)
+            {
+                usedTuning.FeedingRate = 0f;
+            }
+
             StageDef[] stages = new StageDef[StageCount];
             for (int i = 0; i < StageCount; i++)
             {
@@ -99,6 +112,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Support
                     GalaxyTarget = i == StageCount - 1 ? GalaxyTarget : 0,
                     HazardCount = bigBodies,
                     RivalCount = bigBodies,
+                    Orbits = orbits ?? new OrbitRegime(),
                     Spawns = Spawns(),
                 };
             }

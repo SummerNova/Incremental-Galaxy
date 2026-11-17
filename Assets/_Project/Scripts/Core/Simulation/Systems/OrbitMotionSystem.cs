@@ -11,7 +11,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// ellipse around its parent: the player for bodies in its orbit, a host body for moons.
     /// Each step:
     /// - the player's changes of velocity kick the orbits, which stretches them into ellipses;
-    /// - every orbit slowly rounds off again and drifts to its lane, where bodies even out;
+    /// - every orbit slowly settles back to the shape its stage rests in, and drifts to its
+    ///   lane, where bodies even out (ADR 0012);
     /// - the orbit advances, and the body's position and velocity are read from it.
     /// A body that reaches its parent's surface falls in. Nothing is flung away: a kick that
     /// would carry an orbit too far is scaled down.
@@ -21,17 +22,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// <summary>How many times a kick is halved before it is given up as too strong.</summary>
         private const int MaxKickHalvings = 5;
 
+        /// <summary>An orbit this close to its resting shape is set to it exactly, which makes round orbits cheap to move.</summary>
+        private const float SettledSquared = 0.0000000001f;
+
+        private const int NoStage = -1;
+
         private readonly List<int> _orbiting = new List<int>(64);
         private readonly List<int> _moons = new List<int>(64);
         private readonly HostOrder _byHost = new HostOrder();
-        private readonly OrbitLanes _lanes = new OrbitLanes();
         private int[] _depth = new int[256];
         private bool[] _sways = new bool[256];
         private Vec2 _followedVelocity;
         private bool _isFollowing;
-
-        /// <summary>The lanes worked out in the last update, for the view and the camera.</summary>
-        public OrbitLanes Lanes => _lanes;
+        private int _stage = NoStage;
 
         public void Update(SimContext ctx, float dt)
         {
@@ -43,14 +46,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 _sways = new bool[bodies.Count * 2];
             }
 
+            ctx.RefreshOrbitShape();
             int deepest = Collect(bodies);
-            _lanes.Assign(ctx, _orbiting, _moons, _depth, deepest);
-            ctx.State.OrbitReach = _lanes.Reach;
+            GiveWayOnNewStage(ctx);
+            ctx.Lanes.Assign(ctx, _orbiting, _moons, _depth, deepest);
+            ctx.State.OrbitReach = ctx.Lanes.Reach;
+            ctx.State.IsOrbitPacked = ctx.Lanes.IsPacked;
 
+            // Around the player the orbits rest in the stage's shape, whose long axis may turn.
+            OrbitShape shape = ctx.OrbitShape;
+            Rest rest = new Rest(shape.RestingEccentricity, ctx.CurrentStage.Orbits.Precession * dt);
             Vec2 kick = PlayerKick(ctx, dt);
             PlayerState player = ctx.Player;
-            Parent parent = new Parent(player.Position, player.Velocity, 1f, OrbitRings.PlayerGravity(tuning));
-            float reachLimit = MathF.Max(_lanes.Reach, OrbitRings.CaptureRadius(ctx)) * tuning.OrbitReachFactor;
+            float reachLimit = MathF.Max(ctx.Lanes.Reach, OrbitRings.CaptureRadius(ctx)) * tuning.OrbitReachFactor;
             for (int k = 0; k < _orbiting.Count; k++)
             {
                 int index = _orbiting[k];
@@ -60,8 +68,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     continue;
                 }
 
+                // The pull is read at the orbit's own size, or at its lane for a body not yet seated.
                 _sways[index] = true;
-                Move(ctx, index, parent, kick, reachLimit, dt);
+                float size = bodies.Orbit[index].SemiMajorAxis;
+                float pullAt = size > 0f ? size : ctx.Lanes.TargetSize(index);
+                Parent parent = new Parent(player.Position, player.Velocity, 1f, OrbitRings.PlayerGravity(ctx, pullAt));
+                Move(ctx, index, parent, rest, kick, reachLimit, dt);
             }
 
             // Moons go a level at a time, so each host has already moved when its moons do.
@@ -107,6 +119,39 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
+        /// A new stage lays the system out afresh: other lanes, and maybe another shape. While
+        /// its bodies travel to their new places their paths cross, so for a moment they can't
+        /// collide with each other.
+        /// </summary>
+        private void GiveWayOnNewStage(SimContext ctx)
+        {
+            int stage = ctx.Player.Stage;
+            if (stage == _stage)
+            {
+                return;
+            }
+
+            bool isFirstStage = _stage == NoStage;
+            _stage = stage;
+            if (isFirstStage)
+            {
+                return;
+            }
+
+            BodyStore bodies = ctx.Bodies;
+            float seconds = ctx.Tuning.OrbitTransitSeconds;
+            for (int k = 0; k < _orbiting.Count; k++)
+            {
+                bodies.Transit[_orbiting[k]] = seconds;
+            }
+
+            for (int k = 0; k < _moons.Count; k++)
+            {
+                bodies.Transit[_moons[k]] = seconds;
+            }
+        }
+
+        /// <summary>
         /// The kick the player's steering gives its orbits this step. The orbits follow the
         /// player's velocity, but only up to a limited acceleration, and only by the grip's share.
         /// A dash or a bounce is spread over a few steps, so its start and end cancel out and it
@@ -147,15 +192,16 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // Only the player's steering shakes an orbit, so the systems of free bodies stay calm.
+            // Moons rest on circles whatever shape the player's own lanes have.
             float hostRadius = bodies.Rad[host];
             _sways[index] = _sways[host];
             Parent parent = new Parent(bodies.Pos[host], bodies.Vel[host], hostRadius, OrbitRings.HostGravity(tuning, hostRadius));
             float reachLimit = hostRadius * tuning.MoonLaneRadius * tuning.OrbitReachFactor;
-            Move(ctx, index, parent, _sways[index] ? kick : Vec2.Zero, reachLimit, dt);
+            Move(ctx, index, parent, default, _sways[index] ? kick : Vec2.Zero, reachLimit, dt);
         }
 
         /// <summary>Kicks, steers and advances one body's orbit, places the body on it, and checks whether it fell in.</summary>
-        private void Move(SimContext ctx, int index, in Parent parent, Vec2 kick, float reachLimit, float dt)
+        private void Move(SimContext ctx, int index, in Parent parent, in Rest rest, Vec2 kick, float reachLimit, float dt)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
@@ -174,17 +220,26 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 orbit = Kicked(orbit, parent.Gravity, kick, tuning.OrbitMaxEccentricity, safeHeight, reachLimit);
             }
 
-            // The size drifts to its lane, and the eccentricity fades. An orbit about to hit its
-            // parent rounds off faster: it tries not to crash.
-            float size = orbit.SemiMajorAxis + ((_lanes.TargetSize(index) - orbit.SemiMajorAxis) * Blend(dt, tuning.OrbitMigrationSeconds));
-            float roundingSeconds = orbit.Periapsis < safeHeight
+            // The size drifts to its lane, and the shape settles to the one the stage rests in.
+            // An orbit about to hit its parent settles faster: it tries not to crash.
+            float size = orbit.SemiMajorAxis + ((ctx.Lanes.TargetSize(index) - orbit.SemiMajorAxis) * Blend(dt, tuning.OrbitMigrationSeconds));
+            float settlingSeconds = orbit.Periapsis < safeHeight
                 ? tuning.OrbitRoundingSeconds / MathF.Max(tuning.OrbitRescueRate, 1f)
                 : tuning.OrbitRoundingSeconds;
-            Vec2 eccentricity = orbit.EccentricityVector * (1f - Blend(dt, roundingSeconds));
+            Vec2 off = orbit.EccentricityVector.Rotated(rest.Turn) - rest.Eccentricity;
+            Vec2 eccentricity = off.LengthSquared < SettledSquared
+                ? rest.Eccentricity
+                : rest.Eccentricity + (off * (1f - Blend(dt, settlingSeconds)));
             orbit = orbit.WithShape(size, eccentricity).Advanced(parent.Gravity, dt);
             bodies.Orbit[index] = orbit;
 
             orbit.GetState(parent.Gravity, out Vec2 offset, out Vec2 velocity);
+            if (bodies.Phase[index] == BodyPhase.Orbiting)
+            {
+                // The stage may stretch the player's lanes into ovals, which draws spiral arms.
+                offset = ctx.OrbitShape.Warp(offset, size);
+            }
+
             bodies.Pos[index] = parent.Position + offset;
             bodies.Vel[index] = parent.Velocity + velocity;
             if (offset.Length < parent.Radius + (bodies.Rad[index] * (1f - tuning.AbsorbContactDepth)))
@@ -276,6 +331,22 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 Velocity = velocity;
                 Radius = radius;
                 Gravity = gravity;
+            }
+        }
+
+        /// <summary>The shape an orbit settles to: round by default.</summary>
+        private readonly struct Rest
+        {
+            /// <summary>The eccentricity vector the orbit settles to.</summary>
+            public readonly Vec2 Eccentricity;
+
+            /// <summary>How far that vector turned during this step, in radians, which the orbit turns with.</summary>
+            public readonly float Turn;
+
+            public Rest(Vec2 eccentricity, float turn)
+            {
+                Eccentricity = eccentricity;
+                Turn = turn;
             }
         }
     }

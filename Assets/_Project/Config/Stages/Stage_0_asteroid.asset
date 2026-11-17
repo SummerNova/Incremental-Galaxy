@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: asteroid
   _displayName: Asteroid
-  _traitText: A lone rock. Pull in dust to grow.
+  _traitText: A lone rock. Pull in dust to grow. Small rocks circle you in one ring.
   _materialName: 
   _realMassStartKg: 1000000000000000
   _realMassEndKg: 5e+20
@@ -24,6 +24,25 @@ MonoBehaviour:
   _galaxyTarget: 0
   _growsOrbitSlots: 0
   _systemMoons: 0
+  _orbits:
+    MaxLanes: 1
+    MaxReach: 3.4
+    LaneRatio: 1.587
+    KeepsLanesClear: 1
+    HeaviestInside: 0
+    BodiesPerSlot: 1
+    CapturesAtItsEdge: 0
+    GathersDust: 0
+    SwapsInBetterBodies: 1
+    Pull: 1
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 0
+    Oval: 0
+    Twist: 0
+    PatternSpeed: 0
+    BodiesCombine: 1
+    DrawsLanes: 1
   _hazardCount: 3
   _rivalCount: 6
   _spawns:

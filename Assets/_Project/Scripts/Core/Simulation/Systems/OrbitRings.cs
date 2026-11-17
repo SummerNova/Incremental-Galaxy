@@ -16,10 +16,67 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         private const float MinDistance = 0.0001f;
 
-        /// <summary>The player's gravity on the bodies in its orbit (G times mass), in orbit units.</summary>
-        public static float PlayerGravity(SimTuning tuning)
+        /// <summary>
+        /// True while the player's orbit has a slot free. A body also has to fit into the lanes:
+        /// <see cref="CanTake"/> asks both.
+        /// </summary>
+        public static bool HasFreeSlot(SimContext ctx)
         {
-            return tuning.OrbitGravity;
+            return ctx.State.OrbitCount < ctx.OrbitSlots;
+        }
+
+        /// <summary>True when the player's orbit can take this body: a slot is free, and the lanes have room for it.</summary>
+        public static bool CanTake(SimContext ctx, int index)
+        {
+            return HasFreeSlot(ctx) && ctx.Lanes.HasRoomFor(ctx, FootprintOf(ctx, index));
+        }
+
+        /// <summary>
+        /// How much room a body would take in a lane of the player's system: its own radius, or
+        /// the reach of its moons' lane when it brings moons. Its biggest moon can't be told
+        /// without looking for it, so the biggest a moon may be stands in.
+        /// </summary>
+        public static float FootprintOf(SimContext ctx, int index)
+        {
+            BodyStore bodies = ctx.Bodies;
+            float radius = bodies.Rad[index];
+            return bodies.MoonCount[index] > 0 ? MoonLaneReach(ctx.Tuning, radius) + (radius * ctx.Tuning.MoonMaxRatio) : radius;
+        }
+
+        /// <summary>
+        /// True when a body could take a moon of this size without the player's system running
+        /// out of room. A moon widens the room its host needs, and with it the room of the body
+        /// in the player's orbit that the host belongs to. A body outside the player's system
+        /// can always take one: the player's lanes don't have to hold it.
+        /// </summary>
+        public static bool HasRoomForMoon(SimContext ctx, int host, float moonRadius)
+        {
+            BodyStore bodies = ctx.Bodies;
+            int root = RootOf(bodies, host);
+            if (root == BodyStore.NoHost || bodies.Phase[root] != BodyPhase.Orbiting)
+            {
+                return true;
+            }
+
+            float held = FootprintOf(ctx, root);
+            float withMoon = MoonLaneReach(ctx.Tuning, bodies.Rad[host]) + moonRadius;
+            float needed = root == host ? MathF.Max(held, withMoon) : held + withMoon;
+            return needed <= held || ctx.Lanes.HasRoomToGrow(ctx, root, needed);
+        }
+
+        /// <summary>
+        /// The player's gravity on a body orbiting it at this distance (G times mass), in orbit
+        /// units. The stage's orbit regime can make it stronger, or hold it up at range.
+        /// </summary>
+        public static float PlayerGravity(SimContext ctx, float size)
+        {
+            return ctx.OrbitShape.Gravity(ctx.Tuning.OrbitGravity, size);
+        }
+
+        /// <summary>The smallest body the player's orbit takes at this stage, in player radii.</summary>
+        public static float SmallestCapture(SimContext ctx)
+        {
+            return ctx.CurrentStage.Orbits.GathersDust ? ctx.Tuning.DustMinRadius : ctx.Tuning.CaptureMinRatio;
         }
 
         /// <summary>A host body's gravity on its moons. It scales with the host's area.</summary>
@@ -71,10 +128,14 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Vel[index] = velocity + orbital;
         }
 
-        /// <summary>A body this close to the player's centre can be captured.</summary>
+        /// <summary>
+        /// A body this close to the player's centre can be captured. A stage that captures at
+        /// its system's edge takes anything that comes inside the system.
+        /// </summary>
         public static float CaptureRadius(SimContext ctx)
         {
-            return 1f + ctx.Tuning.CaptureReach;
+            float close = 1f + ctx.Tuning.CaptureReach;
+            return ctx.CurrentStage.Orbits.CapturesAtItsEdge ? MathF.Max(close, ctx.State.OrbitReach) : close;
         }
 
         /// <summary>
@@ -95,6 +156,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         public static void Place(SimContext ctx, int index, double value)
         {
             BodyStore bodies = ctx.Bodies;
+            ctx.Lanes.NoteJoined(FootprintOf(ctx, index));
             bodies.Phase[index] = BodyPhase.Orbiting;
             bodies.Host[index] = BodyStore.NoHost;
             bodies.OrbitValue[index] = value;
@@ -140,7 +202,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                     bodies.MoonCount[to]++;
                     Seat(ctx, i);
                 }
-                else if (ctx.State.OrbitCount < ctx.OrbitSlots)
+                else if (CanTake(ctx, i))
                 {
                     Place(ctx, i, ValueOf(ctx, i));
                 }
@@ -304,6 +366,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return smallest;
         }
 
+        /// <summary>How far the lane of a host's moons reaches from the host's centre, with the play a lane allows.</summary>
+        private static float MoonLaneReach(SimTuning tuning, float hostRadius)
+        {
+            return hostRadius * tuning.MoonLaneRadius * (1f + tuning.OrbitPhaseLift);
+        }
+
         /// <summary>What a body orbits: its host for a moon, the player for everything else.</summary>
         private static void ParentOf(SimContext ctx, int index, out Vec2 position, out Vec2 velocity, out float radius, out float gravity)
         {
@@ -321,7 +389,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             position = ctx.Player.Position;
             velocity = ctx.Player.Velocity;
             radius = 1f;
-            gravity = PlayerGravity(ctx.Tuning);
+            gravity = PlayerGravity(ctx, (bodies.Pos[index] - position).Length);
         }
 
         /// <summary>True when "upper" is a host of "lower", at any depth.</summary>

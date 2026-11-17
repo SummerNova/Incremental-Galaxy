@@ -14,16 +14,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: IncrementalGalaxy.Runtime::IncrementalGalaxy.Runtime.Config.StageConfig
   _id: star
   _displayName: Star
-  _traitText: Fusion ignites. Orbiting bodies pay 50% more.
+  _traitText: 'Fusion ignites. Orbiting bodies pay 50% more, and a fourth ring opens: a whole planetary system.'
   _materialName: Helium
   _realMassStartKg: 1.6e+29
   _realMassEndKg: 4e+30
   _massFactor: 130
-  _growthCost: 81
+  _growthCost: 100
   _elementsAward: 2
   _galaxyTarget: 0
   _growsOrbitSlots: 0
   _systemMoons: 2
+  _orbits:
+    MaxLanes: 4
+    MaxReach: 8.5
+    LaneRatio: 1.587
+    KeepsLanesClear: 1
+    HeaviestInside: 0
+    BodiesPerSlot: 1
+    CapturesAtItsEdge: 0
+    GathersDust: 0
+    SwapsInBetterBodies: 1
+    Pull: 1
+    Eccentricity: 0
+    Precession: 0
+    HaloRadius: 0
+    Oval: 0
+    Twist: 0
+    PatternSpeed: 0
+    BodiesCombine: 1
+    DrawsLanes: 1
   _hazardCount: 4
   _rivalCount: 6
   _spawns:

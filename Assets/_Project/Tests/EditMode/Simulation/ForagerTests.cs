@@ -7,6 +7,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
 {
     public sealed class ForagerTests
     {
+        /// <summary>A forager looks around once in eight steps, so this many steps always include one look.</summary>
+        private const int OneLook = 8;
+
         [Test]
         public void Forager_WithFoodInSight_TurnsTowardIt()
         {
@@ -39,7 +42,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int hazard = TestGame.AddBody(run, 12f, 0f, 2f);
             TestGame.AddBody(run, 12.5f, 0f, 0.4f);
 
-            TestGame.Tick(run, 1);
+            TestGame.Tick(run, OneLook);
 
             Assert.That(run.Bodies.Count, Is.EqualTo(1));
             Assert.That(run.Bodies.Radii[hazard], Is.GreaterThan(2f));
@@ -53,7 +56,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int hazard = TestGame.AddBody(run, 14f, 0f, 2f);
             int rock = TestGame.AddBody(run, 18f, 0f, 0.4f);
 
-            TestGame.Tick(run, 1);
+            TestGame.Tick(run, OneLook);
 
             Assert.That(run.Bodies.Phases[rock], Is.EqualTo(BodyPhase.Moon));
             Assert.That(run.Bodies.Host[rock], Is.EqualTo(hazard));
@@ -66,7 +69,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             RunSimulation run = TestGame.NewRun(TestGame.Create());
             int hazard = TestGame.AddBody(run, 14f, 0f, 2f);
             int rock = TestGame.AddBody(run, 18f, 0f, 0.4f);
-            TestGame.Tick(run, 1);
+            TestGame.Tick(run, OneLook);
             Assert.That(run.Bodies.Phases[rock], Is.EqualTo(BodyPhase.Moon));
 
             // The player arrives right next to the moon, close enough to out-pull its host.

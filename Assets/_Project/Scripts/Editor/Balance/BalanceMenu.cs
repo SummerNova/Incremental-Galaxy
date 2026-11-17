@@ -18,7 +18,12 @@ namespace IncrementalGalaxy.Editor.Balance
     {
         public const string ReportPath = "Logs/balance.txt";
 
-        private const int MaxRuns = 300;
+        /// <summary>Every finished run is added to this file as it ends, so a long simulation shows how far it is.</summary>
+        public const string ProgressPath = "Logs/balance-progress.txt";
+
+        private const int MaxRuns = 80;
+
+        private static readonly object ProgressLock = new object();
 
         /// <summary>Several seeds, because one lucky or unlucky playthrough proves little.</summary>
         private static readonly uint[] Seeds = { 11u, 23u, 47u };
@@ -37,7 +42,16 @@ namespace IncrementalGalaxy.Editor.Balance
             // the editor stays usable. The report file says RUNNING until they finish.
             GameDefinition definition = config.BuildDefinition();
             File.WriteAllText(ReportPath, "RUNNING" + Environment.NewLine);
+            File.WriteAllText(ProgressPath, string.Empty);
             Task.Run(() => WriteReport(definition));
+        }
+
+        private static void WriteProgress(uint seed, PlaythroughRun run, GameDefinition definition)
+        {
+            lock (ProgressLock)
+            {
+                File.AppendAllText(ProgressPath, $"seed {seed}{PlaythroughReport.Line(run, definition)}{Environment.NewLine}");
+            }
         }
 
         private static void WriteReport(GameDefinition definition)
@@ -47,7 +61,11 @@ namespace IncrementalGalaxy.Editor.Balance
                 Stopwatch watch = Stopwatch.StartNew();
                 // Each seed is its own playthrough, so they run side by side.
                 PlaythroughReport[] reports = new PlaythroughReport[Seeds.Length];
-                Parallel.For(0, Seeds.Length, i => reports[i] = new PlaythroughSimulator(definition).Play(Seeds[i], MaxRuns));
+                Parallel.For(0, Seeds.Length, i =>
+                {
+                    uint seed = Seeds[i];
+                    reports[i] = new PlaythroughSimulator(definition).Play(seed, MaxRuns, run => WriteProgress(seed, run, definition));
+                });
 
                 StringBuilder summary = new StringBuilder();
                 StringBuilder details = new StringBuilder();

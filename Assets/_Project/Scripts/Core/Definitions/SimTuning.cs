@@ -135,15 +135,11 @@ namespace IncrementalGalaxy.Core.Definitions
         public float OrbitReachFactor = 1.5f;
 
         // ---- Lanes
+        // How many lanes there are, how far they reach and what shape they rest in is set by
+        // each stage's orbit regime (OrbitRegime, ADR 0012).
+
         /// <summary>The innermost lane's radius, in parent radii, before it is widened to clear what sits in it.</summary>
         public float OrbitFirstLane = 1.9f;
-
-        /// <summary>
-        /// Each lane is at least this many times wider than the one inside it. At 1.587 the inner
-        /// lane turns exactly twice for each turn of the next, the 2:1 rhythm of Jupiter's moons
-        /// Io, Europa and Ganymede.
-        /// </summary>
-        public float OrbitLaneRatio = 1.587f;
 
         /// <summary>Clear space kept between the bodies of neighbouring lanes, and above the parent's surface.</summary>
         public float OrbitLaneGap = 0.15f;
@@ -158,8 +154,15 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>The share of a lane's circumference its bodies may fill before the next lane opens.</summary>
         public float OrbitLaneFill = 0.8f;
 
-        /// <summary>How fast bodies sharing a lane even out the gaps between them, per second.</summary>
-        public float OrbitSpacingRate = 0.6f;
+        /// <summary>How fast a body sharing a lane closes the distance to its place along it, per second.</summary>
+        public float OrbitSpacingRate = 1.2f;
+
+        /// <summary>
+        /// The most a body still travelling to its lane may ride above or below it, as a share of
+        /// the lane's radius. It crosses other lanes on the way, which is why it can't collide
+        /// with the player's other bodies until it arrives.
+        /// </summary>
+        public float OrbitTransitLift = 0.25f;
 
         /// <summary>
         /// The most a body's orbit rises or drops to fall back or catch up along its lane, as a
@@ -177,9 +180,6 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>How many moons a body in the player's orbit can hold.</summary>
         public int MoonSlots = 2;
 
-        /// <summary>How deep systems can nest: 1 is a moon, 2 a moon's moon, and so on.</summary>
-        public int MaxMoonDepth = 3;
-
         /// <summary>The smallest moon, as a fraction of its host's radius. Smaller bodies are absorbed instead.</summary>
         public float MoonMinRatio = 0.15f;
 
@@ -190,7 +190,7 @@ namespace IncrementalGalaxy.Core.Definitions
         // DESIGN-TBD: how fast slots grow, and where the size steps of the galaxy count fall.
 
         /// <summary>Orbit slots gained for every doubling of mass, from the first stage that grows slots.</summary>
-        public float SlotsPerMassDoubling = 4f;
+        public float SlotsPerMassDoubling = 1f;
 
         /// <summary>
         /// The galaxy count weighs every body in the player's system by size: small below this share
@@ -352,6 +352,15 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>Stardust paid on every evolution, in seconds of a standard orbiter's income.</summary>
         public float EvolveStardustSeconds = 8f;
 
+        /// <summary>
+        /// The fastest the player can grow, as the natural log of its mass per second. What it
+        /// absorbs beyond that waits around it and feeds in at this rate, so a stage always takes
+        /// a few seconds and evolutions never stack. At 0.45 the mass doubles every 1.5 seconds
+        /// at most. 0 or less means no limit.
+        /// </summary>
+        // DESIGN-TBD: how fast the player may grow.
+        public float FeedingRate = 0.45f;
+
         // ---- View
         /// <summary>Half the height of the view, in player radii, when the player is at its smallest on screen.</summary>
         public float ViewHalfHeight = 9f;
@@ -409,7 +418,7 @@ namespace IncrementalGalaxy.Core.Definitions
 
         public float SpawnInterval = 0.2f;
 
-        public int MaxBodies = 4096;
+        public int MaxBodies = 2400;
 
         public float CometInterval = 13f;
 

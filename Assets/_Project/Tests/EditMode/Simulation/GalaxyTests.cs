@@ -58,8 +58,8 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             run.Context.PendingMassGain = 3d;
             TestGame.Tick(run, 1);
 
-            // Mass x4 is two doublings, at 4 slots each.
-            Assert.That(run.OrbitSlots, Is.EqualTo(before + 8));
+            // Mass x4 is two doublings.
+            Assert.That(run.OrbitSlots, Is.EqualTo(before + (int)(2f * run.Definition.Tuning.SlotsPerMassDoubling)));
         }
     }
 }

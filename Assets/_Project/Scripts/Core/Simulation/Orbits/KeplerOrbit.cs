@@ -189,6 +189,12 @@ namespace IncrementalGalaxy.Core.Simulation.Orbits
         /// </summary>
         private static float SolveEccentricLongitude(float k, float h, float meanLongitude)
         {
+            if (k == 0f && h == 0f)
+            {
+                // On a circle the two angles are the same.
+                return meanLongitude;
+            }
+
             float f = meanLongitude;
             for (int step = 0; step < SolverSteps; step++)
             {

@@ -39,10 +39,12 @@ namespace IncrementalGalaxy.Core.Session
         }
 
         /// <summary>Starts a new run from a lone asteroid.</summary>
-        public RunSimulation StartRun(IRandom random)
+        /// <param name="random">The random source. Seed it for a repeatable run.</param>
+        /// <param name="profiler">Told when each part of a step finishes, or null to time nothing.</param>
+        public RunSimulation StartRun(IRandom random, IStepProfiler profiler = null)
         {
             StatBlock stats = BuildPlayerStats(out FeatureSet features);
-            return new RunSimulation(Definition, stats, features, random, Profile.BestStage);
+            return new RunSimulation(Definition, stats, features, random, Profile.BestStage, profiler);
         }
 
         /// <summary>Banks a finished run's earnings and updates the player's records.</summary>

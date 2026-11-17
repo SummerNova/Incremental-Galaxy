@@ -1,5 +1,6 @@
 using System;
 using IncrementalGalaxy.Core.Common;
+using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Core.Simulation.Orbits;
 using IncrementalGalaxy.Core.Simulation.Systems;
@@ -93,6 +94,81 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             // The 2:1 step (1.587) would put it at 3.02. Clearing the first lane takes more: both lanes'
             // bodies may sit 14% off their lane, plus 0.3 + 0.3 of body and the 0.15 gap.
             Assert.That(run.OrbitLaneRadii[1], Is.EqualTo(3.391f).Within(0.002f));
+        }
+
+        [Test]
+        public void Lanes_MoreBodiesThanTheLanesAllowed_PackTheLastLaneAndTakeNoMore()
+        {
+            GameDefinition oneLane = TestGame.Create(orbits: new OrbitRegime { MaxLanes = 1 });
+            RunSimulation run = TestGame.NewRun(oneLane, stats => stats.SetBase(StatId.OrbitSlots, 40f));
+
+            // One lane has 9.55 of circumference to fill. Fifteen bodies of radius 0.31 take 9.3 of it,
+            // which leaves less than the smallest capture (0.17) needs. Twenty are forced in.
+            for (int i = 0; i < 20; i++)
+            {
+                Vec2 at = Vec2.FromAngle(MathUtil.Tau * i / 20f) * 2f;
+                PlaceInOrbit(run, at.X, at.Y, 0.31f);
+            }
+
+            TestGame.Tick(run, 1);
+            TestGame.AddBody(run, 2.1f, 0f, 0.31f);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.OrbitLaneRadii.Count, Is.EqualTo(1));
+            Assert.That(run.State.IsOrbitPacked, Is.True);
+            Assert.That(run.State.Captured, Is.EqualTo(0), "Twenty slots are still free, but the lanes are not, so the rock is not captured.");
+            Assert.That(run.State.OrbitCount, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void Capture_BodyTooBigForTheRoomLeft_IsLeftWhileASmallerOneIsTaken()
+        {
+            // A lane that may only be filled to a fifth has 2.39 of circumference to give. Three bodies
+            // of radius 0.3 take 1.8. A fourth needs 0.6: no room. A body of radius 0.2 needs 0.4: it fits.
+            SimTuning tuning = new SimTuning { DustCount = 0, RockCount = 0, BaseOrbitValue = 1f, OrbitLaneFill = 0.2f };
+            GameDefinition oneLane = TestGame.Create(tuning: tuning, orbits: new OrbitRegime { MaxLanes = 1 });
+            RunSimulation run = TestGame.NewRun(oneLane, stats => stats.SetBase(StatId.OrbitSlots, 40f));
+            for (int i = 0; i < 3; i++)
+            {
+                Vec2 at = Vec2.FromAngle(MathUtil.Tau * i / 3f) * 2f;
+                PlaceInOrbit(run, at.X, at.Y, 0.3f);
+            }
+
+            // Both arrive in the gaps between the three, so neither touches one of them.
+            TestGame.Tick(run, 1);
+            Vec2 forBig = Vec2.FromAngle(MathUtil.Tau / 6f) * 2.1f;
+            Vec2 forSmall = Vec2.FromAngle(-MathUtil.Tau / 6f) * 2.1f;
+            TestGame.AddBody(run, forBig.X, forBig.Y, 0.3f);
+            TestGame.AddBody(run, forSmall.X, forSmall.Y, 0.2f);
+            TestGame.Tick(run, 1);
+
+            Assert.That(run.State.Captured, Is.EqualTo(1));
+            Assert.That(run.State.OrbitCount, Is.EqualTo(4));
+            Assert.That(CountBodies(run, BodyPhase.Orbiting, 0.2f), Is.EqualTo(1), "The small one was taken.");
+            Assert.That(CountBodies(run, BodyPhase.Free, 0.3f), Is.EqualTo(1), "The big one was left.");
+            Assert.That(run.OrbitLaneRadii.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Lanes_ManyBodiesCapturedAtOnePlace_SpreadEvenlyRoundTheLane()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), stats => stats.SetBase(StatId.OrbitSlots, 8f));
+            int[] bodies = new int[8];
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                // All within a tenth of a turn of each other.
+                Vec2 at = Vec2.FromAngle(0.08f * i) * 2f;
+                bodies[i] = PlaceInOrbit(run, at.X, at.Y, 0.2f);
+            }
+
+            TestGame.Tick(run, 2 * TenSeconds);
+
+            float eighth = MathUtil.Tau / 8f;
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                float toNext = KeplerOrbit.WrapAngle(Angle(run, bodies[(i + 1) % bodies.Length]) - Angle(run, bodies[i]));
+                Assert.That(toNext, Is.EqualTo(eighth).Within(0.12f), "Each body sits an eighth of a turn behind the next, in the order they were captured.");
+            }
         }
 
         [Test]
@@ -363,6 +439,21 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             int body = TestGame.AddBody(run, offsetX, offsetY, radius);
             OrbitRings.Place(run.Context, body, 1d);
             return body;
+        }
+
+        /// <summary>How many bodies are in a phase and have a radius, found by what they are, not by index.</summary>
+        private static int CountBodies(RunSimulation run, BodyPhase phase, float radius)
+        {
+            int count = 0;
+            for (int i = 0; i < run.Bodies.Count; i++)
+            {
+                if (run.Bodies.Phases[i] == phase && MathF.Abs(run.Bodies.Radii[i] - radius) < 0.001f)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /// <summary>The angle between two bodies as seen from the player, from 0 to pi.</summary>

@@ -13,32 +13,70 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class OrbitCollisionSystem
     {
+        /// <summary>Extra distance allowed for when looking for big bodies near the system, in player radii.</summary>
+        private const float ReachMargin = 1f;
+
         private readonly List<int> _owned = new List<int>(64);
         private readonly List<int> _near = new List<int>(64);
+        private readonly List<int> _largeInReach = new List<int>(16);
         private bool[] _isOwned = new bool[256];
 
         /// <summary>
         /// Checks each of the player's bodies against the bodies near it, found through the grid,
-        /// and against the few bodies too big to absorb, which can be anywhere in reach.
+        /// and against the few bodies too big to absorb that are close enough to touch the system.
         /// </summary>
         public void Update(SimContext ctx)
         {
             BodyStore bodies = ctx.Bodies;
             CollectOwned(bodies);
+            if (_owned.Count == 0)
+            {
+                return;
+            }
+
+            CollectLargeInReach(ctx);
+
+            // In a stage whose bodies leave each other alone, such as a galaxy's stars, they
+            // pass through each other and through loose matter. Only big bodies still hit them.
+            bool combines = ctx.CurrentStage.Orbits.BodiesCombine;
             float smallReach = ctx.Stats.AbsorbRatio;
-            List<int> large = ctx.LargeBodies;
             for (int o = 0; o < _owned.Count; o++)
             {
                 int moon = _owned[o];
-                ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
-                for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
+                if (combines)
                 {
-                    TryCollide(ctx, moon, _near[k]);
+                    ctx.Grid.FindNear(bodies.Pos[moon], bodies.Rad[moon] + smallReach, _near);
+                    for (int k = 0; k < _near.Count && IsLive(bodies, moon); k++)
+                    {
+                        TryCollide(ctx, moon, _near[k]);
+                    }
                 }
 
-                for (int k = 0; k < large.Count && IsLive(bodies, moon); k++)
+                for (int k = 0; k < _largeInReach.Count && IsLive(bodies, moon); k++)
                 {
-                    TryCollide(ctx, moon, large[k]);
+                    TryCollide(ctx, moon, _largeInReach[k]);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The bodies too big to absorb that are close enough to the player to touch its system.
+        /// Most are far away, so finding them once spares every body of the system the whole list.
+        /// </summary>
+        private void CollectLargeInReach(SimContext ctx)
+        {
+            BodyStore bodies = ctx.Bodies;
+            List<int> large = ctx.LargeBodies;
+            Vec2 center = ctx.Player.Position;
+            float systemReach = (ctx.State.OrbitReach * ctx.Tuning.OrbitReachFactor) + ReachMargin;
+            _largeInReach.Clear();
+            for (int k = 0; k < large.Count; k++)
+            {
+                int index = large[k];
+                float reach = systemReach + bodies.Rad[index];
+                if ((bodies.Pos[index] - center).LengthSquared < reach * reach)
+                {
+                    _largeInReach.Add(index);
                 }
             }
         }
@@ -110,7 +148,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             }
 
             // Dust, too small to capture, drifts through the orbit to the player instead.
-            if (phase == BodyPhase.Free && bodies.Rad[other] < ctx.Tuning.CaptureMinRatio)
+            if (phase == BodyPhase.Free && bodies.Rad[other] < OrbitRings.SmallestCapture(ctx))
             {
                 return false;
             }

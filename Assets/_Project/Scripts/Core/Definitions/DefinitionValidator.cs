@@ -87,6 +87,8 @@ namespace IncrementalGalaxy.Core.Definitions
                     errors.Add($"The last stage '{stage.Id}' needs a galaxy target, or the game can't be won.");
                 }
 
+                ValidateOrbits(stage, definition.Tuning, errors);
+
                 foreach (SpawnCategory category in RequiredCategories)
                 {
                     if (!HasPlainSpawn(definition, stage, category))
@@ -107,6 +109,45 @@ namespace IncrementalGalaxy.Core.Definitions
                         errors.Add($"Stage '{stage.Id}' spawn {i} needs a weight above zero.");
                     }
                 }
+            }
+        }
+
+        /// <summary>A stage's orbit regime must leave room for a system and describe orbits that can't cross.</summary>
+        private static void ValidateOrbits(StageDef stage, SimTuning tuning, List<string> errors)
+        {
+            OrbitRegime orbits = stage.Orbits;
+            if (orbits == null)
+            {
+                errors.Add($"Stage '{stage.Id}' has no orbit regime.");
+                return;
+            }
+
+            if (orbits.MaxLanes < 1 || orbits.BodiesPerSlot < 1 || orbits.Pull <= 0f || orbits.LaneRatio <= 1f)
+            {
+                errors.Add($"Stage '{stage.Id}' needs at least one lane, one body per slot, a pull above 0 and a lane ratio above 1.");
+            }
+
+            if (tuning != null && orbits.MaxReach <= tuning.OrbitFirstLane)
+            {
+                errors.Add($"Stage '{stage.Id}' needs a reach beyond the first lane ({tuning.OrbitFirstLane}), or nothing can orbit.");
+            }
+
+            if (orbits.Eccentricity < 0f || orbits.Eccentricity > OrbitRegime.MaxEccentricity)
+            {
+                errors.Add($"Stage '{stage.Id}' needs a resting eccentricity from 0 to {OrbitRegime.MaxEccentricity}.");
+            }
+
+            // Ovals each turned more than the one inside cross once the stretch times
+            // sqrt(1 + 4 * twist^2) reaches 1 (Kalnajs 1973).
+            double crossing = orbits.Oval * Math.Sqrt(1d + (4d * orbits.Twist * orbits.Twist));
+            if (orbits.Oval < 0f || orbits.Oval > OrbitRegime.MaxOval || crossing >= 1d)
+            {
+                errors.Add($"Stage '{stage.Id}' stretches or twists its ovals so far that they cross.");
+            }
+
+            if (orbits.Eccentricity > 0f && orbits.Oval > 0f)
+            {
+                errors.Add($"Stage '{stage.Id}' can rest its orbits as ellipses or as ovals, not both.");
             }
         }
 

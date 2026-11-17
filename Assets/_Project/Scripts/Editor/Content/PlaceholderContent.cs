@@ -31,10 +31,17 @@ namespace IncrementalGalaxy.Editor.Content
         private const float Side = 1.2f;
 
         /// <summary>
-        /// Each stage takes this many times more matter to grow through than the one before. It is
-        /// the main dial for how long the game lasts: the skill tree has to buy back every step.
+        /// Each of the first stages takes this many times more matter to grow through than the
+        /// one before. With <see cref="LateGrowthCostPerStage"/> it is the main dial for how long
+        /// the game lasts: the skill tree has to buy back every step.
         /// </summary>
-        private const float GrowthCostPerStage = 3f;
+        private const float GrowthCostPerStage = 4f;
+
+        /// <summary>The same step for the later stages, which start after <see cref="EarlyStages"/> steps.</summary>
+        private const float LateGrowthCostPerStage = 2.5f;
+
+        /// <summary>How many steps up from the first stage use the early growth cost.</summary>
+        private const int EarlyStages = 2;
 
         /// <summary>
         /// Every stardust price below is written at a small, easy-to-compare size and multiplied
@@ -55,7 +62,7 @@ namespace IncrementalGalaxy.Editor.Content
                 new StatValueEntry(StatId.MoveSpeed, 7f),
                 new StatValueEntry(StatId.GravityReach, 3.2f),
                 new StatValueEntry(StatId.GravityPull, 12f),
-                new StatValueEntry(StatId.MassGain, 3.5f),
+                new StatValueEntry(StatId.MassGain, 2.5f),
                 new StatValueEntry(StatId.AbsorbRatio, 0.6f),
                 new StatValueEntry(StatId.OrbitSlots, 3f),
                 new StatValueEntry(StatId.OrbitIncome, 1f),
@@ -75,6 +82,7 @@ namespace IncrementalGalaxy.Editor.Content
                 new StatValueEntry(StatId.ShieldCharges, 0f),
                 new StatValueEntry(StatId.CometTimeBonus, 3f),
                 new StatValueEntry(StatId.HazardPull, 1f),
+                new StatValueEntry(StatId.MoonDepth, 0f),
             };
         }
 
@@ -119,9 +127,10 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "asteroid", Name = "Asteroid",
-                        TraitText = "A lone rock. Pull in dust to grow.",
+                        TraitText = "A lone rock. Pull in dust to grow. Small rocks circle you in one ring.",
                         RealMassStartKg = 1e15, RealMassEndKg = 5e20, MassFactor = 100f, GrowthCost = StageGrowthCost(0),
                         HazardCount = 3f, RivalCount = 6f,
+                        Orbits = new OrbitRegime { MaxLanes = 1, MaxReach = 3.4f },
                     },
                     Dust = "dust_grain", Rock = "pebble", RichRock = "metal_nugget", Rival = "asteroid", Hazard = "planetoid",
                     PlayerLook = BodyLook.Asteroid, PlayerColorA = Rgb(0.8f, 0.72f, 0.62f), PlayerColorB = Rgb(0.46f, 0.39f, 0.34f), PlayerGlow = 0.05f,
@@ -132,10 +141,11 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "dwarf_planet", Name = "Dwarf Planet", MaterialName = "Silicates",
-                        TraitText = "Heavy enough to pull itself round. Two more orbit slots.",
+                        TraitText = "Heavy enough to pull itself round. Two more orbit slots, and room for a second ring.",
                         RealMassStartKg = 5e20, RealMassEndKg = 3e23, MassFactor = 100f, GrowthCost = StageGrowthCost(1), ElementsAward = 1,
                         HazardCount = 3f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.OrbitSlots, StatOp.Add, 2f) },
+                        Orbits = new OrbitRegime { MaxLanes = 2, MaxReach = 5.2f },
                     },
                     Dust = "pebble", Rock = "asteroid", RichRock = "iron_asteroid", Rival = "planetoid", Hazard = "rocky_planet",
                     PlayerLook = BodyLook.Planetoid, PlayerColorA = Rgb(0.82f, 0.78f, 0.72f), PlayerColorB = Rgb(0.5f, 0.47f, 0.44f), PlayerGlow = 0.05f,
@@ -146,10 +156,11 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "planet", Name = "Rocky Planet", MaterialName = "Iron",
-                        TraitText = "An atmosphere forms. Your pull reaches 15% further.",
+                        TraitText = "An atmosphere forms. Your pull reaches 15% further, and bodies in your orbit can hold moons of their own.",
                         RealMassStartKg = 3e23, RealMassEndKg = 6e25, MassFactor = 110f, GrowthCost = StageGrowthCost(2), ElementsAward = 1,
                         HazardCount = 3f, RivalCount = 6f,
-                        Traits = new[] { new StatModifier(StatId.GravityReach, StatOp.Multiply, 0.15f) },
+                        Traits = new[] { new StatModifier(StatId.GravityReach, StatOp.Multiply, 0.15f), new StatModifier(StatId.MoonDepth, StatOp.Add, 1f) },
+                        Orbits = new OrbitRegime { MaxLanes = 2, MaxReach = 6f },
                     },
                     Dust = "asteroid", Rock = "planetoid", RichRock = "icy_moon", Rival = "rocky_planet", Hazard = "gas_giant",
                     PlayerLook = BodyLook.RockyPlanet, PlayerColorA = Rgb(0.2f, 0.5f, 0.86f), PlayerColorB = Rgb(0.36f, 0.72f, 0.36f), PlayerGlow = 0.3f,
@@ -160,7 +171,7 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "gas_giant", Name = "Gas Giant", MaterialName = "Hydrogen",
-                        TraitText = "Runaway gas capture. Pull +30%, and four more orbit slots.",
+                        TraitText = "Runaway gas capture. Pull +30%, four more orbit slots and a third ring. Each ring turns twice for every turn of the next, like Jupiter's moons.",
                         RealMassStartKg = 6e25, RealMassEndKg = 2.5e28, MassFactor = 120f, GrowthCost = StageGrowthCost(3), ElementsAward = 2,
                         HazardCount = 3f, RivalCount = 6f,
                         Traits = new[]
@@ -168,6 +179,7 @@ namespace IncrementalGalaxy.Editor.Content
                             new StatModifier(StatId.GravityPull, StatOp.Multiply, 0.3f),
                             new StatModifier(StatId.OrbitSlots, StatOp.Add, 4f),
                         },
+                        Orbits = new OrbitRegime { MaxLanes = 3, MaxReach = 7.2f },
                     },
                     Dust = "planetoid", Rock = "rocky_planet", RichRock = "ocean_world", Rival = "gas_giant", Hazard = "red_dwarf",
                     PlayerLook = BodyLook.RingedGiant, PlayerColorA = Rgb(0.96f, 0.74f, 0.46f), PlayerColorB = Rgb(0.76f, 0.46f, 0.3f), PlayerGlow = 0.25f,
@@ -178,10 +190,11 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "star", Name = "Star", MaterialName = "Helium",
-                        TraitText = "Fusion ignites. Orbiting bodies pay 50% more.",
+                        TraitText = "Fusion ignites. Orbiting bodies pay 50% more, and a fourth ring opens: a whole planetary system.",
                         RealMassStartKg = 1.6e29, RealMassEndKg = 4e30, MassFactor = 130f, GrowthCost = StageGrowthCost(4), ElementsAward = 2, SystemMoons = 2,
                         HazardCount = 4f, RivalCount = 6f,
                         Traits = new[] { new StatModifier(StatId.OrbitIncome, StatOp.Multiply, 0.5f) },
+                        Orbits = new OrbitRegime { MaxLanes = 4, MaxReach = 8.5f },
                     },
                     Dust = "rocky_planet", Rock = "gas_giant", RichRock = "ringed_giant", Rival = "star", Hazard = "giant_star",
                     PlayerLook = BodyLook.Star, PlayerColorA = Hdr(1f, 0.7f, 0.25f, 2.2f), PlayerColorB = Hdr(1f, 0.95f, 0.75f, 3.2f), PlayerGlow = 2.2f,
@@ -192,7 +205,7 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "neutron_star", Name = "Neutron Star", MaterialName = "Gold",
-                        TraitText = "Collapsed and dense. Pull +50%, and bigger bodies tug you less.",
+                        TraitText = "Collapsed and dense. Pull +50%, bigger bodies tug you less, and your system whirls in tight, fast rings.",
                         RealMassStartKg = 2.4e30, RealMassEndKg = 4.6e30, MassFactor = 140f, GrowthCost = StageGrowthCost(5), ElementsAward = 3, SystemMoons = 2,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
@@ -200,6 +213,9 @@ namespace IncrementalGalaxy.Editor.Content
                             new StatModifier(StatId.GravityPull, StatOp.Multiply, 0.5f),
                             new StatModifier(StatId.HazardPull, StatOp.Multiply, -0.3f),
                         },
+
+                        // Rings three turns to two apart, and a much stronger pull.
+                        Orbits = new OrbitRegime { MaxLanes = 4, MaxReach = 8.5f, LaneRatio = 1.31f, Pull = 1.8f },
                     },
                     Dust = "gas_giant", Rock = "red_dwarf", RichRock = "white_dwarf", Rival = "neutron_star", Hazard = "black_hole",
                     PlayerLook = BodyLook.NeutronStar, PlayerColorA = Hdr(0.55f, 0.8f, 1f, 3f), PlayerColorB = Hdr(0.95f, 0.98f, 1f, 4f), PlayerGlow = 3f,
@@ -210,7 +226,7 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "black_hole", Name = "Black Hole", MaterialName = "Exotic Matter",
-                        TraitText = "Nothing escapes. Reach +30%, impacts cost half the time, and your orbit grows with your mass.",
+                        TraitText = "Nothing escapes. Reach +30%, impacts cost half the time, and your orbit grows with your mass. Orbits stretch into ellipses that whip past you and slowly turn.",
                         RealMassStartKg = 6e30, RealMassEndKg = 2e35, MassFactor = 150f, GrowthCost = StageGrowthCost(6), ElementsAward = 3, SystemMoons = 3, GrowsOrbitSlots = true,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
@@ -218,6 +234,10 @@ namespace IncrementalGalaxy.Editor.Content
                             new StatModifier(StatId.GravityReach, StatOp.Multiply, 0.3f),
                             new StatModifier(StatId.ImpactTimeLoss, StatOp.Multiply, -0.5f),
                         },
+
+                        // Ellipses sharing one long axis, which turns once in about 50 seconds. They
+                        // need more room than circles, so this stage reaches further.
+                        Orbits = new OrbitRegime { MaxLanes = 4, MaxReach = 11.5f, Pull = 1.4f, Eccentricity = 0.15f, Precession = 0.12f },
                     },
                     Dust = "red_dwarf", Rock = "star", RichRock = "small_black_hole", Rival = "black_hole", Hazard = "black_hole",
                     PlayerLook = BodyLook.BlackHole, PlayerColorA = Hdr(1f, 0.55f, 0.15f, 3f), PlayerColorB = Hdr(1f, 0.9f, 0.7f, 4f), PlayerGlow = 2.5f,
@@ -228,12 +248,28 @@ namespace IncrementalGalaxy.Editor.Content
                     Definition = new StageDef
                     {
                         Id = "supermassive_black_hole", Name = "Supermassive Black Hole", MaterialName = "Dark Matter",
-                        TraitText = "The heart of a galaxy. Gather a galaxy of systems around you to form it.",
-                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, GrowthCost = StageGrowthCost(7), ElementsAward = 4, GalaxyTarget = 1000, SystemMoons = 3, GrowsOrbitSlots = true,
+                        TraitText = "The heart of a galaxy. Stars of every size join your disc, ten to a slot, and wind into spiral arms. Gather a galaxy to win.",
+                        RealMassStartKg = 2e35, RealMassEndKg = 8e39, MassFactor = 150f, GrowthCost = StageGrowthCost(7), ElementsAward = 4, GalaxyTarget = 1000, GrowsOrbitSlots = true,
                         HazardCount = 4f, RivalCount = 7f,
                         Traits = new[]
                         {
                             new StatModifier(StatId.OrbitSlots, StatOp.Add, 12f),
+
+                            // A galaxy is a disc of single stars: they no longer take moons.
+                            new StatModifier(StatId.MoonDepth, StatOp.Add, -1f),
+                        },
+
+                        // A disc of thin, overlapping lanes whose stars pass through each other,
+                        // with the heaviest at the middle. Each lane is an oval turned a little more
+                        // than the one inside it, which draws two arms with a pitch of 20 degrees.
+                        // The pull holds up at range, so the rim turns as fast as the middle.
+                        // Anything that comes inside the disc joins it.
+                        Orbits = new OrbitRegime
+                        {
+                            MaxLanes = 16, MaxReach = 11.5f, LaneRatio = 1.11f, KeepsLanesClear = false, HeaviestInside = true,
+                            BodiesPerSlot = 10, GathersDust = true, CapturesAtItsEdge = true, SwapsInBetterBodies = false, BodiesCombine = false,
+                            HaloRadius = 2.5f, Oval = 0.12f, Twist = 2.75f, PatternSpeed = 0.05f,
+                            DrawsLanes = false,
                         },
                     },
                     Dust = "star", Rock = "giant_star", RichRock = "small_black_hole", Rival = "black_hole", Hazard = "black_hole",
@@ -336,7 +372,8 @@ namespace IncrementalGalaxy.Editor.Content
 
         private static float StageGrowthCost(int stage)
         {
-            return Mathf.Pow(GrowthCostPerStage, stage);
+            int early = Mathf.Min(stage, EarlyStages);
+            return Mathf.Pow(GrowthCostPerStage, early) * Mathf.Pow(LateGrowthCostPerStage, stage - early);
         }
 
         private static Color Rgb(float r, float g, float b)

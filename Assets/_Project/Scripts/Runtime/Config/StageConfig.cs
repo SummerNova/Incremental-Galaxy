@@ -44,6 +44,10 @@ namespace IncrementalGalaxy.Runtime.Config
         [Tooltip("The most moons each rock of this stage spawns with, so space holds whole systems to capture.")]
         [SerializeField] private int _systemMoons;
 
+        [Header("Orbits")]
+        [Tooltip("How the player's system is laid out and moves at this stage: its lanes, how far it reaches, and the shape of its orbits.")]
+        [SerializeField] private OrbitRegime _orbits = new OrbitRegime();
+
         [Header("Space")]
         [Tooltip("How many bigger, dangerous bodies to keep around the player.")]
         [SerializeField] private float _hazardCount = 3f;
@@ -121,6 +125,7 @@ namespace IncrementalGalaxy.Runtime.Config
                 GalaxyTarget = _galaxyTarget,
                 GrowsOrbitSlots = _growsOrbitSlots,
                 SystemMoons = _systemMoons,
+                Orbits = _orbits,
                 HazardCount = _hazardCount,
                 RivalCount = _rivalCount,
                 Traits = traits,
@@ -156,6 +161,7 @@ namespace IncrementalGalaxy.Runtime.Config
             _galaxyTarget = definition.GalaxyTarget;
             _growsOrbitSlots = definition.GrowsOrbitSlots;
             _systemMoons = definition.SystemMoons;
+            _orbits = definition.Orbits;
             _hazardCount = definition.HazardCount;
             _rivalCount = definition.RivalCount;
             _spawns = spawns;

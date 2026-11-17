@@ -14,11 +14,13 @@ namespace IncrementalGalaxy.Runtime.UI
 
         private const long BannerMs = 3200;
         private const long PromptMs = 6000;
+        private const float BankedAlpha = 0.38f;
 
         private readonly Label _clock;
         private readonly Label _stageName;
         private readonly Label _stageDetail;
         private readonly VisualElement _progressFill;
+        private readonly VisualElement _progressBanked;
         private readonly Label _stardust;
         private readonly Label _income;
         private readonly Label _orbit;
@@ -40,6 +42,7 @@ namespace IncrementalGalaxy.Runtime.UI
             _stageName = Ui.Text(string.Empty, "hud__stage");
             _stageDetail = Ui.Text(string.Empty, "hud__detail");
             _progressFill = Ui.Box("progress__fill");
+            _progressBanked = Ui.Box("progress__banked");
             _stardust = Ui.Text("0", "hud__value");
             _income = Ui.Text(string.Empty, "hud__detail");
             _orbit = Ui.Text(string.Empty, "hud__value");
@@ -61,7 +64,7 @@ namespace IncrementalGalaxy.Runtime.UI
                 Ui.Box("hud__center").With(
                     _clock,
                     _stageName,
-                    Ui.Box("progress").With(_progressFill),
+                    Ui.Box("progress").With(_progressBanked, _progressFill),
                     _stageDetail),
                 Ui.Box("hud__corner", "hud__corner--right").With(Ui.Text("ORBIT", "hud__label"), _orbit, _elements)));
             Add(_banner);
@@ -74,12 +77,19 @@ namespace IncrementalGalaxy.Runtime.UI
             _clock.EnableInClassList("hud__clock--low", isLow);
         }
 
-        public void SetStage(string stageName, float progress, string detail, Color accent)
+        /// <param name="banked">How much further the matter still feeding in will take the bar, on the same scale as "progress".</param>
+        public void SetStage(string stageName, float progress, float banked, string detail, Color accent)
         {
             _stageName.text = stageName;
             _stageDetail.text = detail;
             _progressFill.style.width = Length.Percent(Mathf.Clamp01(progress) * 100f);
             _progressFill.style.backgroundColor = accent;
+
+            // What the player has swallowed but not yet grown by shows ahead of the fill, fainter.
+            Color waiting = accent;
+            waiting.a = BankedAlpha;
+            _progressBanked.style.width = Length.Percent(Mathf.Clamp01(progress + banked) * 100f);
+            _progressBanked.style.backgroundColor = waiting;
         }
 
         public void SetStardust(string total, string perSecond)

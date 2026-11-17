@@ -42,19 +42,18 @@ MonoBehaviour:
     OrbitMaxEccentricity: 0.6
     OrbitReachFactor: 1.5
     OrbitFirstLane: 1.9
-    OrbitLaneRatio: 1.587
     OrbitLaneGap: 0.15
     OrbitLaneSway: 0.08
     OrbitLaneFill: 0.8
-    OrbitSpacingRate: 0.6
+    OrbitSpacingRate: 1.2
+    OrbitTransitLift: 0.25
     OrbitPhaseLift: 0.06
     MoonLaneRadius: 1.9
     MoonGravityScale: 0.4
     MoonSlots: 2
-    MaxMoonDepth: 3
     MoonMinRatio: 0.15
     MoonMaxRatio: 0.5
-    SlotsPerMassDoubling: 4
+    SlotsPerMassDoubling: 1
     GalaxyMediumShare: 0.35
     GalaxyLargeShare: 0.7
     GalaxySmallWorth: 1
@@ -103,6 +102,7 @@ MonoBehaviour:
     HitInvulnerability: 1.5
     MaxRunSeconds: 300
     EvolveStardustSeconds: 8
+    FeedingRate: 0.45
     ViewHalfHeight: 9
     ViewSwellShare: 0.25
     ViewSystemRoom: 2.2
@@ -123,7 +123,7 @@ MonoBehaviour:
     HazardMaxRadius: 7.5
     DriftSpeedMax: 0.9
     SpawnInterval: 0.2
-    MaxBodies: 4096
+    MaxBodies: 2400
     CometInterval: 13
     CometSpeed: 8.5
     CometRadius: 0.32

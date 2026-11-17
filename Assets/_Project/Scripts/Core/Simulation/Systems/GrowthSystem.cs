@@ -11,9 +11,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     /// </summary>
     internal sealed class GrowthSystem
     {
-        public void Update(SimContext ctx)
+        public void Update(SimContext ctx, float dt)
         {
-            ApplyGrowth(ctx);
+            ApplyGrowth(ctx, dt);
             Evolve(ctx);
 
             // Counted once a step: the progress bar and the win both read it.
@@ -59,18 +59,38 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             return Math.Log(Math.Max(1.01d, stage.MassFactor)) * ctx.Stats.EvolveEffort;
         }
 
-        private static void ApplyGrowth(SimContext ctx)
+        /// <summary>
+        /// How far along the current stage the matter still waiting to feed in would take the
+        /// player, on the same scale as <see cref="StageProgress"/>.
+        /// </summary>
+        public static float BankedProgress(SimContext ctx)
         {
-            if (ctx.PendingMassGain == 0d)
+            return (float)Math.Max(0d, ctx.State.BankedGrowth / LogGrowthNeeded(ctx, ctx.CurrentStage));
+        }
+
+        /// <summary>
+        /// What the player absorbed joins the matter waiting around it, which feeds in no faster
+        /// than the feeding rate. Mass broken off in a hit is lost at once.
+        /// </summary>
+        private static void ApplyGrowth(SimContext ctx, float dt)
+        {
+            RunState state = ctx.State;
+            if (ctx.PendingMassGain > 0d)
             {
-                return;
+                state.BankedGrowth += Math.Log(1d + ctx.PendingMassGain);
             }
+
+            ctx.PendingMassGain = 0d;
+            float feedingRate = ctx.Tuning.FeedingRate;
+            double fed = feedingRate > 0f ? Math.Min(state.BankedGrowth, feedingRate * dt) : state.BankedGrowth;
+            state.BankedGrowth -= fed;
+            double change = Math.Exp(fed) * Math.Max(0d, 1d - ctx.PendingMassLoss);
+            ctx.PendingMassLoss = 0d;
 
             PlayerState player = ctx.Player;
             double oldMass = player.Mass;
             // Mass can be lost too, but never below the stage's starting mass, so no stage is ever lost.
-            player.Mass = Math.Max(player.StageStartMass, oldMass * (1d + ctx.PendingMassGain));
-            ctx.PendingMassGain = 0d;
+            player.Mass = Math.Max(player.StageStartMass, oldMass * change);
             if (player.Mass == oldMass)
             {
                 return;
@@ -110,11 +130,19 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             PlayerState player = ctx.Player;
             while (!ctx.IsLastStage && LogGrowth(ctx) >= LogGrowthNeeded(ctx, ctx.CurrentStage))
             {
+                float costBefore = ctx.CurrentStage.GrowthCost;
                 player.Stage++;
                 player.StageStartMass = player.Mass;
                 ctx.Ladder.RecordStageStart(player.Stage, player.LogScale);
                 StageDef stage = ctx.CurrentStage;
                 ctx.ResolveStats();
+
+                // Matter is worth less growth to a bigger body, so what is still waiting to feed
+                // in counts for the new stage at the new stage's cost.
+                if (stage.GrowthCost > costBefore && costBefore > 0f)
+                {
+                    ctx.State.BankedGrowth *= costBefore / stage.GrowthCost;
+                }
 
                 // From the first stage that grows orbit slots, they grow with every doubling of mass.
                 if (stage.GrowsOrbitSlots && player.SlotGrowthStartMass <= 0d)

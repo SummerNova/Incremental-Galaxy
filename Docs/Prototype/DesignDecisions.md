@@ -299,3 +299,144 @@ Three things the frames show that are not fixed here, and belong to the effects 
 - A thick ring, such as the shockwave's, is cut off square where it is wider than the quad it is drawn on.
 - A black hole's glow shows the square of its quad against the backdrop.
 - A taken body's ring is thin, and in a stage whose colour is close to a star's it is easy to miss against the star that holds it.
+
+# Impact pass, 17 Nov 2026 (placeholder design)
+
+The designer asked for "the effects in the game and the collisions to feel like they are inspired by how astral bodies actually hit each other", and to "feel that action and power as I do stuff". The decision record is ADR 0014. Everything here is placeholder until the vault covers it, and nothing goes in the vault. The numbers of the rule live in `SimTuning`. The numbers of the looks are constants in `ImpactStyles` and `ImpactEffects`, because they stand in for effects an artist will build.
+
+## What was wrong
+- How hard two bodies met did not matter. A rival nudged at 2.4 radii a second and one rammed at 12 both lost 40% of themselves. A body of the player's that rammed a rival broke off its own mass at any speed over 6.
+- Two bigger bodies that touched at 0.9 knocked 40% off the smaller. The pieces could carry 3.5 of the player's areas at most, and a bigger body weighs 9 to 56, so up to five sixths of what broke off vanished.
+- Every piece of a break was the same size and left at about the same speed.
+- A pebble striking a rival and two stars colliding drew the same cone of sparks and shook the camera the same, wherever on the map they were. A body of the player's that split in two shook it as well.
+- Sparks were far darker than the body they came off, so the dust off a pale rock looked like soot.
+- A thick ring was cut off square, and a neutron star's beams and a black hole's glow ended at the square they are drawn on.
+- Nothing had ever measured what the player's own impacts do: neither test pilot rammed anything on purpose.
+
+## Decisions
+
+### What an impact breaks off (ADR 0014)
+| What | Was | Now | Why |
+|---|---|---|---|
+| The rule | Fixed shares: 40% for a hit by the player, the striker's own mass for a ram, 40% between bigger bodies | One rule everywhere: the share of the pair's mass that is left outside the largest remnant, never more than the target | The outcome of a real impact is set by its energy for each unit of mass against the energy that disperses half of the pair, and the largest remnant holds `1 - 0.5 * Q_R / Q*_RD` of the mass (Orbits F1 and F2: Leinhardt and Stewart). The tests reproduce the research's worked examples: half the pair at `Q*_RD`, a quarter at half of it, a tenth left at 1.8 times. |
+| How tough bodies are | - | One number, `ImpactShatterSpeed`: the speed at which two equal bodies leave half of their mass in pieces. 8.5 | 8.5 is the value at which a ram at the ram speed of 6 still breaks off the striker's own mass, which is what ADR 0013 set and what the last balance was run with. So the rule begins where the game was, and adds speed to it. |
+| The player striking a rival | 40% at any speed from 2.4 up | Under a tenth of a rival its own size at 2.4, two thirds at the starting top speed of 7, all of it with the Thrusters bought up. A dash still shatters at any speed | "Ram one fast enough and it shatters" ([[Run Design]], Rivals). For a small striker what breaks off goes with the square of the speed (Orbits F2). Speed is the one thing the player controls in a collision, so it is what should count: "I want to feel that action and power as I do stuff". |
+| A body of the player's ramming a rival | Its own mass, at any speed over 6 | Its own mass at 6, four times that at 12 | The same rule. A fast inner ring, as a Neutron Star's, cuts deeper for it. |
+| Two bigger bodies colliding | 40% of the smaller, most of it lost | A few hundredths of the smaller, all of it as pieces | They meet at 1 to 2 radii a second, far under the 8.5 that halves them. Real bodies that meet near their escape speed merge or graze (Orbits F1). They keep bouncing here, because the designer liked them crashing and dropping matter, and what they drop is now all there to collect. |
+
+### The pieces
+| What | Was | Now | Why |
+|---|---|---|---|
+| Sizes | All the same | A falling series: each piece has 0.55 of the area of the one before | Fragments of a real break-up follow a power law in size, few large and many small (Orbits F2, F4). One big piece and a spray reads as a break. Equal pieces read as a split. |
+| Speeds | All about the same | The biggest leaves at half the fragment speed and the smallest at 1.6 times | The fastest ejecta are the finest (Orbits F3: "the fastest streaks travel far"). The big piece stays near, to be picked up, and the spray scatters. |
+| How many | Four, or as many as it took to keep each small enough to absorb | Four for a small break, and one more for each piece of the biggest size the break could fill, up to twelve | A bigger break throws more. |
+| A break too big for a steep series | - | The sizes fall more slowly, until the pieces carry all of it. Past twelve pieces of the biggest size the rest is lost, as before | A piece must stay small enough to absorb, which is the game's rule, not the physics'. A first build kept the series steep and lost up to two thirds of a big break. A test caught it. |
+| Where they fly | To both sides, across the hit | The same | The designer asked for exactly that (ADR 0008). Real ejecta leave at 45 degrees to the surface. The dust shows that, below. |
+
+### What it looks like
+All of it is drawn with what the game has: particles, rings and glows. Which body throws what is my choice from the research, and the artist's to change.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| The point of impact | Nothing | A flash, bigger for a harder hit and a bigger break, gone in 0.14 s | An impact starts with a flash (Orbits F3: the lunar impact of 2013). It marks where the bodies met, which the pieces alone do not. |
+| Rock and ice | A cone of sparks along the hit | Two sprays of dust, each 45 degrees off the way out of the body and 15 degrees wide, and four fast streaks. Ice is paler and leaves a puff of vapour | The ejecta curtain is an inverted cone at about 45 degrees, most of it within 15 degrees of that, and the fastest streaks draw the rays (Orbits F3). Seen from above, a cone is its two edges. |
+| A gas giant | The same cone | No grit: a plume straight out of where it was struck, drawn as three puffs of glow in its own colour, each further out and later than the last, with a few soft, slow particles and a dim flash | It has no surface to throw. The pieces of comet Shoemaker-Levy 9 raised plumes 2,000 to 3,000 km above Jupiter (Orbits F3). |
+| A star | The same cone | The same plume in its own light: four puffs, bright enough to bloom, and a strong flash. No particles | A star is a ball of gas too. I found no account of what a struck star throws, so it gets the gas giant's plume in its own light, and not a look of its own. A first try drew it with particles, which showed as dull dots in the play check: the built-in particles can't glow. |
+| A neutron star | The same cone | A blue-white flash, no debris, and one ring that spreads and turns red | The cloud thrown out when two neutron stars merge is blue for a day and then reddens (Stars H3: GW170817). |
+| A black hole | The same cone | No flash and no debris: two thin ripples | Two black holes that merge give off waves, not light (Stars I5). |
+| A blast, as the shockwave's | A cone of sparks along the throw | The same | Not a collision. |
+| A body of the player's splitting in two | A cone of sparks and a shake | A little dust each way along the parting line, and a ring. No shake | Not a collision either, and nothing is lost: the player's system growing should not feel like a hit. |
+| The colour of every particle | The body's colour, darkened on the way to the screen | The colour the body shows | The body shader uses a colour as it is, and the particle system takes it for a display colour and converts it. Dust off a pale rock came out dark grey. This changes every burst in the game, absorbing and capturing included. |
+
+### How much of it reaches the player
+| What | Was | Now | Why |
+|---|---|---|---|
+| Shake | 0.14 for any chip and 0.28 for any shatter, anywhere on the map | From 0.05 to 0.32 with the size of what broke off. In full within 2 radii of the player, falling away to nothing at the edge of the view | "Shake is in proportion to the event", and "a medium dose" ([[Presentation Design]], Game Feel). No juice and extreme juice both played worse than medium in a study of 3,018 players (Genre Q9: Kao). Two bigger bodies colliding off screen shook the camera as hard as the player's own ram. |
+| Several breaks in one frame | Share the strongest shake, and six are drawn | The same | From the danger pass. |
+| The freeze of 0.03 s | For any shatter, anywhere | Only for the player's own impact, when it breaks off a fifth of the player's area or shatters the rival | A freeze says "you did that" (Genre Q9: hit stop in "The art of screenshake"). Holding the game for something the player neither did nor saw only reads as a stutter. |
+| Flashes with Reduced Motion on | - | Left out | A ring of bodies can ram several times a second. Each flash is small, well under the area that the three-flashes rule is about, but a player who asked for less motion is the one most likely to mind them. The vault does not ask for this. |
+
+### Drawing
+| What | Was | Now | Why |
+|---|---|---|---|
+| A thick ring | Cut off on the outside, 0.06 of its radius past the line | Drawn whole | The quad it is drawn on was a fixed size. It now grows with the ring's thickness. |
+| How thick the thick rings are | Shockwave 0.14 of its radius, evolution 0.12, a hit 0.09 | 0.1, 0.09 and 0.075 | Whole, they are heavier than they have ever looked: in the play check the evolution's two rings lay across the screen as broad bands. Each came down by half of what used to be cut, which keeps the weight the designer has seen. |
+| A star's corona, a neutron star's beams, a black hole's glow, a comet's tail | Ended at the square they are drawn on | Fade to nothing before it | The beams reach 3.4 radii at a seventh of their strength, which showed as a straight edge. |
+| The ring on a taken body | One thin ring in the stage's colour, drawn with the body, so under whatever was drawn after it | The same ring over a dark one twice as wide, and both drawn after every body | The danger pass left it as easy to miss against the star that holds it. A star drawn later laid its glow over the ring. The dark ring gives it an edge on a bright ground. |
+
+### Checking it
+| What | Was | Now | Why |
+|---|---|---|---|
+| A pilot that rams | Neither pilot went near a rival on purpose | `AutoPilot` can charge the nearest rival in sight, and dashes at it from close | The player's own impacts were never played by anything. |
+| An impact in view | Impacts happened wherever they happened | The tests can send a rival at the player in a running game (`Staging`, through the play driver's `hit` step), and the driver can wait for a stage and for a break | To judge an effect it has to happen where it can be seen, when the shot is taken. The impact is the game's own: only the rival is staged. |
+
+## Not changed, and why
+- **Where pieces fly.** To both sides, across the hit, as the designer asked (ADR 0008).
+- **A dash shatters a rival at any speed, and a hit by a bigger body costs what the vault says.** Both are rules of the game, not of the impact.
+- **Bigger bodies bounce off each other.** Real ones meeting this slowly would merge or graze past (Orbits F1). Merging them changes who is where across the whole field, for something the player rarely watches. It stays open.
+- **Tides.** A body that passes too close to a much bigger one is pulled into a stream (Stars I3). Nothing of it is built.
+- **What ramming is worth.** Measured below for the first time, and left as it is: design question 35.
+- **The growth costs.** The playthrough came out at 15, 16 and 17 runs, where the vault asks for 15 to 16.
+- **How busy the late stages are.** From the Star stage on, the frames of the play check are so full of light that an impact reads as one more flash. That is the whole picture's problem, not the impact's, and belongs to a pass on presentation.
+- **Sound.** There is none, and none may be made here. An impact wants one more than anything else in the game does.
+
+## Measured
+From the playthrough simulator, the feel probe and the step timer (`Logs/balance.txt`, `Logs/feel.txt`, `Logs/timing.txt`), a trace of two pilots, and staged impacts played in the editor. "Before" is the danger pass as merged.
+
+| What | Before | After |
+|---|---|---|
+| The playthrough, on the three seeds | 13, 14 and 16 runs, 35 to 43 minutes | 15, 16 and 17 runs, 40 to 46 minutes. The vault asks for 15 to 16 runs and about 40 minutes |
+| A careful pilot loses under a third as many bodies as a careless one, mid game, in 60 s | 12 against 120 | 21 against 73. Taken: none against 49 |
+| The same, late game | 14 against 76 | None against 55. Taken: 4 against 70 |
+| A new player's first 18 s | Gathers 3 of 3. No hit, and nothing taken | The same |
+| Orbit's reach over the view's half height: 0.3 to 0.6 | 0.27 to 0.56 | 0.28 to 0.51 |
+| Bodies off screen: 0% | 0% | 0% |
+| Time of one step in the heaviest scene | 4.3 ms, with 1,762 bodies on average | 3.9 ms, with 1,734 |
+| EditMode tests | 353 | 386 |
+
+| Stage first reached | Run | The vault's table |
+|---|---|---|
+| Dwarf Planet | 1 | 1 |
+| Rocky Planet | 2 | 2 |
+| Gas Giant | 6 to 7 | 7 |
+| Star | 8 | 10 |
+| Neutron Star | 11 to 13 | 12 |
+| Black Hole | 13 to 15 | 14 |
+| Supermassive Black Hole | 14 to 16 | 14 |
+
+The playthrough is one to three runs longer than at the last merge, which is inside what the seeds differ by, and nearer the vault. Bigger bodies now drop a few hundredths of themselves when they collide, where they dropped as much as twelve pieces could carry, so there is less loose matter lying about.
+
+**Bodies taken at rest.** The danger pass measured none for a mid-game system at rest. This probe's mid-game system had 6 taken and 2 back in its first rest of 8 s, and none in its other three rests. The world is not the same one as before: what breaks off decides what is where a minute later. One rest is not a rate, so this is recorded and not explained.
+
+**What ramming is worth.** Two pilots flew a 90 s run on the same profiles, twice each. Both keep clear of bigger bodies. One keeps clear of rivals as well, and the other charges every rival in sight and dashes at it from close.
+
+| In one run, on average | 3 runs of upgrades, keeps clear | 3 runs, charges | 9 runs, keeps clear | 9 runs, charges |
+|---|---|---|---|---|
+| Stage reached | 2 | 2 | 4 | 4 |
+| Mass at the end, as a power of ten | 5.0 | 4.8 | 6.9 | 6.8 |
+| Impacts at the player's surface | 7 | 11.5 | 11 | 29 |
+| Their speed | 5.5 | 4.2 | 14.1 | 10.7 |
+| The share of the rival they broke off | 8% | 18% | 2% | 28% |
+| Rivals shattered whole | 0.5 | 1.5 | 0 | 5 |
+| Broken off that way, in the player's own areas | 0.3 | 1.4 | 0.2 | 6.3 |
+| Impacts of its moons on rivals | 7 | 21 | 24.5 | 28.5 |
+| Broken off by its moons | 1.9 | 10.2 | 9.1 | 16.5 |
+| Hits taken from bigger bodies | 0 | 0 | 0 | 0 |
+
+- The pilot that charges ends no bigger than the one that keeps clear. Loose matter is everywhere, and a charge is time not spent eating it.
+- The player's moons break more off rivals than the player does, on every profile. The orbit is the better weapon.
+- An early player meets a rival at about 4, not at its top speed of 7: it has to turn and speed up, and the rival moves. At 4 the rule breaks off a fifth to a quarter of the rival, where the fixed chip gave 40%. At 7 it gives two thirds.
+- The impacts "at the player's surface" of the pilot that keeps clear are mostly its inner moons striking a rival that is touching it: a speed of 14 with a share of 2% is a small moon in a fast ring.
+
+**Checked by breaking it.** With five of the new behaviours switched off, one line each (the rule, the falling speeds, the slower falloff, the shake's distance, the charging pilot), 10 of the new tests fail. With them back, all 386 pass.
+
+**Played in the editor,** with rivals sent at the player by the tests' staging step, and four frames of each impact in slow motion:
+- A near-new save, a rival of 0.9 at a closing speed of 8: a moon on the first lane struck it first, with a small flash where they met. Then it struck the player and came apart into pieces on both sides of the hit, with a flash between the two bodies and two sprays of pale dust, one each way.
+- The same at 3.2: a small flash, two small pieces, and the rival whole enough to take three of the player's bodies, which showed their rings.
+- The late-game save, a rival at 8 from 9 radii out, at each of the last five stages. The rival is a body of the stage's own kind, and it met the outer ring. As a Gas Giant: pieces, and a faint puff in the giant's colour, easy to miss. As a Star: a white burst where the rival broke, the brightest thing on screen for a moment. As a Neutron Star: a thin pale ring spreading from the break. As a Black Hole: thin ripples, and no flash.
+- Nothing of the project's was logged as an error or exception.
+
+What the frames show that is not fixed:
+- Before the colour fix, every particle in the game showed as a dark speck. They are pale now, and still small: at the width of a late-stage view a spray of dust is a few pixels.
+- The gas giant's plume is hard to see against the giant.
+- The frames can't show shake or the freeze. Those are covered by tests of the rule that sets them, and not by eye.

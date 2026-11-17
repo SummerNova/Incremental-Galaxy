@@ -24,7 +24,7 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public int Shattered { get; internal set; }
 
-        /// <summary>Bodies of the player's that a rival or bigger body has taken or knocked loose in this run.</summary>
+        /// <summary>Bodies of the player's that a rival or bigger body has taken in this run.</summary>
         public int MoonsLost { get; internal set; }
 
         /// <summary>Of those, how many the player has won back.</summary>

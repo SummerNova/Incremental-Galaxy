@@ -40,7 +40,7 @@ namespace IncrementalGalaxy.Editor.Balance
         /// <summary>Times a bigger body hit the player.</summary>
         public int Hits { get; set; }
 
-        /// <summary>Bodies a rival or bigger body took from the player during the phase, carried off or knocked loose.</summary>
+        /// <summary>Bodies a rival or bigger body took from the player during the phase.</summary>
         public int Taken { get; set; }
 
         /// <summary>Taken bodies the player won back during the phase.</summary>

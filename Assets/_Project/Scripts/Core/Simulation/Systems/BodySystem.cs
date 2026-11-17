@@ -71,7 +71,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bodies.Timer[index] = MathF.Max(0f, bodies.Timer[index] - dt);
             }
 
-            // A body knocked out of the player's system is only the player's to fetch for a while.
+            // A body taken from the player and flying free again is only the player's to fetch for a while.
             if (bodies.Lost[index] > 0f)
             {
                 bodies.Lost[index] = MathF.Max(0f, bodies.Lost[index] - dt);

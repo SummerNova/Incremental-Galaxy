@@ -185,8 +185,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         /// <summary>
         /// Who takes whom. Between two of the player's moons, the bigger takes the smaller (the
-        /// first on a tie). Against anything else, the moon takes it, unless it is a body too big
-        /// for the player to absorb: those bigger bodies take the moon.
+        /// first on a tie). Against anything else the moon takes it, unless it is a body too big
+        /// for the player to absorb. <see cref="MoonTheft"/> says what happens then.
         /// </summary>
         private void Merge(SimContext ctx, int moon, int other)
         {

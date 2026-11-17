@@ -6,9 +6,9 @@ namespace IncrementalGalaxy.Core.Simulation
 {
     /// <summary>
     /// A simple stand-in for a player: it chases the best matter in reach, steers away from
-    /// bigger bodies, and goes after what a rival or bigger body took from it. The balance
-    /// tests use it to play whole runs, and the main menu uses it to show the game playing
-    /// behind the buttons.
+    /// bigger bodies, and goes after what a rival or bigger body took from it. One kind of it
+    /// charges rivals instead of keeping clear of them. The balance tests use it to play whole
+    /// runs, and the main menu uses it to show the game playing behind the buttons.
     /// </summary>
     public sealed class AutoPilot
     {
@@ -25,15 +25,25 @@ namespace IncrementalGalaxy.Core.Simulation
         /// <summary>How many times more of the pilot's attention one of its own lost bodies gets than loose matter of that size.</summary>
         private const float LostPriority = 6f;
 
+        /// <summary>A pilot that rams goes for a rival once the gap to it is this small, and dashes at it from this close.</summary>
+        private const float RamSightGap = 6f;
+        private const float RamDashGap = 3f;
+
         private readonly bool _avoidsDanger;
+        private readonly bool _ramsRivals;
 
         /// <param name="avoidsDanger">
         /// False makes a careless pilot that only chases matter. Comparing it with the careful one
         /// shows how much of the game's danger a player can avoid by steering.
         /// </param>
-        public AutoPilot(bool avoidsDanger = true)
+        /// <param name="ramsRivals">
+        /// True makes a pilot that charges the nearest rival in sight, with a dash when it has
+        /// one, as a player who hunts them does. It shows what ramming is worth.
+        /// </param>
+        public AutoPilot(bool avoidsDanger = true, bool ramsRivals = false)
         {
             _avoidsDanger = avoidsDanger;
+            _ramsRivals = ramsRivals;
         }
 
         public PlayerIntent Decide(RunSimulation simulation)
@@ -65,6 +75,8 @@ namespace IncrementalGalaxy.Core.Simulation
             bool isFetching = false;
             bool isFetchingFromBigger = false;
             int rivalsNear = 0;
+            Vec2 toRival = Vec2.Zero;
+            float rivalGap = RamSightGap;
             bool canShakeLoose = false;
             float orbitReach = OrbitReach(simulation);
             bool hasShockwave = simulation.HasFeature(FeatureId.Shockwave) && player.ShockwaveCooldownLeft <= 0f;
@@ -124,9 +136,18 @@ namespace IncrementalGalaxy.Core.Simulation
                         rivalsNear++;
                     }
 
-                    // Rivals take moons too, so the orbit gives them a smaller berth.
-                    if (_avoidsDanger)
+                    if (_ramsRivals)
                     {
+                        // The nearest rival in sight is the one to charge.
+                        if (distance - radius - 1f < rivalGap)
+                        {
+                            rivalGap = distance - radius - 1f;
+                            toRival = offset / distance;
+                        }
+                    }
+                    else if (_avoidsDanger)
+                    {
+                        // Rivals take moons too, so the orbit gives them a smaller berth.
                         avoidRivals -= KeepClear(offset, distance, distance - radius - orbitReach, RivalAvoidGap, RivalAvoidStrength);
                     }
 
@@ -154,8 +175,17 @@ namespace IncrementalGalaxy.Core.Simulation
                 avoid += avoidRivals;
             }
 
+            // A rival in sight comes before loose matter, but not before one of the pilot's own bodies.
+            bool isRamming = rivalGap < RamSightGap && !isFetching;
+            if (isRamming)
+            {
+                target = toRival;
+            }
+
             Vec2 move = (target + avoid).ClampLength(1f);
-            bool dash = avoid.Length > DashWhenAvoidAbove && simulation.HasFeature(FeatureId.Dash) && player.DashCooldownLeft <= 0f;
+            bool isFleeing = avoid.Length > DashWhenAvoidAbove;
+            bool isCharging = isRamming && rivalGap < RamDashGap;
+            bool dash = (isFleeing || isCharging) && simulation.HasFeature(FeatureId.Dash) && player.DashCooldownLeft <= 0f;
             bool surge = bestScore > 0f && simulation.HasFeature(FeatureId.Surge) && player.SurgeCooldownLeft <= 0f;
             bool shockwave = (rivalsNear >= RivalsForShockwave || canShakeLoose) && hasShockwave;
             return new PlayerIntent(move, target, dash, surge, shockwave);

@@ -2,6 +2,7 @@ using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Simulation.Impacts;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
@@ -37,7 +38,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             // in capture, a fast one breaks pieces off the target.
             bool isRival = bodies.Rad[big] < tuning.HazardMinRatio;
             float speed = (bodies.Vel[body] - bodies.Vel[big]).Length;
-            if (isRival && speed >= tuning.RamSpeed && TryRam(ctx, body, big))
+            if (isRival && speed >= tuning.RamSpeed && TryRam(ctx, body, big, speed))
             {
                 return true;
             }
@@ -209,17 +210,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
         /// <summary>
         /// The rival loses pieces where the body struck it, and the body flies on. What breaks
-        /// off goes with the mass of what struck: a small moon knocks a small piece loose.
-        /// Returns false for a body too small to break a piece off.
+        /// off goes with the energy of the impact (ADR 0014): a small moon knocks a small piece
+        /// loose, and a faster one a bigger piece. Returns false for a body too small to break
+        /// a piece off.
         /// </summary>
-        private static bool TryRam(SimContext ctx, int body, int rival)
+        private static bool TryRam(SimContext ctx, int body, int rival, float speed)
         {
             BodyStore bodies = ctx.Bodies;
             SimTuning tuning = ctx.Tuning;
             float bodyArea = bodies.Rad[body] * bodies.Rad[body];
             float rivalArea = MathF.Max(bodies.Rad[rival] * bodies.Rad[rival], MinDistance);
-            float fraction = MathF.Min(tuning.ChipFraction, tuning.RamChipShare * bodyArea / rivalArea);
-            if (!Fragments.CanBreakOff(ctx, fraction * rivalArea))
+            float broken = ImpactModel.BrokenMass(bodyArea, rivalArea, speed, tuning.ImpactShatterSpeed);
+            if (!Fragments.CanBreakOff(ctx, broken))
             {
                 return false;
             }
@@ -228,7 +230,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             float distance = offset.Length;
             Vec2 away = distance > MinDistance ? offset / distance : Vec2.Right;
             Vec2 impact = bodies.Pos[rival] + (away * bodies.Rad[rival]);
-            Fragments.ChipAtImpact(ctx, rival, fraction, impact, away);
+            Fragments.ChipAtImpact(ctx, rival, broken / rivalArea, impact, away, speed);
 
             // It can't strike again at once: the two still overlap for a few steps.
             bodies.Timer[body] = tuning.RamGraceSeconds;

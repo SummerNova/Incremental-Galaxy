@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -21,7 +22,10 @@ namespace IncrementalGalaxy.Editor.Testing
     /// would. While the editor is behind other windows the Input System drops those, so a
     /// click is sent to its element as a submit, the way a controller confirms, and the log
     /// says so. A script is a list of steps separated by semicolons, for example
-    /// "click:Play; wait:2; key:Escape; dump". What happened is written to <see cref="LogPath"/>.
+    /// "click:Play; wait:2; key:Escape; dump". "click:Continue#1" clicks the first of several
+    /// elements that read the same. "stage:4,60; until:4,20; shot:impact" waits for the player
+    /// to reach stage 4, then for something to break, and takes a shot of it. What happened is
+    /// written to <see cref="LogPath"/>.
     /// </summary>
     public sealed class PlayDriver
     {
@@ -31,16 +35,26 @@ namespace IncrementalGalaxy.Editor.Testing
         private const int FramesBetweenEvents = 2;
         private const float VisibleOpacity = 0.5f;
 
+        /// <summary>How long "until" and "stage" wait when the script gives no time.</summary>
+        private const float DefaultUntilSeconds = 30f;
+
         private readonly GameBootstrap _game;
+        private readonly IReadOnlyDictionary<string, Action<RunSimulation, string>> _extraSteps;
         private Gamepad _virtualPad;
 
-        private PlayDriver(GameBootstrap game)
+        private PlayDriver(GameBootstrap game, IReadOnlyDictionary<string, Action<RunSimulation, string>> extraSteps)
         {
             _game = game;
+            _extraSteps = extraSteps;
         }
 
         /// <summary>Starts a script on the running game. Returns at once; the steps run over the next frames.</summary>
-        public static void Run(GameBootstrap game, string script)
+        /// <param name="extraSteps">
+        /// Steps of the caller's own, by the word a script uses for them. Each gets the run in
+        /// progress and the text after the colon. A caller that may reach into the simulation,
+        /// as the tests may, uses these to set up a situation: a rival flying at the player, say.
+        /// </param>
+        public static void Run(GameBootstrap game, string script, IReadOnlyDictionary<string, Action<RunSimulation, string>> extraSteps = null)
         {
             if (!EditorApplication.isPlaying || game == null)
             {
@@ -51,14 +65,14 @@ namespace IncrementalGalaxy.Editor.Testing
             // Input only reaches the game while its view has focus.
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             File.WriteAllText(LogPath, string.Empty);
-            game.StartCoroutine(new PlayDriver(game).Execute(script));
+            game.StartCoroutine(new PlayDriver(game, extraSteps).Execute(script));
         }
 
         /// <summary>
         /// Enters play mode, then runs a script. "locate" returns the game once the scene is
         /// loaded. End the script with "exit" to leave play mode again.
         /// </summary>
-        public static void EnterAndRun(Func<GameBootstrap> locate, string script)
+        public static void EnterAndRun(Func<GameBootstrap> locate, string script, IReadOnlyDictionary<string, Action<RunSimulation, string>> extraSteps = null)
         {
             void OnStateChanged(PlayModeStateChange change)
             {
@@ -70,7 +84,7 @@ namespace IncrementalGalaxy.Editor.Testing
                 EditorApplication.playModeStateChanged -= OnStateChanged;
 
                 // The first wait gives the game a moment to build its screens.
-                Run(locate(), "wait:" + StartupWaitSeconds + ";" + script);
+                Run(locate(), "wait:" + StartupWaitSeconds + ";" + script, extraSteps);
             }
 
             EditorApplication.playModeStateChanged += OnStateChanged;
@@ -116,9 +130,10 @@ namespace IncrementalGalaxy.Editor.Testing
                         Time.timeScale = ParseFloat(argument);
                         break;
                     case "auto":
-                        // "on" flies with care, "careless" steers round nothing, anything else hands the controls back.
-                        _game.UseAutoPilot = argument == "on" || argument == "careless";
-                        _game.AutoPilotIgnoresDanger = argument == "careless";
+                        // "on" flies with care, "careless" steers round nothing, "ram" charges
+                        // rivals, and anything else hands the controls back.
+                        _game.UseAutoPilot = argument == "on" || argument == "careless" || argument == "ram";
+                        _game.RunPilot = PilotFor(argument);
                         break;
                     case "dump":
                         Dump(_game.UiRoot);
@@ -126,11 +141,17 @@ namespace IncrementalGalaxy.Editor.Testing
                     case "run":
                         DumpRun(_game.CurrentRun);
                         break;
+                    case "until":
+                        yield return UntilBreak(argument);
+                        break;
+                    case "stage":
+                        yield return UntilStage(argument);
+                        break;
                     case "exit":
                         exitWhenDone = true;
                         break;
                     default:
-                        Log("unknown step: " + step);
+                        RunExtraStep(verb, argument, step);
                         break;
                 }
             }
@@ -146,6 +167,39 @@ namespace IncrementalGalaxy.Editor.Testing
             if (exitWhenDone)
             {
                 EditorApplication.ExitPlaymode();
+            }
+        }
+
+        /// <summary>Runs one of the caller's own steps on the run in progress.</summary>
+        private void RunExtraStep(string verb, string argument, string step)
+        {
+            RunSimulation run = _game.CurrentRun;
+            if (_extraSteps == null || !_extraSteps.TryGetValue(verb, out Action<RunSimulation, string> extra))
+            {
+                Log("unknown step: " + step);
+            }
+            else if (run == null)
+            {
+                Log(verb + ": no run in progress");
+            }
+            else
+            {
+                extra(run, argument);
+                Log(step);
+            }
+        }
+
+        /// <summary>The autopilot a script asks for by name, or null for the game's own careful one.</summary>
+        private static AutoPilot PilotFor(string style)
+        {
+            switch (style)
+            {
+                case "careless":
+                    return new AutoPilot(avoidsDanger: false);
+                case "ram":
+                    return new AutoPilot(ramsRivals: true);
+                default:
+                    return null;
             }
         }
 
@@ -169,7 +223,15 @@ namespace IncrementalGalaxy.Editor.Testing
 
         private static IEnumerator Click(VisualElement root, string text)
         {
-            TextElement target = Locate(root, text);
+            // "Continue#2" is the second element that reads "Continue", counting down the screen.
+            int mark = text.LastIndexOf('#');
+            int nth = 0;
+            if (mark > 0 && int.TryParse(text.Substring(mark + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out nth))
+            {
+                text = text.Substring(0, mark);
+            }
+
+            TextElement target = nth > 0 ? LocateNth(root, text, ref nth) : Locate(root, text);
             if (target == null)
             {
                 Log("click: nothing visible reads '" + text + "'");
@@ -252,6 +314,62 @@ namespace IncrementalGalaxy.Editor.Testing
             Log("stick: " + argument);
         }
 
+        /// <summary>
+        /// Waits until something breaks while the player is at a stage or past it, so that a
+        /// shot can be taken of it: "stage,seconds". The game clears its events before a script
+        /// could read them, so this watches the run's count of breaks, which does not say where
+        /// the break was. It gives up after the seconds, and the log says which of the two happened.
+        /// </summary>
+        private IEnumerator UntilBreak(string argument)
+        {
+            string[] parts = argument.Split(',');
+            int stage = parts[0].Trim().Length > 0 ? int.Parse(parts[0], CultureInfo.InvariantCulture) : 0;
+            float timeout = parts.Length > 1 ? ParseFloat(parts[1]) : DefaultUntilSeconds;
+            float start = Time.realtimeSinceStartup;
+            int seen = -1;
+            while (Time.realtimeSinceStartup - start < timeout)
+            {
+                RunSimulation run = _game.CurrentRun;
+                if (run != null && run.Player.Stage >= stage)
+                {
+                    int broken = run.State.Shattered;
+                    if (seen >= 0 && broken > seen)
+                    {
+                        Log(FormattableString.Invariant($"until: a break at stage {run.Player.Stage}, {run.State.Elapsed:0.0} s into the run"));
+                        yield break;
+                    }
+
+                    seen = broken;
+                }
+
+                yield return null;
+            }
+
+            Log(FormattableString.Invariant($"until: nothing broke at stage {stage} or past it in {timeout:0.#} s"));
+        }
+
+        /// <summary>Waits until the player is at a stage or past it: "stage,seconds".</summary>
+        private IEnumerator UntilStage(string argument)
+        {
+            string[] parts = argument.Split(',');
+            int stage = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            float timeout = parts.Length > 1 ? ParseFloat(parts[1]) : DefaultUntilSeconds;
+            float start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < timeout)
+            {
+                RunSimulation run = _game.CurrentRun;
+                if (run != null && run.Player.Stage >= stage)
+                {
+                    Log(FormattableString.Invariant($"stage: {run.Player.Stage} reached, {run.State.Elapsed:0.0} s into the run"));
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            Log(FormattableString.Invariant($"stage: {stage} not reached in {timeout:0.#} s"));
+        }
+
         private static bool IsVisible(VisualElement element)
         {
             for (VisualElement current = element; current != null; current = current.parent)
@@ -278,9 +396,32 @@ namespace IncrementalGalaxy.Editor.Testing
                 }
             }
 
-            return element is TextElement candidate && candidate.text == text && candidate.worldBound.width > 0f && IsVisible(candidate)
-                ? candidate
-                : null;
+            return Reads(element, text) ? (TextElement)element : null;
+        }
+
+        /// <summary>The visible text element that reads exactly "text" and is the nth of them, counting from 1 in the order they are laid out.</summary>
+        private static TextElement LocateNth(VisualElement element, string text, ref int nth)
+        {
+            if (Reads(element, text) && --nth == 0)
+            {
+                return (TextElement)element;
+            }
+
+            for (int i = 0; i < element.childCount; i++)
+            {
+                TextElement found = LocateNth(element[i], text, ref nth);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool Reads(VisualElement element, string text)
+        {
+            return element is TextElement candidate && candidate.text == text && candidate.worldBound.width > 0f && IsVisible(candidate);
         }
 
         /// <summary>Writes every visible screen and its text, and what has focus.</summary>
@@ -338,7 +479,7 @@ namespace IncrementalGalaxy.Editor.Testing
             }
 
             Log(FormattableString.Invariant(
-                $"run: stage={run.Player.Stage} mass={run.Player.Mass:0.###} time={state.TimeLeft:0.0} elapsed={state.Elapsed:0.0} stardust={state.StardustEarned:0.#} elements={state.ElementsEarned:0} orbit={state.OrbitCount} bodies={run.Bodies.Count} taken={state.MoonsLost} back={state.MoonsReturned} marked={marked} ended={state.EndReason} pos={run.Player.Position}"));
+                $"run: stage={run.Player.Stage} mass={run.Player.Mass:0.###} time={state.TimeLeft:0.0} elapsed={state.Elapsed:0.0} stardust={state.StardustEarned:0.#} elements={state.ElementsEarned:0} orbit={state.OrbitCount} bodies={run.Bodies.Count} taken={state.MoonsLost} back={state.MoonsReturned} marked={marked} broken={state.Shattered} ended={state.EndReason} pos={run.Player.Position}"));
         }
     }
 }

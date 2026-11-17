@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Simulation.Impacts;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
     /// <summary>
-    /// Collisions between the big bodies. They bounce off each other, and a hard hit knocks
-    /// pieces off the smaller one, which leaves matter for the player to collect.
+    /// Collisions between the big bodies. They bounce off each other, and a hit knocks pieces
+    /// off the smaller one, more of them the harder it is, which leaves matter for the player
+    /// to collect.
     /// </summary>
     internal sealed class LargeBodySystem
     {
@@ -72,13 +74,24 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Vel[i] -= normal * (impulse / massI);
             bodies.Vel[j] += normal * (impulse / massJ);
 
-            if (closing >= tuning.LargeBodyShatterSpeed)
+            if (closing < tuning.LargeBodyShatterSpeed)
             {
-                bool iIsSmaller = massI <= massJ;
-                // The two meet on the line between them, at the surface of body i.
-                Vec2 impact = bodies.Pos[i] + (normal * bodies.Rad[i]);
-                Fragments.ChipAtImpact(ctx, iIsSmaller ? i : j, tuning.ChipFraction, impact, normal);
+                return;
             }
+
+            // The smaller of the two loses what the energy of the impact breaks off, and all
+            // of it leaves as pieces (ADR 0014). A touch too light to break a piece off does nothing.
+            bool iIsSmaller = massI <= massJ;
+            float smallerMass = iIsSmaller ? massI : massJ;
+            float broken = ImpactModel.BrokenMass(iIsSmaller ? massJ : massI, smallerMass, closing, tuning.ImpactShatterSpeed);
+            if (!Fragments.CanBreakOff(ctx, broken))
+            {
+                return;
+            }
+
+            // The two meet on the line between them, at the surface of body i.
+            Vec2 impact = bodies.Pos[i] + (normal * bodies.Rad[i]);
+            Fragments.ChipAtImpact(ctx, iIsSmaller ? i : j, broken / smallerMass, impact, normal, closing);
         }
     }
 }

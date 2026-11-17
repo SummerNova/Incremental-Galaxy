@@ -42,7 +42,6 @@ namespace IncrementalGalaxy.Runtime.App
         private readonly TutorialPresenter _tutorials;
         private readonly ITimeProvider _time;
         private readonly AutoPilot _pilot = new AutoPilot();
-        private readonly AutoPilot _carelessPilot = new AutoPilot(avoidsDanger: false);
         private readonly ScreenView[] _mainScreens;
         private Place _place = Place.Menu;
         private ScreenView _settingsOpener;
@@ -98,10 +97,11 @@ namespace IncrementalGalaxy.Runtime.App
         public bool UseAutoPilot { get; set; }
 
         /// <summary>
-        /// When true, the autopilot that plays the player's runs steers round nothing, so a
-        /// check can watch what danger does. The run behind the menu always flies with care.
+        /// The autopilot that plays the player's runs, when a check wants another than the
+        /// careful one: one that steers round nothing, to watch what danger does, or one that
+        /// charges rivals. The run behind the menu always flies with care.
         /// </summary>
-        public bool AutoPilotIgnoresDanger { get; set; }
+        public AutoPilot RunPilot { get; set; }
 
         /// <summary>Opens the main menu. Call once, after construction.</summary>
         public void Start()
@@ -124,7 +124,7 @@ namespace IncrementalGalaxy.Runtime.App
                 }
                 else if (isPlaying && UseAutoPilot)
                 {
-                    intent = (AutoPilotIgnoresDanger ? _carelessPilot : _pilot).Decide(run);
+                    intent = (RunPilot ?? _pilot).Decide(run);
                 }
                 else if (isPlaying)
                 {

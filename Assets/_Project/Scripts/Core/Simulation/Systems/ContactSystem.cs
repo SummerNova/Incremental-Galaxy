@@ -2,6 +2,7 @@ using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation.Events;
+using IncrementalGalaxy.Core.Simulation.Impacts;
 
 namespace IncrementalGalaxy.Core.Simulation.Systems
 {
@@ -121,7 +122,8 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
 
             // The pieces spray out sideways from where the body touched the player.
             Vec2 normal = distance > MinDistance ? offset / distance : Vec2.Right;
-            MassDamage.Lose(ctx, gain * ctx.Tuning.TouchDamageShare * risk, ctx.Player.Position + normal, normal);
+            float speed = (ctx.Bodies.Vel[index] - ctx.Player.Velocity).Length;
+            MassDamage.Lose(ctx, gain * ctx.Tuning.TouchDamageShare * risk, ctx.Player.Position + normal, normal, speed);
         }
 
         /// <summary>Starts absorbing a body: the player gains its mass and it sinks in. Returns the mass gained.</summary>
@@ -273,14 +275,18 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Vel[index] += normal * (impulse / bodyMass);
             ctx.Events.Add(new BounceEvent(player.Position + normal, closing));
 
+            Vec2 impact = player.Position + normal;
             if (player.IsDashing)
             {
                 // A dash breaks a rival apart completely.
-                Fragments.ChipAtImpact(ctx, index, 1f, player.Position + normal, normal);
+                Fragments.ChipAtImpact(ctx, index, 1f, impact, normal, closing);
             }
             else if (closing >= tuning.ShatterSpeed)
             {
-                Fragments.ChipAtImpact(ctx, index, tuning.ChipFraction, player.Position + normal, normal);
+                // What breaks off follows the energy of the impact: a nudge knocks crumbs off,
+                // and a charge takes most of the rival (ADR 0014). The player's own mass is 1.
+                float broken = ImpactModel.BrokenMass(1f, bodyMass, closing, tuning.ImpactShatterSpeed);
+                Fragments.ChipAtImpact(ctx, index, broken / bodyMass, impact, normal, closing);
             }
         }
 
@@ -297,6 +303,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 return;
             }
 
+            float closing = MathF.Max(0f, Vec2.Dot(player.Velocity - bodies.Vel[index], normal));
             player.InvulnerableTime = tuning.HitInvulnerability;
             BounceOff(ctx, index, normal);
             if (player.ShieldCharges > 0)
@@ -310,7 +317,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             float timeLost = MathF.Min(ctx.Stats.ImpactTimeLoss, ctx.State.TimeLeft);
             ctx.State.TimeLeft -= timeLost;
             bool destroyed = ctx.State.TimeLeft <= 0f;
-            double massLost = destroyed ? 0d : BreakMass(ctx, index, normal);
+            double massLost = destroyed ? 0d : BreakMass(ctx, index, normal, closing);
             ctx.Events.Add(new PlayerHitEvent(player.Position, bodies.Type[index], timeLost, massLost, destroyed));
             if (destroyed)
             {
@@ -325,15 +332,15 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         /// A hit breaks the same amount of mass off both bodies, so the bigger one loses the smaller
         /// share of its own. Returns the share of its mass the player lost.
         /// </summary>
-        private static double BreakMass(SimContext ctx, int index, Vec2 normal)
+        private static double BreakMass(SimContext ctx, int index, Vec2 normal, float closing)
         {
             BodyStore bodies = ctx.Bodies;
             float bodyArea = bodies.Rad[index] * bodies.Rad[index];
             float broken = ctx.Tuning.HitMassLoss * bodyArea / (1f + bodyArea);
             // Both bodies break where they met, the player's surface on the line between them.
             Vec2 impact = ctx.Player.Position + normal;
-            double lost = MassDamage.Lose(ctx, broken, impact, normal);
-            Fragments.ChipAtImpact(ctx, index, broken / bodyArea, impact, normal);
+            double lost = MassDamage.Lose(ctx, broken, impact, normal, closing);
+            Fragments.ChipAtImpact(ctx, index, broken / bodyArea, impact, normal, closing);
             return lost;
         }
 

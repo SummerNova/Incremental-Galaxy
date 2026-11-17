@@ -133,7 +133,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Timer[twin] = ctx.Tuning.SplitGraceSeconds;
             UpdateValue(ctx, index);
             UpdateValue(ctx, twin);
-            ctx.Events.Add(new ShatterEvent(center, radius, bodies.Type[index], along, false));
+            ctx.Events.Add(new ShatterEvent(center, radius, bodies.Type[index], along, false, ShatterKind.Split, 0f, 0f));
             MakeRoom(ctx, host);
         }
 

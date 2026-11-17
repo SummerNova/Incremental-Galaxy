@@ -285,12 +285,6 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float RamSpeed = 6f;
 
-        /// <summary>
-        /// A body that rams a rival breaks off pieces weighing this many times its own mass, and
-        /// never more than a normal chip. A small moon knocks a small piece loose.
-        /// </summary>
-        public float RamChipShare = 1f;
-
         /// <summary>Seconds a body that has just rammed a rival, or been shaken loose, can't be hit again.</summary>
         public float RamGraceSeconds = 0.6f;
 
@@ -342,12 +336,26 @@ namespace IncrementalGalaxy.Core.Definitions
         /// </summary>
         public float StealPullReference = 12f;
 
-        // ---- Rivals
-        /// <summary>Impact speed needed to break pieces off a rival.</summary>
+        // ---- Rivals and impacts (ADR 0014)
+        /// <summary>Impact speed needed to break pieces off a rival. Slower, the two only bounce.</summary>
         public float ShatterSpeed = 2.4f;
 
         /// <summary>Impact speed at which two big bodies knock pieces off each other.</summary>
         public float LargeBodyShatterSpeed = 0.9f;
+
+        /// <summary>
+        /// How tough bodies are: the speed at which two equal bodies leave half of their mass
+        /// in pieces. What any impact breaks off follows from it: about twice the striker's
+        /// mass at this speed for a small striker, and a quarter of that at half the speed.
+        /// DESIGN-TBD: 8.5 makes a ram at the ram speed break off the striker's own mass.
+        /// </summary>
+        public float ImpactShatterSpeed = 8.5f;
+
+        /// <summary>
+        /// Each piece broken off a body has this share of the area of the piece before it, so
+        /// there is one big piece and a spray of small ones.
+        /// </summary>
+        public float FragmentSizeFalloff = 0.55f;
 
         /// <summary>The least speed the player bounces away with after hitting something it survives.</summary>
         public float MinBounceSpeed = 5f;
@@ -355,14 +363,16 @@ namespace IncrementalGalaxy.Core.Definitions
         /// <summary>A new body must earn this many times the weakest orbiting one to replace it.</summary>
         public float OrbitReplaceMargin = 1.2f;
 
-        /// <summary>Fraction of its mass a rival loses per hit.</summary>
+        /// <summary>Fraction of its mass a shockwave takes off a bigger body, before its own share.</summary>
         public float ChipFraction = 0.4f;
 
+        /// <summary>The fewest pieces a break makes, when they are big enough to exist.</summary>
         public int ChipFragments = 4;
 
         /// <summary>How bouncy collisions are. 0 is a dead stop and 1 is a perfect bounce.</summary>
         public float Restitution = 0.55f;
 
+        /// <summary>How fast a middling piece leaves a break. The biggest piece leaves at half of it, the smallest at 1.6 times.</summary>
         public float FragmentSpeed = 3.2f;
 
         // ---- Abilities

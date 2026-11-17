@@ -74,7 +74,6 @@ MonoBehaviour:
     StrayKickSpeed: 2.5
     ReturnGraceSeconds: 2
     RamSpeed: 6
-    RamChipShare: 1
     RamGraceSeconds: 0.6
     HazardSurfaceGravity: 15
     HazardInfluence: 3
@@ -91,6 +90,8 @@ MonoBehaviour:
     StealPullReference: 12
     ShatterSpeed: 2.4
     LargeBodyShatterSpeed: 0.9
+    ImpactShatterSpeed: 8.5
+    FragmentSizeFalloff: 0.55
     MinBounceSpeed: 5
     OrbitReplaceMargin: 1.2
     ChipFraction: 0.4

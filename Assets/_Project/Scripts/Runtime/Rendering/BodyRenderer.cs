@@ -26,6 +26,9 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private const float WorldBoundsSize = 100000f;
         private const float PlayerSeed = 0.37f;
 
+        /// <summary>How many radii the quad of a plain shape covers: a little more than the shape, for its soft edge.</summary>
+        private const float DefaultExtent = 1.06f;
+
         /// <summary>How thick a lane is drawn, in player radii.</summary>
         private const float LaneWidth = 0.022f;
 
@@ -60,6 +63,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
         private const float LostRingSize = 1.7f;
         private const float LostRingWidth = 0.06f;
         private const float LostPulseSpeed = 5f;
+
+        /// <summary>The dark ring under it: how many times as wide it is, and how dark.</summary>
+        private const float LostRingShadowWidth = 2.2f;
+        private const float LostRingShadowAlpha = 0.8f;
 
         private static readonly int BodiesId = Shader.PropertyToID("_Bodies");
         private static readonly int GameTimeId = Shader.PropertyToID("_GameTime");
@@ -310,11 +317,6 @@ namespace IncrementalGalaxy.Runtime.Rendering
                     Add(position, radius * OwnedGlowSize, 0f, ownedGlow, default, BodyLook.Glow, OwnedGlowFalloff, 1f);
                 }
 
-                if (lostMarks[i] > 0f)
-                {
-                    AddLostMarker(position, radius, stage.AccentColor);
-                }
-
                 float param = look.Look == BodyLook.Comet
                     ? Mathf.Atan2(-velocities[i].Y, -velocities[i].X)
                     : look.Glow;
@@ -323,6 +325,16 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 if (isFree && radius > absorbRatio && radius < tuning.HazardMinRatio)
                 {
                     Add(position, radius * 1.06f, 0f, _rivalColor, default, BodyLook.Ring, 0.03f, 1f);
+                }
+            }
+
+            // The rings on taken bodies are drawn after every body, so the glow of the star
+            // that holds one can't cover its ring.
+            for (int i = 0; i < positions.Length && _count < Capacity - 64; i++)
+            {
+                if (lostMarks[i] > 0f)
+                {
+                    AddLostMarker(Vec2.Lerp(previous[i], positions[i], alpha).ToVector2(), radii[i], stage.AccentColor);
                 }
             }
         }
@@ -363,6 +375,10 @@ namespace IncrementalGalaxy.Runtime.Rendering
         /// </summary>
         private void AddLostMarker(Vector2 position, float radius, Color accent)
         {
+            // A dark ring under the coloured one, a little wider, so that it reads against a
+            // bright body as well as against space.
+            Add(position, radius * LostRingSize, 0f, new Color(0f, 0f, 0f, LostRingShadowAlpha), default, BodyLook.Ring, LostRingWidth * LostRingShadowWidth, 1f);
+
             // A slow pulse, well under the three flashes per second that can trigger seizures.
             float pulse = 0.65f + (0.35f * Mathf.Sin(_time * LostPulseSpeed));
             Add(position, radius * LostRingSize, 0f, WithAlpha(accent, 0.95f), default, BodyLook.Ring, LostRingWidth, pulse);
@@ -421,10 +437,16 @@ namespace IncrementalGalaxy.Runtime.Rendering
             for (int i = 0; i < active.Count && _count < Capacity; i++)
             {
                 Pulse pulse = active[i];
+                if (pulse.Age < 0f)
+                {
+                    // Still waiting to begin.
+                    continue;
+                }
+
                 float t = pulse.Progress;
                 float eased = 1f - ((1f - t) * (1f - t));
                 float radius = Mathf.Lerp(pulse.StartRadius, pulse.EndRadius, eased);
-                Add(pulse.Position, radius, 0f, pulse.Color, default, BodyLook.Ring, pulse.Thickness, 1f - t);
+                Add(pulse.Position, radius, 0f, Color.Lerp(pulse.Color, pulse.EndColor, t), default, pulse.Look, pulse.Shape, 1f - t);
             }
         }
 
@@ -443,17 +465,23 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 ColorA = colorA,
                 ColorB = colorB,
                 Look = (float)look,
-                Extent = ExtentOf(look),
+                Extent = ExtentOf(look, param),
                 Param = param,
                 Alpha = alpha,
             };
         }
 
-        /// <summary>How many radii the quad must cover, so glows and tails aren't cut off.</summary>
-        private static float ExtentOf(BodyLook look)
+        /// <summary>
+        /// How many radii the quad must cover, so glows and tails aren't cut off. The shader
+        /// fades what reaches past a body to nothing by this distance.
+        /// </summary>
+        private static float ExtentOf(BodyLook look, float param)
         {
             switch (look)
             {
+                case BodyLook.Ring:
+                    // A ring reaches past its radius by its own thickness, which is its "param".
+                    return DefaultExtent + Mathf.Max(param, 0f);
                 case BodyLook.RockyPlanet:
                     return 1.3f;
                 case BodyLook.RingedGiant:
@@ -470,7 +498,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
                 case BodyLook.Ore:
                     return 1.15f;
                 default:
-                    return 1.06f;
+                    return DefaultExtent;
             }
         }
 

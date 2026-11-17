@@ -17,7 +17,7 @@ namespace IncrementalGalaxy.Tests.EditMode.Session
 
             Assert.That(card.Title, Is.EqualTo("Dwarf Planet"));
             Assert.That(card.Body, Is.EqualTo("Two more orbit slots."));
-            Assert.That(card.Hint, Is.EqualTo("New material: Silicates. +1 element to spend on milestones in the skill tree."));
+            Assert.That(card.Hint, Is.EqualTo("New material: Silicates. +1 element. Elements unlock milestones in the skill tree."));
         }
 
         [Test]

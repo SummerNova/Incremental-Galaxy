@@ -472,6 +472,11 @@ namespace IncrementalGalaxy.Runtime.App
                 if (evolves[i].IsDiscovery)
                 {
                     _tutorials.ShowStage(_definition.Stages[evolves[i].Stage], evolves[i].Elements);
+                    if (evolves[i].Elements > 0d)
+                    {
+                        // The card says what elements are for, so the save has now been taught it.
+                        _profiles.Current.Profile.Learn(Lessons.Elements);
+                    }
                 }
             }
 
@@ -531,6 +536,10 @@ namespace IncrementalGalaxy.Runtime.App
 
             SetPaused(false);
             GameSession session = _profiles.Current;
+
+            // The first results screen is where the skill tree is explained. It is learned before
+            // the run is banked, so it is saved with the run.
+            bool explainsTree = session.Profile.Learn(Lessons.Tree);
             RunOutcome outcome = session.CompleteRun(run.BuildResult());
             NumberNotation notation = _settings.Notation;
 
@@ -543,11 +552,17 @@ namespace IncrementalGalaxy.Runtime.App
                 return;
             }
 
+            List<string> discoveries = RunSummary.Discoveries(outcome, _definition);
+            if (explainsTree)
+            {
+                discoveries.Add(Lessons.WithId(Lessons.Tree).Prompt);
+            }
+
             _ui.Summary.Present(
                 RunSummary.Title(outcome.Result.Reason),
                 RunSummary.Subtitle(outcome, _definition, notation),
                 RunSummary.Lines(outcome, notation),
-                RunSummary.Discoveries(outcome, _definition));
+                discoveries);
             ShowOnly(_ui.Summary);
             _place = Place.Summary;
         }

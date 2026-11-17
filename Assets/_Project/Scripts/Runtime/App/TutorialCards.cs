@@ -1,5 +1,6 @@
 using System.Globalization;
 using IncrementalGalaxy.Core.Definitions;
+using IncrementalGalaxy.Core.Session;
 using IncrementalGalaxy.Runtime.UI;
 
 namespace IncrementalGalaxy.Runtime.App
@@ -18,7 +19,8 @@ namespace IncrementalGalaxy.Runtime.App
             {
                 string count = elementsAwarded.ToString("0", CultureInfo.InvariantCulture);
                 string noun = elementsAwarded == 1d ? "element" : "elements";
-                hint = $"New material: {stage.MaterialName}. +{count} {noun} to spend on milestones in the skill tree.";
+                // The card is where the game stops for a new stage, so it carries the lesson about elements.
+                hint = $"New material: {stage.MaterialName}. +{count} {noun}. {Lessons.WithId(Lessons.Elements).Prompt}";
             }
 
             return new TutorialCard("New stage", stage.Name, stage.TraitText, hint);

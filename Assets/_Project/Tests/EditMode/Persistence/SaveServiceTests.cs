@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Economy;
@@ -48,6 +49,64 @@ namespace IncrementalGalaxy.Tests.EditMode.Persistence
             Assert.That(restored.HasWon, Is.True);
             Assert.That(restored.CreatedUtc, Is.EqualTo(Created));
             Assert.That(restored.LastPlayedUtc, Is.EqualTo(Created.AddHours(2)));
+        }
+
+        [Test]
+        public void SaveThenLoad_AProfile_KeepsTheLessonsItHasLearned()
+        {
+            Profile profile = SampleProfile();
+            profile.Learn(Lessons.Capture);
+            profile.Learn(Lessons.Danger);
+
+            _service.Save(1, SaveMapper.ToData(profile));
+            Assert.That(_service.TryLoad(1, out SaveData loaded), Is.True);
+            Profile restored = SaveMapper.ToProfile(loaded, _definition);
+
+            Assert.That(restored.HasLearned(Lessons.Capture), Is.True);
+            Assert.That(restored.HasLearned(Lessons.Danger), Is.True);
+            Assert.That(restored.HasLearned(Lessons.Rival), Is.False);
+        }
+
+        [Test]
+        public void ToProfile_ALessonThisBuildDoesNotHave_IsDropped()
+        {
+            SaveData data = SaveMapper.ToData(SampleProfile());
+            data.Lessons.Add("a_lesson_from_another_build");
+
+            Profile restored = SaveMapper.ToProfile(data, _definition);
+
+            Assert.That(restored.Learned, Is.Empty);
+        }
+
+        [Test]
+        public void LessonsMigration_ASaveFromBeforeLessons_KeepsEverythingElse()
+        {
+            SaveData data = Upgraded(VersionOne(bestStage: 2, runsPlayed: 17));
+
+            Assert.That(data.Version, Is.EqualTo(2));
+            Assert.That(data.Stardust, Is.EqualTo(1234.5d));
+            Assert.That(data.Elements, Is.EqualTo(3d));
+            Assert.That(data.Nodes.Count, Is.EqualTo(1));
+            Assert.That(data.Nodes[0].Id, Is.EqualTo("root"));
+            Assert.That(data.BestStage, Is.EqualTo(2));
+            Assert.That(data.RunsPlayed, Is.EqualTo(17));
+            Assert.That(data.HasWon, Is.True);
+        }
+
+        [Test]
+        public void LessonsMigration_ASaveThatHasPlayed_KnowsWhatTheOldBuildTaughtItAndNothingElse()
+        {
+            SaveData data = Upgraded(VersionOne(bestStage: 2, runsPlayed: 17));
+
+            Assert.That(data.Lessons, Is.EquivalentTo(new[] { Lessons.Tree, Lessons.Elements }), "It has seen a results screen, and the card for a new stage.");
+        }
+
+        [Test]
+        public void LessonsMigration_ASaveThatNeverPlayed_HasLearnedNothing()
+        {
+            SaveData data = Upgraded(VersionOne(bestStage: 0, runsPlayed: 0));
+
+            Assert.That(data.Lessons, Is.Empty);
         }
 
         [Test]
@@ -179,6 +238,24 @@ namespace IncrementalGalaxy.Tests.EditMode.Persistence
             profile.HasWon = true;
             profile.LastPlayedUtc = Created.AddHours(2);
             return profile;
+        }
+
+        /// <summary>What version 1 wrote: it knew nothing of lessons.</summary>
+        private static string VersionOne(int bestStage, int runsPlayed)
+        {
+            return "{\"Version\":1,\"Stardust\":1234.5,\"Elements\":3.0,\"Nodes\":[{\"Id\":\"root\",\"Level\":1}],"
+                + "\"BestStage\":" + bestStage.ToString(CultureInfo.InvariantCulture)
+                + ",\"RunsPlayed\":" + runsPlayed.ToString(CultureInfo.InvariantCulture)
+                + ",\"TotalPlaySeconds\":900.0,\"TotalStardustEarned\":5000.0,\"HasWon\":true,"
+                + "\"CreatedUtcTicks\":1,\"LastPlayedUtcTicks\":2}";
+        }
+
+        private SaveData Upgraded(string versionOne)
+        {
+            SaveMigrator migrator = new SaveMigrator(new ISaveMigration[] { new LessonsMigration() }, 2);
+            Assert.That(migrator.TryUpgrade(versionOne, _serializer, out string upgraded), Is.True);
+            Assert.That(_serializer.TryDeserialize(upgraded, out SaveData data), Is.True);
+            return data;
         }
 
         /// <summary>A stand-in migration: bumps the version and adds stardust, so the order of steps shows.</summary>

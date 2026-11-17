@@ -44,6 +44,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0577588681a79e648893c94c059b75ca, type: 2}
   _skillTree: {fileID: 11400000, guid: 72bacbb25aa1c4c4bbae15d91f1c6487, type: 2}
   _tuning: {fileID: 11400000, guid: 6c3fed0289a33bc41b7668c82bc7867a, type: 2}
+  _lessons:
+    ReadSeconds: 4.5
+    QuietSeconds: 12
+    MoveWindowSeconds: 3
+    ReachAfterSeconds: 6
+    GrowAtProgress: 0.15
+    ClockAtSeconds: 15
+    RivalNearDistance: 7
+    DangerNearDistance: 9
+    NoRoomSeconds: 1.5
   _baseStats:
   - _stat: 0
     _value: 7

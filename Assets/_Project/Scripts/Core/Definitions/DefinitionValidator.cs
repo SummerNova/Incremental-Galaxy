@@ -35,9 +35,30 @@ namespace IncrementalGalaxy.Core.Definitions
 
             ValidateStats(definition, errors);
             ValidateImpacts(definition.Tuning, errors);
+            ValidateLessons(definition.Lessons, errors);
             ValidateStages(definition, errors);
             ValidateTree(definition, errors);
             return errors;
+        }
+
+        /// <summary>A lesson needs time to be read, and the quiet between two can't be shorter than that.</summary>
+        private static void ValidateLessons(LessonTuning lessons, List<string> errors)
+        {
+            if (lessons == null)
+            {
+                errors.Add("The lesson tuning is missing.");
+                return;
+            }
+
+            if (lessons.ReadSeconds <= 0f)
+            {
+                errors.Add("A lesson must stay up for more than zero seconds, or none could be read.");
+            }
+
+            if (lessons.QuietSeconds < lessons.ReadSeconds)
+            {
+                errors.Add("The quiet between two lessons can't be shorter than the time one stays up.");
+            }
         }
 
         /// <summary>The impact rule divides by the toughness, and a break needs pieces that get smaller, not bigger.</summary>

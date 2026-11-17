@@ -80,7 +80,7 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             SystemTimeProvider time = new SystemTimeProvider();
             FileSaveStorage storage = new FileSaveStorage(Path.Combine(Application.persistentDataPath, SaveFolder));
             JsonSaveSerializer serializer = new JsonSaveSerializer();
-            SaveService saves = new SaveService(storage, serializer, new SaveMigrator(null, SaveData.CurrentVersion), log);
+            SaveService saves = new SaveService(storage, serializer, new SaveMigrator(new ISaveMigration[] { new LessonsMigration() }, SaveData.CurrentVersion), log);
             SettingsService settings = new SettingsService(storage, serializer, log);
             settings.Load();
 

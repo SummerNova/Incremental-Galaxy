@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Formatting;
 using IncrementalGalaxy.Core.Session;
@@ -18,8 +17,9 @@ namespace IncrementalGalaxy.Runtime.App
 {
     /// <summary>
     /// Keeps the HUD in step with the run: the clock, the stage, earnings and abilities, plus
-    /// the short messages that teach the game as things first happen. There is no tutorial
-    /// screen: each rule gets one short line the first time it matters.
+    /// the short messages that teach the game as things first happen. Play is never stopped
+    /// for a lesson: each rule gets one short line the first time it matters, chosen by the
+    /// <see cref="RunTutor"/>.
     /// </summary>
     public sealed class HudPresenter
     {
@@ -27,15 +27,7 @@ namespace IncrementalGalaxy.Runtime.App
         private const float RefreshInterval = 0.1f;
         private const float LowTimeSeconds = 10f;
 
-        /// <summary>The teaching prompts stop once the player has finished this many runs.</summary>
-        private const int NewPlayerRuns = 3;
-
-        /// <summary>A bigger body this close, in player radii, is on screen and worth a warning.</summary>
-        private const float DangerPromptDistance = 9f;
         private const double MinFloatingIncome = 1d;
-
-        /// <summary>A prompt stays up this long before another may replace it.</summary>
-        private const float PromptHoldSeconds = 4.5f;
 
         /// <summary>"No room" stays beside the orbit count this long after a body was last turned away for room.</summary>
         private const float NoRoomHintSeconds = 1.5f;
@@ -58,12 +50,7 @@ namespace IncrementalGalaxy.Runtime.App
         private readonly ControlHints _hints;
         private readonly SettingsService _settings;
         private float _refreshLeft;
-        private bool _isNewPlayer;
-        private bool _explainElements;
-        private bool _promptedCapture;
-        private bool _promptedDanger;
-        private bool _promptedLostMoon;
-        private float _promptHoldLeft;
+        private RunTutor _tutor;
         private double _pendingIncome;
         private int _pendingLost;
         private int _pendingBack;
@@ -84,12 +71,7 @@ namespace IncrementalGalaxy.Runtime.App
         /// <summary>Call when a run starts.</summary>
         public void Begin(RunSimulation run, Profile profile)
         {
-            _isNewPlayer = profile.RunsPlayed < NewPlayerRuns;
-            _explainElements = profile.BestStage == 0;
-            _promptedCapture = false;
-            _promptedDanger = false;
-            _promptedLostMoon = false;
-            _promptHoldLeft = 0f;
+            _tutor = new RunTutor(profile, run.Definition.Lessons);
             _pendingIncome = 0d;
             _pendingLost = 0;
             _pendingBack = 0;
@@ -97,16 +79,13 @@ namespace IncrementalGalaxy.Runtime.App
             _incomeTextLeft = IncomeTextInterval;
             _refreshLeft = RefreshInterval;
             Refresh(run);
-            if (profile.RunsPlayed == 0)
-            {
-                TryPrompt($"{_hints.Move} to move. Absorb smaller rocks.");
-            }
+            Teach(run);
         }
 
         /// <summary>Call every frame of a run, before the simulation's events are cleared.</summary>
         public void Present(RunSimulation run, float deltaTime)
         {
-            _promptHoldLeft -= deltaTime;
+            Teach(run);
             PlayEvents(run);
             ShowAbilities(run);
             ShowSteadyIncome(run, deltaTime);
@@ -140,25 +119,6 @@ namespace IncrementalGalaxy.Runtime.App
         private static string Elements(double amount)
         {
             return amount.ToString("0", CultureInfo.InvariantCulture) + (amount == 1d ? " element" : " elements");
-        }
-
-        private static bool IsHazardNear(RunSimulation run)
-        {
-            BodyStore bodies = run.Bodies;
-            ReadOnlySpan<Vec2> positions = bodies.Positions;
-            ReadOnlySpan<float> radii = bodies.Radii;
-            ReadOnlySpan<BodyPhase> phases = bodies.Phases;
-            float hazardRatio = run.Definition.Tuning.HazardMinRatio;
-            Vec2 player = run.Player.Position;
-            for (int i = 0; i < positions.Length; i++)
-            {
-                if (phases[i] == BodyPhase.Free && radii[i] >= hazardRatio && (positions[i] - player).Length - radii[i] < DangerPromptDistance)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private StageConfig StageOf(int index)
@@ -200,15 +160,18 @@ namespace IncrementalGalaxy.Runtime.App
             bool wasTurnedAway = state.Elapsed - state.RoomRefusedAt <= NoRoomHintSeconds;
             string orbit = $"{state.OrbitCount}/{run.OrbitSlots}" + (wasTurnedAway ? "  no room" : string.Empty);
             _hud.SetOrbit(orbit, state.ElementsEarned > 0d ? "+" + Elements(state.ElementsEarned) : string.Empty);
+        }
 
-            if (!_isNewPlayer)
+        /// <summary>
+        /// Explains a rule the first time it matters, once for each save, in one line. The
+        /// tutor picks the line and paces them.
+        /// </summary>
+        private void Teach(RunSimulation run)
+        {
+            Lesson lesson = _tutor.Next(run);
+            if (lesson != null)
             {
-                return;
-            }
-
-            if (!_promptedDanger && IsHazardNear(run))
-            {
-                _promptedDanger = TryPrompt("Red rings are bigger. Hits cost time, and they take what orbits you.");
+                _hud.ShowPrompt(lesson.Prompt.Replace("{move}", _hints.Move));
             }
         }
 
@@ -254,23 +217,10 @@ namespace IncrementalGalaxy.Runtime.App
                 _floating.Spawn(_camera, hit.Position.ToVector2(), text, shielded ? FloatingStyle.Time : FloatingStyle.Damage);
             }
 
-            if (_isNewPlayer && !_promptedCapture && events.Captures.Count > 0)
-            {
-                _promptedCapture = TryPrompt("Orbiting bodies earn stardust.");
-            }
-
             // Bodies taken and won back are counted up and shown as one number each, like the
             // steady income: several can go in a second.
             _pendingLost += events.MoonsLost.Count;
             _pendingBack += events.MoonsReturned.Count;
-
-            // Not only for new players: nothing else says how a taken body is won back, and a
-            // save made before bodies could be taken has never been told. The tutorial pass
-            // gives each rule a card of its own, shown once per save.
-            if (!_promptedLostMoon && events.MoonsLost.Count > 0)
-            {
-                _promptedLostMoon = TryPrompt("One of yours was taken. Fly close to pull it back.");
-            }
         }
 
         /// <summary>Says how many bodies were taken from the player, and how many came back, since it last said so.</summary>
@@ -318,19 +268,6 @@ namespace IncrementalGalaxy.Runtime.App
             _pendingIncome = 0d;
         }
 
-        /// <summary>Shows a teaching prompt unless another one is still being read. Returns whether it was shown.</summary>
-        private bool TryPrompt(string text)
-        {
-            if (_promptHoldLeft > 0f)
-            {
-                return false;
-            }
-
-            _promptHoldLeft = PromptHoldSeconds;
-            _hud.ShowPrompt(text);
-            return true;
-        }
-
         private void ShowEvolution(in EvolveEvent evolve)
         {
             StageConfig stage = StageOf(evolve.Stage);
@@ -341,13 +278,6 @@ namespace IncrementalGalaxy.Runtime.App
             }
 
             _hud.ShowBanner(stage.DisplayName.ToUpperInvariant(), subtitle, stage.AccentColor);
-            if (evolve.Elements > 0d && _explainElements)
-            {
-                // This one always shows: the second currency has just appeared for the first time.
-                _explainElements = false;
-                _promptHoldLeft = 0f;
-                TryPrompt("Elements unlock milestones in the skill tree.");
-            }
 
             // The stage name and bar should change with the banner, not a tenth of a second later.
             _refreshLeft = 0f;

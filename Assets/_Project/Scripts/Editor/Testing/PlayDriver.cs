@@ -6,6 +6,7 @@ using System.Text;
 using IncrementalGalaxy.Core.Simulation;
 using IncrementalGalaxy.Runtime.Bootstrap;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -17,7 +18,9 @@ namespace IncrementalGalaxy.Editor.Testing
     /// <summary>
     /// Plays the running game hands-free, for checks from editor scripts. It feeds real input
     /// events to the Input System, so a click or key press travels the same path a player's
-    /// would. A script is a list of steps separated by semicolons, for example
+    /// would. While the editor is behind other windows the Input System drops those, so a
+    /// click is sent to its element as a submit, the way a controller confirms, and the log
+    /// says so. A script is a list of steps separated by semicolons, for example
     /// "click:Play; wait:2; key:Escape; dump". What happened is written to <see cref="LogPath"/>.
     /// </summary>
     public sealed class PlayDriver
@@ -113,7 +116,9 @@ namespace IncrementalGalaxy.Editor.Testing
                         Time.timeScale = ParseFloat(argument);
                         break;
                     case "auto":
-                        _game.UseAutoPilot = argument == "on";
+                        // "on" flies with care, "careless" steers round nothing, anything else hands the controls back.
+                        _game.UseAutoPilot = argument == "on" || argument == "careless";
+                        _game.AutoPilotIgnoresDanger = argument == "careless";
                         break;
                     case "dump":
                         Dump(_game.UiRoot);
@@ -171,6 +176,22 @@ namespace IncrementalGalaxy.Editor.Testing
                 yield break;
             }
 
+            if (!InternalEditorUtility.isApplicationActive)
+            {
+                // The Input System drops mouse events while the editor is not the window in
+                // front. A submit sent to the element is the path a controller's confirm takes,
+                // so the check can still run behind other windows.
+                using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+                {
+                    submit.target = target;
+                    target.SendEvent(submit);
+                }
+
+                yield return Frames();
+                Log("click, sent as a submit because the editor is in the background: " + text);
+                yield break;
+            }
+
             Rect panel = root.panel.visualTree.worldBound;
             Vector2 center = target.worldBound.center;
             Vector2 position = new Vector2(center.x * Screen.width / panel.width, Screen.height - (center.y * Screen.height / panel.height));
@@ -192,7 +213,9 @@ namespace IncrementalGalaxy.Editor.Testing
             yield return Frames();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return Frames();
-            Log("key: " + keyName);
+            Log(InternalEditorUtility.isApplicationActive
+                ? "key: " + keyName
+                : "key: " + keyName + " (the editor is in the background, so the press may not have arrived)");
         }
 
         private Gamepad Pad()
@@ -307,8 +330,15 @@ namespace IncrementalGalaxy.Editor.Testing
             }
 
             RunState state = run.State;
+            ReadOnlySpan<float> lostMarks = run.Bodies.LostMarks;
+            int marked = 0;
+            for (int i = 0; i < lostMarks.Length; i++)
+            {
+                marked += lostMarks[i] > 0f ? 1 : 0;
+            }
+
             Log(FormattableString.Invariant(
-                $"run: stage={run.Player.Stage} mass={run.Player.Mass:0.###} time={state.TimeLeft:0.0} elapsed={state.Elapsed:0.0} stardust={state.StardustEarned:0.#} elements={state.ElementsEarned:0} orbit={state.OrbitCount} bodies={run.Bodies.Count} ended={state.EndReason} pos={run.Player.Position}"));
+                $"run: stage={run.Player.Stage} mass={run.Player.Mass:0.###} time={state.TimeLeft:0.0} elapsed={state.Elapsed:0.0} stardust={state.StardustEarned:0.#} elements={state.ElementsEarned:0} orbit={state.OrbitCount} bodies={run.Bodies.Count} taken={state.MoonsLost} back={state.MoonsReturned} marked={marked} ended={state.EndReason} pos={run.Player.Position}"));
         }
     }
 }

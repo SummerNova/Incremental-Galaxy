@@ -163,7 +163,9 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
                 bool isDiscovery = player.Stage > ctx.BestStageBefore;
                 double elements = isDiscovery ? stage.ElementsAward : 0d;
                 double stardust = ctx.Tuning.BaseOrbitValue * ctx.EconomyScale * ctx.Tuning.EvolveStardustSeconds * ctx.Stats.StardustGain;
-                float timeBonus = ctx.AddTime(ctx.Stats.EvolveTimeBonus);
+                // The tree can add time for every body in orbit (ADR 0015), so a full orbit
+                // carried through an evolution is worth more than an empty one.
+                float timeBonus = ctx.AddTime(ctx.Stats.EvolveTimeBonus + (ctx.Stats.EvolveTimePerOrbiter * ctx.State.OrbitCount));
                 ctx.State.ElementsEarned += elements;
                 ctx.State.StardustEarned += stardust;
                 ctx.State.StageCaptures = 0;

@@ -10,5 +10,8 @@ namespace IncrementalGalaxy.Core.Simulation.Events
 
         /// <summary>A body that pays out when absorbed.</summary>
         Absorb = 2,
+
+        /// <summary>Pieces the player's own impact broke off a rival, once the tree pays for that.</summary>
+        Salvage = 3,
     }
 }

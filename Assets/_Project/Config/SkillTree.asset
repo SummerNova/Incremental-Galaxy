@@ -20,6 +20,9 @@ MonoBehaviour:
     _branch: 0
     _position: {x: 0, y: 0}
     _requires: []
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 0
     _baseCost: 250
@@ -38,6 +41,9 @@ MonoBehaviour:
     _position: {x: -0.00000006556708, y: 1.5}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 600
@@ -56,6 +62,9 @@ MonoBehaviour:
     _position: {x: -0.00000012020632, y: 2.75}
     _requires:
     - g_reach
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 4500
@@ -71,9 +80,13 @@ MonoBehaviour:
     _description: Bigger bodies pull you 10% less per level.
     _howTo: Bigger bodies, ringed in red, drag you in less.
     _branch: 1
-    _position: {x: -1.2000002, y: 2.75}
+    _position: {x: -0.93121696, y: 2.5875347}
     _requires:
     - g_reach
+    - m_core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 30000
@@ -92,6 +105,9 @@ MonoBehaviour:
     _position: {x: -0.00000017484555, y: 4}
     _requires:
     - g_pull
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 160000
@@ -110,6 +126,9 @@ MonoBehaviour:
     _position: {x: -0.00000022948478, y: 5.25}
     _requires:
     - g_well
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 3
     _currency: 0
     _baseCost: 2800000
@@ -128,6 +147,9 @@ MonoBehaviour:
     _position: {x: -0.000000284124, y: 6.5}
     _requires:
     - g_grip
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 120000000
@@ -146,6 +168,9 @@ MonoBehaviour:
     _position: {x: -1.299038, y: 0.7500001}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 500
@@ -161,9 +186,12 @@ MonoBehaviour:
     _description: Twice the mass from everything you absorb.
     _howTo: Always on. Everything you absorb grows you more.
     _branch: 2
-    _position: {x: -1.7815697, y: 2.4142306}
+    _position: {x: -1.7752622, y: 2.100225}
     _requires:
     - m_core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -182,6 +210,9 @@ MonoBehaviour:
     _position: {x: -2.3815699, y: 1.3750001}
     _requires:
     - m_core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 16000
@@ -200,6 +231,9 @@ MonoBehaviour:
     _position: {x: -3.4641016, y: 2.0000002}
     _requires:
     - m_accrete
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 150000
@@ -218,6 +252,9 @@ MonoBehaviour:
     _position: {x: -4.5466332, y: 2.6250002}
     _requires:
     - m_ease
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 5600000
@@ -233,9 +270,12 @@ MonoBehaviour:
     _description: 2.5 times the mass from everything you absorb.
     _howTo: Always on. Everything you absorb grows you more.
     _branch: 2
-    _position: {x: -3.946633, y: 3.6642308}
+    _position: {x: -3.9999871, y: 3.4003825}
     _requires:
     - m_runaway
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 2
@@ -254,6 +294,9 @@ MonoBehaviour:
     _position: {x: -5.629165, y: 3.2500005}
     _requires:
     - m_runaway
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 280000000
@@ -272,6 +315,9 @@ MonoBehaviour:
     _position: {x: -6.7116966, y: 3.8750005}
     _requires:
     - m_compress
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 3
@@ -290,6 +336,9 @@ MonoBehaviour:
     _position: {x: -1.299038, y: -0.74999994}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 750
@@ -308,6 +357,9 @@ MonoBehaviour:
     _position: {x: -2.3815699, y: -1.3749999}
     _requires:
     - o_slot
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 3500
@@ -323,9 +375,12 @@ MonoBehaviour:
     _description: Win a taken body back from 25% further away per level. What orbits inside that reach can't be taken.
     _howTo: A taken body wears a ring in your colour. Fly close to it.
     _branch: 3
-    _position: {x: -1.78157, y: -2.4142303}
+    _position: {x: -1.7752622, y: -2.1002247}
     _requires:
     - o_slot
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 28000
@@ -344,6 +399,9 @@ MonoBehaviour:
     _position: {x: -3.4641016, y: -1.9999999}
     _requires:
     - o_income
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 3
     _currency: 0
     _baseCost: 80000
@@ -362,6 +420,9 @@ MonoBehaviour:
     _position: {x: -4.5466332, y: -2.6249998}
     _requires:
     - o_heavy
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 1000000
@@ -377,9 +438,12 @@ MonoBehaviour:
     _description: 2.5 times the stardust from orbiting bodies.
     _howTo: Every body in your orbit pays stardust each second.
     _branch: 3
-    _position: {x: -5.146633, y: -1.5857693}
+    _position: {x: -4.944811, y: -1.7638996}
     _requires:
     - o_rings
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -398,6 +462,9 @@ MonoBehaviour:
     _position: {x: -5.629165, y: -3.2499998}
     _requires:
     - o_rings
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 17600000
@@ -413,9 +480,12 @@ MonoBehaviour:
     _description: Three times all stardust.
     _howTo: Always on. Everything that pays stardust pays more.
     _branch: 3
-    _position: {x: -5.0291653, y: -4.2892303}
+    _position: {x: -5.095839, y: -4.0351486}
     _requires:
     - o_prism
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 2
@@ -434,6 +504,9 @@ MonoBehaviour:
     _position: {x: -6.7116966, y: -3.8749998}
     _requires:
     - o_prism
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 3200000000
@@ -452,6 +525,9 @@ MonoBehaviour:
     _position: {x: 0.00000001788732, y: -1.5}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 1000
@@ -470,6 +546,9 @@ MonoBehaviour:
     _position: {x: 0.000000032793423, y: -2.75}
     _requires:
     - t_long
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 13000
@@ -485,9 +564,13 @@ MonoBehaviour:
     _description: Lose 1 second less per impact, per level.
     _howTo: A hit by a body ringed in red costs less time.
     _branch: 4
-    _position: {x: 1.2, y: -2.75}
+    _position: {x: 0.93121755, y: -2.5875344}
     _requires:
     - t_long
+    - c_dust
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 26000
@@ -506,6 +589,9 @@ MonoBehaviour:
     _position: {x: 0.000000047699523, y: -4}
     _requires:
     - t_wind
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 0
     _baseCost: 120000
@@ -518,9 +604,12 @@ MonoBehaviour:
     _description: The first impact of each run costs no time.
     _howTo: A ring around you shows the hit you can still take.
     _branch: 4
-    _position: {x: 1.2, y: -4}
+    _position: {x: 0.9410931, y: -3.887717}
     _requires:
     - t_skin
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -539,6 +628,9 @@ MonoBehaviour:
     _position: {x: 0.00000006260562, y: -5.25}
     _requires:
     - t_comets
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 1280000
@@ -557,6 +649,9 @@ MonoBehaviour:
     _position: {x: 0.00000007751172, y: -6.5}
     _requires:
     - t_tails
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 25600000
@@ -575,6 +670,9 @@ MonoBehaviour:
     _position: {x: 1.2990379, y: -0.75000024}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 900
@@ -593,6 +691,9 @@ MonoBehaviour:
     _position: {x: 2.3815696, y: -1.3750005}
     _requires:
     - c_dust
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 9500
@@ -611,6 +712,9 @@ MonoBehaviour:
     _position: {x: 3.4641013, y: -2.0000007}
     _requires:
     - c_veins
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 1040000
@@ -626,9 +730,12 @@ MonoBehaviour:
     _description: 60% more matter in space.
     _howTo: Always on. There is more around you to absorb.
     _branch: 5
-    _position: {x: 2.864101, y: -3.0392313}
+    _position: {x: 2.8963146, y: -2.7588696}
     _requires:
     - c_fields
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -647,6 +754,9 @@ MonoBehaviour:
     _position: {x: 4.546633, y: -2.625001}
     _requires:
     - c_fields
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 26000000
@@ -665,6 +775,9 @@ MonoBehaviour:
     _position: {x: 5.6291647, y: -3.2500012}
     _requires:
     - c_belt
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 3
     _currency: 0
     _baseCost: 1200000000
@@ -683,6 +796,9 @@ MonoBehaviour:
     _position: {x: 1.299038, y: 0.75}
     _requires:
     - core
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 5
     _currency: 0
     _baseCost: 1250
@@ -701,6 +817,9 @@ MonoBehaviour:
     _position: {x: 2.3815699, y: 1.375}
     _requires:
     - a_thrust
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -713,9 +832,12 @@ MonoBehaviour:
     _description: Dash recharges 0.5 seconds faster per level.
     _howTo: Press {dash} again sooner.
     _branch: 6
-    _position: {x: 2.9815698, y: 0.33576953}
+    _position: {x: 2.706479, y: 0.48730958}
     _requires:
     - a_dash
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 52000
@@ -734,6 +856,9 @@ MonoBehaviour:
     _position: {x: 3.4641016, y: 2}
     _requires:
     - a_dash
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 1
@@ -746,9 +871,12 @@ MonoBehaviour:
     _description: +0.5 seconds of surge per level.
     _howTo: The cone of pull stays open longer.
     _branch: 6
-    _position: {x: 4.0641017, y: 0.96076953}
+    _position: {x: 3.8374085, y: 1.128847}
     _requires:
     - a_surge
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 840000
@@ -764,9 +892,12 @@ MonoBehaviour:
     _description: Surge recharges 1 second faster per level.
     _howTo: Press {surge} again sooner.
     _branch: 6
-    _position: {x: 2.8641014, y: 3.0392303}
+    _position: {x: 2.8963146, y: 2.7588696}
     _requires:
     - a_surge
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 1700000
@@ -785,6 +916,9 @@ MonoBehaviour:
     _position: {x: 4.5466332, y: 2.625}
     _requires:
     - a_surge
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 1
     _currency: 1
     _baseCost: 2
@@ -797,9 +931,12 @@ MonoBehaviour:
     _description: +1 shockwave reach per level.
     _howTo: The blast reaches further.
     _branch: 6
-    _position: {x: 5.146633, y: 1.5857695}
+    _position: {x: 4.9448113, y: 1.7638993}
     _requires:
     - a_shock
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 16800000
@@ -815,9 +952,12 @@ MonoBehaviour:
     _description: Shockwave recharges 2 seconds faster per level.
     _howTo: Press {shockwave} again sooner.
     _branch: 6
-    _position: {x: 3.9466333, y: 3.6642303}
+    _position: {x: 3.9999871, y: 3.4003825}
     _requires:
     - a_shock
+    _needsEveryParent: 0
+    _scales: 0
+    _scalesWith: 0
     _maxLevel: 4
     _currency: 0
     _baseCost: 25600000
@@ -826,5 +966,135 @@ MonoBehaviour:
     - _stat: 18
       _op: 0
       _value: -2
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: x_systems
+    _displayName: Deep Systems
+    _description: One more level of moons around the bodies in your orbit.
+    _howTo: Bodies in your orbit catch moons of their own. Each one pays.
+    _branch: 3
+    _position: {x: -4.7, y: -0.00000041088703}
+    _requires:
+    - m_ease
+    - o_heavy
+    _needsEveryParent: 1
+    _scales: 0
+    _scalesWith: 0
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 1000000
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 23
+      _op: 0
+      _value: 1
+    _unlocks: 0
+    _requiredStage: 3
+  - _id: x_orbits
+    _displayName: Long Orbits
+    _description: Each evolution gives 0.1 seconds more for every body in your orbit, per level.
+    _howTo: 'Evolve with a full orbit: every body in it adds time.'
+    _branch: 4
+    _position: {x: -2.2999995, y: -3.983717}
+    _requires:
+    - o_income
+    - t_wind
+    _needsEveryParent: 1
+    _scales: 0
+    _scalesWith: 0
+    _maxLevel: 3
+    _currency: 0
+    _baseCost: 100000
+    _costGrowth: 2
+    _modifiers:
+    - _stat: 25
+      _op: 0
+      _value: 0.1
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: x_salvage
+    _displayName: Salvage
+    _description: Breaking pieces off a rival pays stardust, more per level.
+    _howTo: 'Ram or dash a rival: a number pops up where it breaks.'
+    _branch: 6
+    _position: {x: 4.8, y: 0}
+    _requires:
+    - c_veins
+    - a_dash_cd
+    _needsEveryParent: 1
+    _scales: 0
+    _scalesWith: 0
+    _maxLevel: 3
+    _currency: 0
+    _baseCost: 120000
+    _costGrowth: 2.2
+    _modifiers:
+    - _stat: 24
+      _op: 0
+      _value: 30
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: r_assist
+    _displayName: Gravity Assist
+    _description: +1% speed for each Orbit level you own.
+    _howTo: Every Orbit level you buy makes you a little faster.
+    _branch: 6
+    _position: {x: 1.775262, y: 2.100225}
+    _requires:
+    - a_thrust
+    - g_pull
+    _needsEveryParent: 0
+    _scales: 1
+    _scalesWith: 3
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 70000
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 0
+      _op: 1
+      _value: 0.01
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: r_dilation
+    _displayName: Time Dilation
+    _description: +0.25 seconds on the clock for each Gravity level you own.
+    _howTo: Every Gravity level you buy adds to the clock.
+    _branch: 4
+    _position: {x: -0.9448249, y: -5.164282}
+    _requires:
+    - t_comets
+    _needsEveryParent: 0
+    _scales: 1
+    _scalesWith: 1
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 600000
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 8
+      _op: 0
+      _value: 0.25
+    _unlocks: 0
+    _requiredStage: 0
+  - _id: r_metals
+    _displayName: Metallicity
+    _description: +1% mass for each Cosmos level you own.
+    _howTo: Every Cosmos level you buy adds to your growth.
+    _branch: 2
+    _position: {x: -2.8963144, y: 2.75887}
+    _requires:
+    - m_accrete
+    _needsEveryParent: 0
+    _scales: 1
+    _scalesWith: 5
+    _maxLevel: 1
+    _currency: 0
+    _baseCost: 400000
+    _costGrowth: 1
+    _modifiers:
+    - _stat: 3
+      _op: 1
+      _value: 0.01
     _unlocks: 0
     _requiredStage: 0

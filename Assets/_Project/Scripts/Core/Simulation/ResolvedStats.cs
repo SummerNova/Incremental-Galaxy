@@ -64,6 +64,12 @@ namespace IncrementalGalaxy.Core.Simulation
 
         public int MoonDepth { get; private set; }
 
+        /// <summary>Seconds of a standard orbiter's income paid for each player area the player's own impact breaks off a rival.</summary>
+        public float SalvageSeconds { get; private set; }
+
+        /// <summary>Seconds restored at each evolution for every body in the player's orbit.</summary>
+        public float EvolveTimePerOrbiter { get; private set; }
+
         /// <summary>
         /// Recomputes every value. "playerStats" holds the base values and the skill tree. The traits
         /// of the current stage and of every stage before it are applied on top, without changing it,
@@ -108,6 +114,8 @@ namespace IncrementalGalaxy.Core.Simulation
             CometTimeBonus = MathF.Max(0f, block.Get(StatId.CometTimeBonus));
             HazardPull = MathF.Max(0f, block.Get(StatId.HazardPull));
             MoonDepth = Math.Max(0, (int)MathF.Floor(block.Get(StatId.MoonDepth) + 0.001f));
+            SalvageSeconds = MathF.Max(0f, block.Get(StatId.SalvageSeconds));
+            EvolveTimePerOrbiter = MathF.Max(0f, block.Get(StatId.EvolveTimePerOrbiter));
         }
     }
 }

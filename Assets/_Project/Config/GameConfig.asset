@@ -93,3 +93,7 @@ MonoBehaviour:
     _value: 1
   - _stat: 23
     _value: 0
+  - _stat: 24
+    _value: 0
+  - _stat: 25
+    _value: 0

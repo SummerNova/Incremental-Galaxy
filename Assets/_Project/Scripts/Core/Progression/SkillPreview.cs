@@ -11,9 +11,15 @@ namespace IncrementalGalaxy.Core.Progression
     /// </summary>
     public static class SkillPreview
     {
+        /// <summary>A difference smaller than this is rounding, not a change.</summary>
+        private const float Unchanged = 0.00001f;
+
+        private static readonly int StatCount = Enum.GetValues(typeof(StatId)).Length;
+
         /// <summary>
-        /// Every stat a node touches, as a run starts with it now and as it would with one more
-        /// level of the node. Stage traits are not counted: they come and go within a run.
+        /// Every stat the next level of a node would change, as a run starts with it now and as
+        /// it would then: the node's own stats, and any other that moves with it. Stage traits
+        /// are not counted: they come and go within a run.
         /// </summary>
         public static IReadOnlyList<StatChange> NextLevel(GameDefinition definition, SkillTreeState tree, SkillNodeDef node)
         {
@@ -39,11 +45,22 @@ namespace IncrementalGalaxy.Core.Progression
             tree.ApplyTo(now, features);
             tree.ApplyTo(next, features, tree.GetLevel(node.Id) < node.MaxLevel ? node : null);
 
+            // The node's own stats first, whether or not they move, then whatever else the
+            // level moves: a level in a branch that a resonance counts moves the resonance too.
             List<StatChange> changes = new List<StatChange>(node.Modifiers.Count);
             for (int i = 0; i < node.Modifiers.Count; i++)
             {
                 StatId stat = node.Modifiers[i].Stat;
                 if (!Holds(changes, stat))
+                {
+                    changes.Add(new StatChange(stat, now.Get(stat), next.Get(stat), start.Get(stat)));
+                }
+            }
+
+            for (int index = 0; index < StatCount; index++)
+            {
+                StatId stat = (StatId)index;
+                if (!Holds(changes, stat) && MathF.Abs(next.Get(stat) - now.Get(stat)) > Unchanged)
                 {
                     changes.Add(new StatChange(stat, now.Get(stat), next.Get(stat), start.Get(stat)));
                 }

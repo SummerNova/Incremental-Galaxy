@@ -469,3 +469,78 @@ The how-to lines are up to thirteen words, over the vault's eight for a first-se
 ### Not built, and why
 - **A short looping demo of the ability on its card** (Genre Q7: Into the Breach found it far better than text). It needs a second, small simulation drawn into the card. It is the next thing I would add here.
 - **A mark in the run for every upgrade when it triggers, and a line for it in the run summary** (Genre Q7). The how-to lines point at the marks that exist. Passive upgrades such as "+12% mass" still have none.
+
+## Part 2: a web, and a chart of orbits
+
+The decision record for the structure is ADR 0015.
+
+### What was wrong
+- Six chains that never met. Every node had one parent. The only choice was which chain to advance, and nothing bought in one branch mattered to another. Players of comparable games call this "linear" and an "illusion of choice" (Genre Q6).
+- Flat discs on straight spokes. A node off the spoke sat a fixed distance to its side, so the tiers were not circles, and two side nodes of neighbouring branches overlapped.
+- A node too far off to know was a full-size disc with a "?": 40 of them on a new save, the same weight as the six that matter.
+- A level was only the text "2/5". Nothing showed which nodes could be bought now except the colour of a thin border.
+
+### Decisions: structure
+| What | Was | Now | Why |
+|---|---|---|---|
+| Ties between branches | None | One for each pair of neighbouring branches: three cross-links and three bridges. And three resonances across the wheel | "Never one forced path" ([[Progression Design]], Desired Feel). Two-parent nodes are how Skyrim and Civilization tie a tree together, and synergies how Cookie Clicker does (Genre Q6). |
+| Cross-link | - | A node that either of two parents opens: Steady Course from Wider Pull or Dense Core, Thick Crust from Long Night or Dust Clouds, Gravity Assist from Thrusters or Stronger Pull | The rule the data always had. A branch can now be entered from its neighbour, so there is more than one way to every part of the tree. |
+| Bridge | - | A node between two branches that needs a node of each. It shows its details when either side is one step away | "Every item above the first tier has more than one prerequisite, so branches must be combined" (Genre Q6: Civilization). Showing it early tells the player what joining the two branches buys. |
+| What a bridge does | - | Something neither branch does alone, see below | "Upgrades that change behaviour beat percentages" (Balance pass, goals: the Gnorp Apologue's designer). A bridge that gave +10% of something would be a node with two prices. |
+| Resonance | - | A node whose effect counts the levels owned in another branch, across the wheel. One level each | "One gains 5% per unit of the other" (Genre Q6: Cookie Clicker). It makes the order of buying matter, and it makes every level in the counted branch worth a little more. |
+| Keystones with a drawback | - | Not built | The strongest answer to "no builds" (Genre Q6: Path of Exile, Game Maker's Toolkit). But this tree is bought almost whole, so a drawback is only a choice if it can be switched off again. Design question 39. |
+
+The six new nodes. Prices are for the first level.
+
+| Node | Between | Does | Why this |
+|---|---|---|---|
+| Long Orbits (bridge, 3 levels, 100K) | Orbit and Time: Rich Orbits and Second Wind | Each evolution gives 0.1 s more for every body in orbit, per level | Second Wind gives time at an evolution, Rich Orbits pays for what orbits. Together: a full orbit carried through an evolution is worth time. It rewards keeping the system safe, which is the game's puzzle. |
+| Deep Systems (bridge, 1 level, 1M, needs Gas Giant reached) | Mass and Orbit: Easy Evolution and Heavy Moons | One more level of moons around the bodies in orbit | Nesting was left for the tree (design question 22). Real moons of moons are not known, but a body heavy enough holds a system of its own, which is the Mass branch's part. |
+| Salvage (bridge, 3 levels, 120K) | Cosmos and Abilities: Rich Veins and Quick Dash | Breaking pieces off a rival pays stardust: 30 s of one orbiter's income for each of the player's own areas broken off, per level | Ramming paid nothing a careful player could not get by grazing (Impact pass, measured; design question 35). This is the smallest thing that makes it pay, and only for a player who went looking for it. |
+| Gravity Assist (resonance, 70K) | Abilities, counting Orbit | +1% speed for each Orbit level owned | A small body that swings past a moving planet leaves with speed taken from the planet's motion (Stars K2). Speed is also what the impact rule rewards, so the orbit branch now feeds ramming. |
+| Time Dilation (resonance, 600K) | Time, counting Gravity | +0.25 s on the clock for each Gravity level owned | The tie is the design, and the name is flavour: clocks run slower in a deeper gravity well. That is textbook relativity and is not in my research notes. |
+| Metallicity (resonance, 400K) | Mass, counting Cosmos | +1% mass for each Cosmos level owned | Again the name is flavour: each generation of stars is richer in heavy elements than the last. Textbook, and not in my research notes, which only have the heavy elements made when neutron stars merge (Stars H3). |
+
+### Decisions: look
+All of it is drawn in code with UI Toolkit's vector painter and the style sheet. No art.
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| Layout | Side nodes a fixed distance off the spoke | Every node of a tier on one circle around the root | The tree is the game in small: bodies on orbits around a centre. It also ends the overlap between neighbouring branches. |
+| The rings | Not drawn | A faint circle for every tier | They make the orbits readable as orbits, and show how far out a node is, which is what its price follows ("outer rings cost more"). |
+| A line between two nodes of one ring | Straight | Along the ring | A straight line across a circle reads as a chord cutting the chart. |
+| Owned lines | Brighter | The same, over a soft wide glow | The path the player has built should be the first thing seen. |
+| A node's levels | Text | The text, and a ring around the node in the branch's colour that fills with the levels owned | Status at a glance, at any zoom (Genre Q7: show the system's status). |
+| What can be bought now | A gold border | The same, and a gold halo | On a new save six nodes are on offer among fifty. The halo finds them. |
+| An owned node | A green border | The same, and a faint halo in its branch's colour | A first try gave owned nodes the full halo. On a late save, where nearly everything is owned, the whole tree glowed and nothing stood out. The play check caught it. |
+| A node too far off to know | A full-size disc with "?" | A dim point | The whole shape still shows from the start, as the vault asks, without fifty question marks. |
+| A bridge | - | A rounded square, larger border, between two rings on the line between its branches | It should look like neither branch's node. |
+| A resonance | - | A dotted curve from it, across the wheel, to the first node of the branch it counts | The tie has to be seen to be understood. |
+| The card | Half see-through | Opaque | Node names behind it showed through its text. |
+| The card when the tree opens | Still showed the last node looked at, even from another save | Shows the help line | Found in the play check: a new save's tree opened on "Time Dilation, owned". |
+
+### On the card
+- A bridge reads "Bridge", and while it is shut: "A bridge between two branches. Buy Rich Orbits and Second Wind to open it." Any other locked node now names what opens it as well: "Buy Wider Pull or Dense Core to open it."
+- A resonance reads "Resonance with Gravity", and its sentence ends with the count: "You own 7."
+- The numbers on a card now include every stat the level moves. With Time Dilation owned, a level of Wider Pull shows the clock rising as well as the reach.
+
+### Measured
+"Before" is the impact pass as merged.
+
+| What | Before | After |
+|---|---|---|
+| The tree | 46 nodes, 159 levels, 45 lines | 52 nodes, 169 levels, 57 lines and 3 dotted links |
+| The playthrough, on the three seeds | 15, 16 and 17 runs, 40 to 46 minutes | 13, 13 and 15 runs, 34 to 41 minutes. The vault asks for 15 to 16 runs and about 40 minutes |
+| Tree bought at the win | 157 to 159 of 159 | 164 to 167 of 169 |
+| EditMode tests | 386 | 415 |
+
+- **The new nodes make the game shorter, and that is not settled here.** The first build of them won in 12, 13 and 13 runs and 32 to 36 minutes: Long Orbits gave 0.2 s for each body at each evolution, per level, and Time Dilation 0.4 s for each Gravity level, and between them a late run grew from about 180 s to 290 s. Both were halved (0.1 s, and 0.25 s) and Metallicity cut from 1.5% to 1%, which is the second column. Two of the three seeds are still two runs short. The growth costs are the vault's dial for the game's length, and they are set again in the final balance pass, with everything else in.
+- **Salvage is not in these numbers.** The simulator's pilot does not ram, so it never earns any. A pilot that charges rivals broke 1.4 to 6.3 of its own areas off them in a run (Impact pass, measured). At 30 s of an orbiter's income for each area, a level of Salvage would have paid it 42 to 190 orbiter-seconds a run, against an orbit of 5 to 15 bodies paying for 90 s. That is a guess at its size from two measurements, not a measurement of it.
+- **Checked by breaking it.** With six of the new behaviours switched off, one line each (a bridge opening with one parent, a resonance not counting, the preview not listing what else moves, no salvage, no time for bodies in orbit, the validator letting a bridge be reached through one parent), 8 of the new tests fail. With them back, all 415 pass.
+
+**Played in the editor,** on the late-game save and the near-new one:
+- The late save's tree: rings, level rings and halos as described, three dotted links across the wheel, Deep Systems and Gravity Assist in gold. Bought Long Orbits and Time Dilation: the cards read "Bridge" and "Resonance with Gravity ... You own 25", with the numbers before and after.
+- The near-new save's tree: six nodes in gold around the root, far nodes as dim points, Salvage one step off and shut: "A bridge between two branches. Buy Rich Veins and Quick Dash to open it."
+- Nothing of the project's was logged as an error or exception.
+
+Not checked: moving through the new layout with a controller (the rule that picks the next node is unchanged), a tree drawn at other screen shapes than 16:9, and what Deep Systems looks like in a run with moons of moons.

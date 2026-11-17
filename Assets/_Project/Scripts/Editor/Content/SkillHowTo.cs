@@ -74,6 +74,14 @@ namespace IncrementalGalaxy.Editor.Content
             ["a_shock"] = "Press {shockwave} when rivals crowd you, or by a body that took yours.",
             ["a_shock_r"] = "The blast reaches further.",
             ["a_shock_cd"] = "Press {shockwave} again sooner.",
+
+            ["x_systems"] = "Bodies in your orbit catch moons of their own. Each one pays.",
+            ["x_orbits"] = "Evolve with a full orbit: every body in it adds time.",
+            ["x_salvage"] = "Ram or dash a rival: a number pops up where it breaks.",
+
+            ["r_assist"] = "Every Orbit level you buy makes you a little faster.",
+            ["r_dilation"] = "Every Gravity level you buy adds to the clock.",
+            ["r_metals"] = "Every Cosmos level you buy adds to your growth.",
         };
 
         /// <summary>The line for a node, or nothing for a node that has none yet.</summary>

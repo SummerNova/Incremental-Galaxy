@@ -31,8 +31,24 @@ namespace IncrementalGalaxy.Core.Definitions
 
         public float Y { get; init; }
 
-        /// <summary>The node opens once the player owns any one of these. Empty for the root.</summary>
+        /// <summary>
+        /// The nodes this one hangs from. It opens once the player owns any one of them, or
+        /// every one of them for a bridge (<see cref="NeedsEveryParent"/>). Empty for the root.
+        /// </summary>
         public IReadOnlyList<string> Requires { get; init; } = Array.Empty<string>();
+
+        /// <summary>
+        /// True for a bridge between two branches: every node in <see cref="Requires"/> must be
+        /// owned before it opens, not just one (ADR 0015).
+        /// </summary>
+        public bool NeedsEveryParent { get; init; }
+
+        /// <summary>
+        /// For a resonance, the branch whose levels it counts: each level of this node applies
+        /// its modifiers once for every level the player owns in that branch (ADR 0015).
+        /// Null for every other node.
+        /// </summary>
+        public SkillBranch? ScalesWith { get; init; }
 
         public int MaxLevel { get; init; } = 1;
 

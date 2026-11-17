@@ -713,6 +713,7 @@
     --edge-owned-color: rgba(190, 215, 255, 0.92);
     --edge-open-color: rgba(140, 158, 205, 0.5);
     --edge-hidden-color: rgba(100, 115, 155, 0.16);
+    --ring-color: rgba(120, 140, 190, 0.13);
 }
 
 .tree__header {
@@ -765,7 +766,7 @@
     bottom: 32px;
     width: 500px;
     padding: 20px 24px;
-    background-color: var(--color-panel);
+    background-color: rgba(10, 14, 28, 0.97);
     border-width: 1px;
     border-color: var(--color-line);
     border-radius: 12px;
@@ -937,19 +938,38 @@
     color: var(--color-cyan);
 }
 
-/* Branch tints. */
-.node--core { background-color: rgb(52, 54, 72); }
-.node--gravity { background-color: rgb(40, 34, 78); }
-.node--mass { background-color: rgb(74, 42, 34); }
-.node--orbit { background-color: rgb(70, 60, 26); }
-.node--time { background-color: rgb(24, 58, 70); }
-.node--cosmos { background-color: rgb(30, 62, 44); }
-.node--abilities { background-color: rgb(68, 32, 60); }
+/* Branch tints. The accent draws the node's level ring and its halo. */
+.node {
+    --node-accent: rgb(190, 205, 240);
+    --node-ready: rgb(255, 214, 110);
+}
 
-/* Where the node stands for the player. */
+.node--core { background-color: rgb(52, 54, 72); --node-accent: rgb(210, 216, 240); }
+.node--gravity { background-color: rgb(40, 34, 78); --node-accent: rgb(150, 130, 255); }
+.node--mass { background-color: rgb(74, 42, 34); --node-accent: rgb(255, 140, 100); }
+.node--orbit { background-color: rgb(70, 60, 26); --node-accent: rgb(250, 210, 90); }
+.node--time { background-color: rgb(24, 58, 70); --node-accent: rgb(90, 210, 245); }
+.node--cosmos { background-color: rgb(30, 62, 44); --node-accent: rgb(110, 225, 150); }
+.node--abilities { background-color: rgb(68, 32, 60); --node-accent: rgb(245, 120, 215); }
+
+/* A bridge between two branches, and a node that counts another branch's levels. */
+.node--bridge {
+    border-radius: 34px;
+    border-width: 4px;
+    background-color: rgb(46, 48, 66);
+}
+
+.node--resonance {
+    border-width: 2px;
+    background-color: rgb(30, 34, 58);
+}
+
+/* Where the node stands for the player. A node too far off to know is a dim point. */
 .node--hidden {
-    opacity: 0.22;
-    background-color: rgb(20, 24, 40);
+    opacity: 0.4;
+    scale: 0.18 0.18;
+    background-color: rgb(150, 165, 205);
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .node--revealed {

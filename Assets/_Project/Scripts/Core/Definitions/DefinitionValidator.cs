@@ -230,6 +230,16 @@ namespace IncrementalGalaxy.Core.Definitions
                     }
                 }
 
+                if (node.NeedsEveryParent && node.Requires.Count < 2)
+                {
+                    errors.Add($"Skill node '{node.Id}' is a bridge, so it needs two nodes to hang from.");
+                }
+
+                if (node.ScalesWith.HasValue && (node.ScalesWith.Value == node.Branch || !HasNodeIn(nodes, node.ScalesWith.Value)))
+                {
+                    errors.Add($"Skill node '{node.Id}' counts the levels of a branch that is its own, or that has no nodes.");
+                }
+
                 if (node.Currency == CurrencyType.Elements)
                 {
                     for (int level = 0; level < node.MaxLevel; level++)
@@ -260,6 +270,19 @@ namespace IncrementalGalaxy.Core.Definitions
             }
         }
 
+        private static bool HasNodeIn(IReadOnlyList<SkillNodeDef> nodes, SkillBranch branch)
+        {
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i].Branch == branch)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static void ValidateReachability(GameDefinition definition, List<string> errors)
         {
             IReadOnlyList<SkillNodeDef> nodes = definition.Tree.Nodes;
@@ -275,12 +298,15 @@ namespace IncrementalGalaxy.Core.Definitions
                         continue;
                     }
 
-                    bool open = node.Requires.Count == 0;
-                    for (int i = 0; i < node.Requires.Count && !open; i++)
+                    // A bridge opens with every node it hangs from, any other node with one of them.
+                    int parentsReached = 0;
+                    for (int i = 0; i < node.Requires.Count; i++)
                     {
-                        open = reached.Contains(node.Requires[i]);
+                        parentsReached += reached.Contains(node.Requires[i]) ? 1 : 0;
                     }
 
+                    bool open = node.Requires.Count == 0
+                        || (node.NeedsEveryParent ? parentsReached == node.Requires.Count : parentsReached > 0);
                     if (open)
                     {
                         reached.Add(node.Id);

@@ -275,19 +275,41 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             bodies.Vel[index] += normal * (impulse / bodyMass);
             ctx.Events.Add(new BounceEvent(player.Position + normal, closing));
 
-            Vec2 impact = player.Position + normal;
+            // A dash breaks a rival apart completely. Otherwise what breaks off follows the
+            // energy of the impact: a nudge knocks crumbs off, and a charge takes most of the
+            // rival (ADR 0014). The player's own mass is 1.
+            float share = 0f;
             if (player.IsDashing)
             {
-                // A dash breaks a rival apart completely.
-                Fragments.ChipAtImpact(ctx, index, 1f, impact, normal, closing);
+                share = 1f;
             }
             else if (closing >= tuning.ShatterSpeed)
             {
-                // What breaks off follows the energy of the impact: a nudge knocks crumbs off,
-                // and a charge takes most of the rival (ADR 0014). The player's own mass is 1.
-                float broken = ImpactModel.BrokenMass(1f, bodyMass, closing, tuning.ImpactShatterSpeed);
-                Fragments.ChipAtImpact(ctx, index, broken / bodyMass, impact, normal, closing);
+                share = ImpactModel.BrokenMass(1f, bodyMass, closing, tuning.ImpactShatterSpeed) / bodyMass;
             }
+
+            if (share > 0f)
+            {
+                Vec2 impact = player.Position + normal;
+                Fragments.ChipAtImpact(ctx, index, share, impact, normal, closing);
+                PaySalvage(ctx, impact, MathF.Min(share, 1f) * radius * radius);
+            }
+        }
+
+        /// <summary>
+        /// Pays stardust for what the player's own impact broke off a rival, once the tree has
+        /// bought that (ADR 0015). The pieces are still there to absorb: this comes on top.
+        /// </summary>
+        private static void PaySalvage(SimContext ctx, Vec2 impact, float brokenArea)
+        {
+            if (ctx.Stats.SalvageSeconds <= 0f || brokenArea <= 0f)
+            {
+                return;
+            }
+
+            double amount = ctx.Tuning.BaseOrbitValue * ctx.EconomyScale * ctx.Stats.SalvageSeconds * brokenArea * ctx.Stats.StardustGain;
+            ctx.State.StardustEarned += amount;
+            ctx.Events.Add(new IncomeEvent(impact, amount, IncomeSource.Salvage));
         }
 
         private static void HitHazard(SimContext ctx, int index, Vec2 offset, float distance)

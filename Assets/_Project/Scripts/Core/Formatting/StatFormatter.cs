@@ -80,6 +80,8 @@ namespace IncrementalGalaxy.Core.Formatting
             entries[(int)StatId.CometTimeBonus] = new Entry("Time from a comet", Unit.Seconds);
             entries[(int)StatId.HazardPull] = new Entry("Pull of bigger bodies on you", Unit.Percent);
             entries[(int)StatId.MoonDepth] = new Entry("Levels of moons around your bodies", Unit.Count);
+            entries[(int)StatId.SalvageSeconds] = new Entry("Stardust for breaking a rival, as seconds of an orbiter's income", Unit.Seconds);
+            entries[(int)StatId.EvolveTimePerOrbiter] = new Entry("Time back at each evolution, for each body in orbit", Unit.Seconds);
             return entries;
         }
 

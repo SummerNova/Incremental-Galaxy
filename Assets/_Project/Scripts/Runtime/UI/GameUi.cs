@@ -27,6 +27,7 @@ namespace IncrementalGalaxy.Runtime.UI
             Victory = new VictoryView();
             Pause = new PauseView();
             Settings = new SettingsView();
+            Guide = new GuideView();
             Tutorial = new TutorialView();
             Dialog = new ConfirmDialog();
 
@@ -40,6 +41,7 @@ namespace IncrementalGalaxy.Runtime.UI
             root.Add(Victory);
             root.Add(Pause);
             root.Add(Settings);
+            root.Add(Guide);
             root.Add(Tutorial);
             root.Add(Dialog);
         }
@@ -63,6 +65,8 @@ namespace IncrementalGalaxy.Runtime.UI
         public PauseView Pause { get; }
 
         public SettingsView Settings { get; }
+
+        public GuideView Guide { get; }
 
         public TutorialView Tutorial { get; }
 

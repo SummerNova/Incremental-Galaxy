@@ -98,7 +98,9 @@ namespace IncrementalGalaxy.Runtime.Bootstrap
             HudPresenter hud = new HudPresenter(ui.Hud, ui.Floating, _config, _cameraRig.Camera, _hints, settings);
             PlayerProfiles profiles = new PlayerProfiles(definition, saves, time, log);
 
-            _flow = new GameFlow(definition, ui, _input, _runs, world, profiles, settings, hud, _treePresenter, _settingsPresenter, _tutorials, time);
+            GuidePresenter guide = new GuidePresenter(ui.Guide, _hints);
+
+            _flow = new GameFlow(definition, ui, _input, _runs, world, profiles, settings, hud, _treePresenter, _settingsPresenter, _tutorials, guide, time);
             _flow.Start();
         }
 

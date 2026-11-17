@@ -19,7 +19,7 @@ namespace IncrementalGalaxy.Runtime.App
     /// Keeps the HUD in step with the run: the clock, the stage, earnings and abilities, plus
     /// the short messages that teach the game as things first happen. Play is never stopped
     /// for a lesson: each rule gets one short line the first time it matters, chosen by the
-    /// <see cref="RunTutor"/>.
+    /// <see cref="RunTutor"/>, and can be read again in the guide.
     /// </summary>
     public sealed class HudPresenter
     {

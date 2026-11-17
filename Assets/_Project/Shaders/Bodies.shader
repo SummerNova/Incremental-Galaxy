@@ -48,6 +48,7 @@ Shader "IncrementalGalaxy/Bodies"
                 nointerpolation float4 colorA : TEXCOORD1;
                 nointerpolation float4 colorB : TEXCOORD2;
                 nointerpolation float4 data : TEXCOORD3;
+                nointerpolation float extent : TEXCOORD4;
             };
 
             static const float2 Corners[6] =
@@ -72,6 +73,7 @@ Shader "IncrementalGalaxy/Bodies"
                 output.colorA = body.colorA;
                 output.colorB = body.colorB;
                 output.data = float4(body.look, body.seed, body.param, body.alpha);
+                output.extent = body.extent;
                 return output;
             }
 
@@ -112,6 +114,13 @@ Shader "IncrementalGalaxy/Bodies"
             {
                 float soft = max(fwidth(distance), 0.0001) * 1.2;
                 return smoothstep(radius + soft, radius - soft, distance);
+            }
+
+            // 1 near a body, falling to 0 at the edge of the square it is drawn on. A glow that
+            // reaches past the body is multiplied by this, so it never ends in a straight line.
+            float EdgeFade(float distance, float extent)
+            {
+                return smoothstep(extent, lerp(1.0, extent, 0.6), distance);
             }
 
             // Lights a flat disc as if it were a ball.
@@ -205,7 +214,7 @@ Shader "IncrementalGalaxy/Bodies"
                 return result;
             }
 
-            float4 Star(float2 local, float distance, float seed, float3 colorA, float3 colorB)
+            float4 Star(float2 local, float distance, float seed, float3 colorA, float3 colorB, float extent)
             {
                 float mask = Disc(distance, 1.0);
                 float granules = Fbm(local * 4.2 + seed * 11.0 + _GameTime * 0.12);
@@ -215,11 +224,11 @@ Shader "IncrementalGalaxy/Bodies"
                 // The corona flickers a little with the angle and time.
                 float2 direction = local / max(distance, 0.0001);
                 float flicker = 0.75 + 0.25 * Noise(direction * 3.0 + _GameTime * 0.5 + seed * 7.0);
-                float corona = exp(-max(distance - 1.0, 0.0) * 3.4) * flicker * (1.0 - mask);
+                float corona = exp(-max(distance - 1.0, 0.0) * 3.4) * flicker * (1.0 - mask) * EdgeFade(distance, extent);
                 return float4(surface * mask + colorA * corona * 0.9, saturate(mask + corona * 0.35));
             }
 
-            float4 NeutronStar(float2 local, float distance, float seed, float3 colorA, float3 colorB)
+            float4 NeutronStar(float2 local, float distance, float seed, float3 colorA, float3 colorB, float extent)
             {
                 float mask = Disc(distance, 1.0);
                 float3 core = lerp(colorA, colorB, saturate(1.2 - distance));
@@ -227,13 +236,14 @@ Shader "IncrementalGalaxy/Bodies"
                 // Two opposite beams that sweep round, like a pulsar.
                 float axis = _GameTime * 3.6 + seed * 6.283;
                 float angle = atan2(local.y, local.x);
-                float beam = exp(-abs(sin(angle - axis)) * 16.0) * exp(-max(distance - 1.0, 0.0) * 0.85) * (1.0 - mask);
-                float halo = exp(-max(distance - 1.0, 0.0) * 2.6) * (1.0 - mask);
+                float fade = (1.0 - mask) * EdgeFade(distance, extent);
+                float beam = exp(-abs(sin(angle - axis)) * 16.0) * exp(-max(distance - 1.0, 0.0) * 0.85) * fade;
+                float halo = exp(-max(distance - 1.0, 0.0) * 2.6) * fade;
                 float3 light = colorB * beam * 1.2 + colorA * halo * 0.8;
                 return float4(core * mask + light, saturate(mask + (beam + halo) * 0.35));
             }
 
-            float4 BlackHole(float2 local, float distance, float seed, float3 colorA, float3 colorB)
+            float4 BlackHole(float2 local, float distance, float seed, float3 colorA, float3 colorB, float extent)
             {
                 // A dark centre, a thin bright ring of trapped light, then the glowing disc of infalling matter.
                 float horizon = Disc(distance, 0.5);
@@ -248,21 +258,22 @@ Shader "IncrementalGalaxy/Bodies"
                 // The side spinning toward the viewer looks brighter.
                 float doppler = 1.0 + 0.45 * direction.x;
                 float3 discColor = lerp(colorA, colorB, streaks) * disc * (0.55 + 0.9 * streaks) * doppler;
-                float glow = exp(-max(distance - 1.0, 0.0) * 4.0) * step(1.0, distance) * 0.35;
+                float glow = exp(-max(distance - 1.0, 0.0) * 4.0) * step(1.0, distance) * 0.35 * EdgeFade(distance, extent);
 
                 float3 color = (discColor + colorB * photonRing * 1.3 + colorA * glow) * (1.0 - horizon);
                 float alpha = saturate(horizon + disc * 0.92 + photonRing + glow * 0.4);
                 return float4(color, alpha);
             }
 
-            float4 Comet(float2 local, float distance, float tailAngle, float3 colorA, float3 colorB)
+            float4 Comet(float2 local, float distance, float tailAngle, float3 colorA, float3 colorB, float extent)
             {
                 float head = Disc(distance, 1.0);
                 float2 tail = float2(cos(tailAngle), sin(tailAngle));
                 float along = dot(local, tail);
                 float across = dot(local, float2(-tail.y, tail.x));
-                float tailGlow = step(0.0, along) * exp(-across * across * (2.2 + along * 0.25)) * exp(-along * 0.42);
-                float halo = exp(-max(distance - 1.0, 0.0) * 3.0) * (1.0 - head);
+                float fade = EdgeFade(distance, extent);
+                float tailGlow = step(0.0, along) * exp(-across * across * (2.2 + along * 0.25)) * exp(-along * 0.42) * fade;
+                float halo = exp(-max(distance - 1.0, 0.0) * 3.0) * (1.0 - head) * fade;
                 float3 color = colorA * head + colorB * (tailGlow * (1.0 - head) + halo * 0.6);
                 return float4(color, saturate(head + (tailGlow + halo) * 0.35));
             }
@@ -323,10 +334,10 @@ Shader "IncrementalGalaxy/Bodies"
                 else if (look < 1.5) { result = RoundWorld(input.local, distance, seed, colorA, colorB, 0.0); }
                 else if (look < 2.5) { result = Planet(input.local, distance, seed, colorA, colorB, param); }
                 else if (look < 3.5) { result = GasGiant(input.local, distance, seed, colorA, colorB, 0.0); }
-                else if (look < 4.5) { result = Star(input.local, distance, seed, colorA, colorB); }
-                else if (look < 5.5) { result = NeutronStar(input.local, distance, seed, colorA, colorB); }
-                else if (look < 6.5) { result = BlackHole(input.local, distance, seed, colorA, colorB); }
-                else if (look < 7.5) { result = Comet(input.local, distance, param, colorA, colorB); }
+                else if (look < 4.5) { result = Star(input.local, distance, seed, colorA, colorB, input.extent); }
+                else if (look < 5.5) { result = NeutronStar(input.local, distance, seed, colorA, colorB, input.extent); }
+                else if (look < 6.5) { result = BlackHole(input.local, distance, seed, colorA, colorB, input.extent); }
+                else if (look < 7.5) { result = Comet(input.local, distance, param, colorA, colorB, input.extent); }
                 else if (look < 8.5) { result = Dust(distance, seed, colorA, param); }
                 else if (look < 9.5) { result = RoundWorld(input.local, distance, seed, colorA, colorB, 1.0); }
                 else if (look < 10.5) { result = Rock(input.local, distance, seed, colorA, colorB, 1.0, param); }

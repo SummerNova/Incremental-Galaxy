@@ -29,7 +29,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             }
 
             ParticleSystem.EmitParams emit = default;
-            emit.startColor = color;
+            emit.startColor = AsBodiesShowIt(color);
             emit.startSize = size;
             emit.startLifetime = lifetime;
             for (int i = 0; i < scaled; i++)
@@ -55,7 +55,7 @@ namespace IncrementalGalaxy.Runtime.Rendering
             float baseAngle = Mathf.Atan2(direction.y, direction.x);
             float spread = spreadDegrees * Mathf.Deg2Rad;
             ParticleSystem.EmitParams emit = default;
-            emit.startColor = color;
+            emit.startColor = AsBodiesShowIt(color);
             emit.startSize = size;
             emit.startLifetime = lifetime;
             emit.position = position;
@@ -70,6 +70,17 @@ namespace IncrementalGalaxy.Runtime.Rendering
         public void Clear()
         {
             _particles.Clear();
+        }
+
+        /// <summary>
+        /// The colour to give a particle so that it shows as a body of that colour does. The
+        /// body shader uses a colour as it is. The particle system takes it for a display
+        /// colour and darkens it on the way to the screen, which left the dust off a pale rock
+        /// looking like soot. Giving it the brightened colour undoes that.
+        /// </summary>
+        private static Color32 AsBodiesShowIt(Color color)
+        {
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? color.gamma : color;
         }
 
 #if UNITY_EDITOR

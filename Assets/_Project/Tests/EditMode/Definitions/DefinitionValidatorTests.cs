@@ -25,6 +25,19 @@ namespace IncrementalGalaxy.Tests.EditMode.Definitions
         }
 
         [Test]
+        public void Validate_BodiesWithNoToughness_AreReported()
+        {
+            AssertHasError(TestGame.Create(tuning: new SimTuning { ImpactShatterSpeed = 0f }), "impact shatter speed");
+        }
+
+        [TestCase(0f)]
+        [TestCase(1.5f)]
+        public void Validate_PiecesThatDoNotGetSmaller_AreReported(float falloff)
+        {
+            AssertHasError(TestGame.Create(tuning: new SimTuning { FragmentSizeFalloff = falloff }), "fragment size falloff");
+        }
+
+        [Test]
         public void Validate_ANodeNobodyCanReach_IsReported()
         {
             SkillTreeDef tree = new SkillTreeDef(new[]

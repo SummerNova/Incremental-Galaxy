@@ -34,9 +34,24 @@ namespace IncrementalGalaxy.Core.Definitions
             }
 
             ValidateStats(definition, errors);
+            ValidateImpacts(definition.Tuning, errors);
             ValidateStages(definition, errors);
             ValidateTree(definition, errors);
             return errors;
+        }
+
+        /// <summary>The impact rule divides by the toughness, and a break needs pieces that get smaller, not bigger.</summary>
+        private static void ValidateImpacts(SimTuning tuning, List<string> errors)
+        {
+            if (tuning.ImpactShatterSpeed <= 0f)
+            {
+                errors.Add("The impact shatter speed must be above zero, or every touch shatters.");
+            }
+
+            if (tuning.FragmentSizeFalloff <= 0f || tuning.FragmentSizeFalloff > 1f)
+            {
+                errors.Add("The fragment size falloff must be above 0 and at most 1.");
+            }
         }
 
         private static void ValidateStats(GameDefinition definition, List<string> errors)

@@ -13,6 +13,7 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
     {
         /// <summary>Guards against a body type with no density.</summary>
         private const float MinDensity = 0.01f;
+        private const float MinDirection = 0.0001f;
 
         /// <summary>
         /// How risky absorbing a body of this radius by touch is: 0 at the safe size or below,
@@ -31,11 +32,12 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
         }
 
         /// <summary>
-        /// Takes a fraction of the player's mass off in a collision. The lost mass sprays out from
-        /// the point of impact to both sides, across the line of the hit ("normal"). Returns the
-        /// fraction actually lost, which is less when the player is close to the start of its stage.
+        /// Takes a fraction of the player's mass off in a collision in which the two bodies met
+        /// at "speed". The lost mass sprays out from the point of impact to both sides, across
+        /// the line of the hit ("normal"). Returns the fraction actually lost, which is less
+        /// when the player is close to the start of its stage.
         /// </summary>
-        public static double Lose(SimContext ctx, double fraction, Vec2 impact, Vec2 normal)
+        public static double Lose(SimContext ctx, double fraction, Vec2 impact, Vec2 normal, float speed)
         {
             PlayerState player = ctx.Player;
             if (fraction <= 0d || player.Mass <= 0d)
@@ -62,7 +64,11 @@ namespace IncrementalGalaxy.Core.Simulation.Systems
             BodyTypeDef typeDef = ctx.Definition.BodyTypes[type];
             float area = (float)(lost / Math.Max(MinDensity, typeDef.Density));
             Fragments.EjectSideways(ctx, impact, player.Velocity, area, type, normal, true);
-            ctx.Events.Add(new ShatterEvent(impact, 1f, type, new Vec2(-normal.Y, normal.X), false));
+
+            // The way out of the player where it was struck: the impact sits on its surface.
+            Vec2 outward = impact - player.Position;
+            outward = outward.LengthSquared > MinDirection ? outward.Normalized : Vec2.Right;
+            ctx.Events.Add(new ShatterEvent(impact, 1f, type, outward, false, ShatterKind.Impact, speed, area));
             return lost;
         }
     }

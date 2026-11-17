@@ -2,6 +2,7 @@ using System;
 using IncrementalGalaxy.Core.Common;
 using IncrementalGalaxy.Core.Definitions;
 using IncrementalGalaxy.Core.Simulation;
+using IncrementalGalaxy.Core.Simulation.Impacts;
 using IncrementalGalaxy.Core.Simulation.Systems;
 using IncrementalGalaxy.Core.Stats;
 using IncrementalGalaxy.Tests.EditMode.Support;
@@ -204,36 +205,43 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         }
 
         [Test]
-        public void Ram_SmallMoonOnARival_BreaksOffItsOwnMassAndNoMore()
+        public void Ram_MoonOnARival_BreaksOffWhatTheImpactRuleGives()
         {
-            // The moon weighs a ninth of the rival: 0.09 against 0.81.
+            // The moon weighs a ninth of the rival, 0.09 against 0.81, and meets it at its orbital speed.
             SimTuning tuning = Empty();
             tuning.RamSpeed = 3f;
-            tuning.RamChipShare = 1f;
             RunSimulation run = OneMoonAtRest(tuning);
+            int moon = TestGame.TheOnly(run, BodyPhase.Orbiting);
+            float speed = run.Bodies.Velocities[moon].Length;
             PutInItsWay(run, RivalRadius);
 
             TestGame.Tick(run, 1);
 
-            float left = MathF.Sqrt((RivalRadius * RivalRadius) - (MoonRadius * MoonRadius));
-            Assert.That(run.Bodies.Radii[TheBiggestBody(run)], Is.EqualTo(left).Within(Tolerance));
+            float broken = ImpactModel.BrokenMass(MoonRadius * MoonRadius, RivalRadius * RivalRadius, speed, tuning.ImpactShatterSpeed);
+            float left = MathF.Sqrt((RivalRadius * RivalRadius) - broken);
+            Assert.That(broken, Is.GreaterThan(0.03f), "A real piece, not a crumb.");
+            Assert.That(run.Bodies.Radii[TheBiggestBody(run)], Is.EqualTo(left).Within(0.005f));
         }
 
         [Test]
-        public void Ram_HeavyShare_NeverBreaksOffMoreThanANormalChip()
+        public void Ram_FasterMoon_BreaksOffMore()
         {
-            // Ten times the moon's mass would be more than the whole rival. A chip is 40% of it.
             SimTuning tuning = Empty();
             tuning.RamSpeed = 3f;
-            tuning.RamChipShare = 10f;
-            tuning.ChipFraction = 0.4f;
-            RunSimulation run = OneMoonAtRest(tuning);
-            PutInItsWay(run, RivalRadius);
+            RunSimulation slow = OneMoonAtRest(tuning);
+            RunSimulation fast = OneMoonAtRest(tuning);
+            PutInItsWay(slow, RivalRadius);
 
-            TestGame.Tick(run, 1);
+            // The same meeting with three more radii a second from the player's own flight.
+            int moon = TestGame.TheOnly(fast, BodyPhase.Orbiting);
+            Vec2 along = (fast.Bodies.Velocities[moon] - fast.Player.Velocity).Normalized;
+            fast.Player.Velocity = along * 3f;
+            PutInItsWay(fast, RivalRadius);
 
-            float left = RivalRadius * MathF.Sqrt(1f - 0.4f);
-            Assert.That(run.Bodies.Radii[TheBiggestBody(run)], Is.EqualTo(left).Within(Tolerance));
+            TestGame.Tick(slow, 1);
+            TestGame.Tick(fast, 1, new PlayerIntent(along, Vec2.Zero, false, false, false));
+
+            Assert.That(fast.Bodies.Radii[TheBiggestBody(fast)], Is.LessThan(slow.Bodies.Radii[TheBiggestBody(slow)] - 0.01f), "A harder ram takes more off the rival.");
         }
 
         [Test]
@@ -241,9 +249,9 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
         {
             RunSimulation run = TestGame.NewRun(TestGame.Create());
 
-            // Four pieces of 0.09 in all are 0.15 each. Four of 0.003 would be 0.027, under the smallest body there is.
+            // The smallest body there is has a radius of 0.035, which is an area of 0.0012.
             Assert.That(Fragments.CanBreakOff(run.Context, 0.09f), Is.True);
-            Assert.That(Fragments.CanBreakOff(run.Context, 0.003f), Is.False, "A speck that rams a rival breaks nothing off it.");
+            Assert.That(Fragments.CanBreakOff(run.Context, 0.001f), Is.False, "A speck that rams a rival breaks nothing off it.");
         }
 
         [Test]
@@ -574,6 +582,35 @@ namespace IncrementalGalaxy.Tests.EditMode.Simulation
             Vec2 fromThief = (run.Player.Position - run.Bodies.Positions[thief]).Normalized;
             run.Player.Position = run.Bodies.Positions[thief] + (fromThief * (BiggerRadius + 5f));
             Assert.That(new AutoPilot().Decide(run).Shockwave, Is.True);
+        }
+
+        [Test]
+        public void AutoPilot_ThatRams_ChargesARivalInSightWhereTheOthersDoNot()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), features: new[] { FeatureId.Dash });
+            TestGame.AddBody(run, 3.5f, 0f, RivalRadius);
+            TestGame.AddBody(run, 0f, 3f, 0.2f);
+
+            PlayerIntent ramming = new AutoPilot(ramsRivals: true).Decide(run);
+            PlayerIntent careless = new AutoPilot(avoidsDanger: false).Decide(run);
+
+            Assert.That(ramming.Move.X, Is.GreaterThan(0.9f), "Straight at the rival.");
+            Assert.That(ramming.Dash, Is.True, "From this close it dashes, which shatters a rival whatever the speed.");
+            Assert.That(careless.Move.Y, Is.GreaterThan(0.9f), "The others go for the loose matter.");
+            Assert.That(careless.Dash, Is.False);
+        }
+
+        [Test]
+        public void AutoPilot_ThatRams_LeavesARivalOutOfSightAlone()
+        {
+            RunSimulation run = TestGame.NewRun(TestGame.Create(), features: new[] { FeatureId.Dash });
+            TestGame.AddBody(run, 12f, 0f, RivalRadius);
+            TestGame.AddBody(run, 0f, 3f, 0.2f);
+
+            PlayerIntent ramming = new AutoPilot(ramsRivals: true).Decide(run);
+
+            Assert.That(ramming.Move.Y, Is.GreaterThan(0.9f));
+            Assert.That(ramming.Dash, Is.False);
         }
 
         [Test]

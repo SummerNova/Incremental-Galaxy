@@ -48,7 +48,7 @@ namespace IncrementalGalaxy.Editor.Content
         private const float GrowthCostPerStage = 4.5f;
 
         /// <summary>The same step for the later stages, which start after <see cref="EarlyStages"/> steps.</summary>
-        private const float LateGrowthCostPerStage = 3.2f;
+        private const float LateGrowthCostPerStage = 3.7f;
 
         /// <summary>How many steps up from the first stage use the early growth cost.</summary>
         private const int EarlyStages = 2;

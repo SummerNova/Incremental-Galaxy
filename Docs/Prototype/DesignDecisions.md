@@ -625,3 +625,69 @@ Not checked:
 - **"No room"** never came up as a line in a played run. Its moment lasts 1.5 s and has to fall in a quiet stretch. Tests cover the rule.
 - The arrow keys in the guide. The editor ran behind other windows, where it drops keyboard input, so the controller's D-pad was used.
 - The guide at other screen shapes than 16:9.
+
+# Final pass, 18 Nov 2026 (placeholder design)
+
+The last pass sets the game's length again with everything in, tries to give the last stage more to do, finds out what a resting system loses, and measures every target of `Playtest-2026-11-17.md` one more time. Everything here is placeholder until the vault covers it.
+
+## Decisions
+| What | Was | Now | Why |
+|---|---|---|---|
+| Growth cost of the later stages | 3.2 times the stage before | 3.7 times | The tree pass's bridges and resonances made the game two runs short on two of three seeds: 15, 13 and 13 runs. Growth cost is the vault's dial for length ([[Progression Design]], the dials). At 3.5 every seed won in 14 runs and 38 minutes. At 3.7 they win in 16, 15 and 15, which is the vault's 15 to 16. The first three stages are untouched, so the first run and the second are as they were. |
+| The time it takes | 34 to 41 minutes | 42 to 48 minutes for the simulator's pilot | Longer than the vault's "about 40". The vault's own open question asks whether an hour for a person is too short, so I kept the run count and let the time run a little long. Design question 45. |
+
+## Tried and dropped: a bigger galaxy
+The last stage is over quickly: on the late-game save with a pilot it lasted 17 s, from 37 stars to 304, after 45 s spent as a black hole. To make it last, I gave the disc twenty stars to a slot and a target of 2,000 where it has ten and 1,000.
+
+It can't be won that way. The disc filled to 316 stars in ten seconds and had only reached 348 after ninety, with "no room" beside its count. Its sixteen lanes were full. So the galaxy's size is bounded by its lanes and not by its slots, and a longer last stage needs a design of its own, not a number. Both values are back where they were. Design question 28 has the measurements and a suggestion.
+
+## What a resting system loses
+The danger pass found a resting system losing bodies with nothing taken, and could only guess why. Traced step by step now, on three profiles, for 20 s of rest after 25 to 30 s of gathering. Each body that left the system was looked up in the step it left.
+
+| Profile | Bodies | First 12 s of rest | The next 8 s |
+|---|---|---|---|
+| 8 runs, Rocky Planet | 25 to 27 | 4 merged inside the system in the first 4 s, 5 joined. Then none | None |
+| 13 runs, Star | 61 to 73 | 30 merged inside the system, 7 fell into the player, 4 were set free. 4 were taken, 11 bodies with their moons, and 4 came back. The player's mass grew fifteen-fold in those seconds, from matter still feeding in | 2 merged, then none |
+| Whole tree, Neutron Star | 84 to 113 | 41 merged inside the system, 2 fell into the player, 21 were carried off | None merged. 24 were carried off, 2 fell into the player |
+
+- **A system settles, and then it holds.** What a system loses at rest it loses in the seconds after heavy gathering, while the matter the player has swallowed is still feeding in and the system is being re-sorted round a growing body. Bodies merge with their neighbours. Once that is over a resting system loses nothing. That is the Orrery pass's merging at work, and not a leak.
+- **Sitting still is not safe late on.** With the whole tree, rivals took about 7 bodies every 4 s from a system of about 100 whose player did not move, and about 5 came back by themselves. No bigger body hit the player. That is the danger rule doing what it says, to a player who does nothing about it. Whether a finished tree should make a resting system safe is design question 46.
+
+## Where the game stands
+Against the targets of `Playtest-2026-11-17.md`. "At the start" is that study, made before the first pass. "Now" is the feel probe, the step timer and the playthrough simulator on this pass as merged (`Logs/feel.txt`, `Logs/timing.txt`, `Logs/balance.txt`).
+
+| Target | At the start | Now |
+|---|---|---|
+| Moons lost in 8 s at rest, nothing dangerous near: 0 | 10 (mid game), 197 (late) | 0 for a new player and mid game, in every rest of the probe. Late on, 0 once the system has settled, see above |
+| Moons lost while cruising, weaving and circling in open space: 0 | 3 to 25 in each part | 0 where the flight met nothing: a new player and a mid-game player weaving, and the whole tree weaving and circling. The probe flies these blind. Where it ran into rivals or bigger bodies it lost 2 to 42, of which 2 to 27 were carried off |
+| A careful pilot loses under a third as many as a careless one | the same (156 against 162) | Mid game 33 against 112. Late 34 against 192. Carried off: 0 against 61, and 9 against 112 |
+| Orbit's reach over the view's half height: 0.3 to 0.6 | 0.45 to 1.4 | 0.28 to 0.49 across all four profiles |
+| Bodies off screen: 0% | up to 28% | 0% in every part of every profile |
+| Lopsidedness at rest: under 0.15 | 0.1 to 0.8 | 0.05 to 0.11 mid game. 0.04 to 0.21 for a new player, who has 2 to 5 bodies. 0.07 to 0.26 late on, where bodies are being carried off, and as a black hole, whose orbits share one long axis by design |
+| Radial swing at rest: under 0.03, or the stage's own shape | 0.04 to 0.17 | 0.01 to 0.03 for a new player. 0.02 to 0.09 mid game once settled, 0.20 in the 8 s after gathering. 0.05 to 0.17 late on. 0.08 to 0.16 as a black hole, whose ellipses are 0.15 by design |
+| Swing while moving shows, and settles | 0.11 to 0.24, never settled | 0.02 to 0.16 |
+| A turn of the inner ring: 3 to 10 s | 12 to 30 s late on | 2.6 s for a new player's one ring, a little quicker than the target. 5.3 s mid game, 8.9 s late on |
+| Evolutions in the first 2 s of a run: 0 | 2 with the whole tree | 0. The first comes at 5.0 s |
+| Shortest stage with the whole tree: 4 s or more | 0 s | 4.9 s (5.0, 9.9, 14.8, 19.9, 25.1, 30.3) |
+| Time of one step in the heaviest scene | 13.3 ms | 4.3 ms, with 1,832 bodies on average. A frame has 16.7 ms |
+
+**The playthrough,** on the three seeds: 16, 15 and 15 runs, and 48, 42 and 44 minutes. The vault asks for 15 to 16 runs and about 40 minutes. The tree is bought to 167 or 168 of its 169 levels at the win. The first run lasts 66 s, reaches Dwarf Planet at 29 s and buys 7 levels.
+
+| Stage first reached | Run, on the three seeds | The vault's pacing table |
+|---|---|---|
+| Dwarf Planet | 1 | 1 |
+| Rocky Planet | 2 | 2 |
+| Gas Giant | 6 to 7 | 7 |
+| Star | 8 to 9 | 10 |
+| Neutron Star | 11 to 12 | 12 |
+| Black Hole | 13 to 14 | 14 |
+| Supermassive Black Hole | 15 to 16 | 14 |
+
+**What is still not right.**
+- **The last stage is short**: 15 s in the simulator's winning run, 13 s with the whole tree, 17 s on the late-game save. The win comes in the run that first reaches the stage, where the vault has a run or two between them. Design question 28.
+- **The middle of the tree is a long stay at one stage.** The simulator's pilot is a Rocky Planet from its second run to its sixth.
+- **Late runs spend their length in the last two stages.** With 13 runs of upgrades the first five stages take 7 s each, which is the feeding rate's floor, and the Neutron Star and Black Hole stages take 80 to 130 s each. Design question 23.
+- **The higher cost falls on the Black Hole stage.** Played on the late-game save with these numbers: stages three to six came 6.3 s apart, the Black Hole stage took 150 s where it had taken 45, the galaxy 15 s, and the run was won with 39 s on the clock. The run count is the vault's, but two and a half minutes in one stage is a long time to look at the same sky.
+- The remaining items of earlier passes stand: stars glow enough to wash out a ring of them, the gas giant's plume is hard to see, and ramming pays only with Salvage bought.
+
+**Not checked.** No person has played any of this. Every number above is from a pilot or a simulator, and every look from frames I read.

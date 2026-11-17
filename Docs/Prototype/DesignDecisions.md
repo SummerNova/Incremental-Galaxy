@@ -440,3 +440,32 @@ What the frames show that is not fixed:
 - Before the colour fix, every particle in the game showed as a dark speck. They are pale now, and still small: at the width of a late-stage view a spray of dust is a few pixels.
 - The gas giant's plume is hard to see against the giant.
 - The frames can't show shake or the freeze. Those are covered by tests of the rule that sets them, and not by eye.
+
+# Tree pass, 17 Nov 2026 (placeholder design)
+
+The designer asked for "much better UX to understand what each upgrade is doing, and how to use it", and for "a much more pretty skill tree, with more interesting and entangled progression". The evidence is in `Research/Genre-Study.md`, Q6 (skill trees) and Q7 (upgrade screens). Everything here is placeholder until the vault covers it, and nothing goes in the vault.
+
+## Part 1: what an upgrade does, and how to use it
+
+### What was wrong
+- The card for a node held its name, one sentence such as "+15% pull strength per level", and its price. Nothing said what the player has now, what the level would make it, or what "pull strength" does in a run.
+- The tree said nothing about where a branch leads. Three players of comparable games wrote that they did not understand where the tree was heading (Genre Q7: Astro Prospector, Drifter Star).
+- An ability's node did not say which key uses it. A separate card says so once, when it is bought.
+
+### Decisions
+| What | Was | Now | Why |
+|---|---|---|---|
+| The numbers | "+0.3 reach per level" | The same sentence, and under it the stat as a run starts with it now and with the next level: "Pull reach 3.8 radii → 4.1 radii" | "Before and after on every node" (Genre Q7: Path of Exile 2 shows how a node would change the character before it is bought). Recognition over recall, and show the system's status (Nielsen, same section): the player should not have to add up what they own. |
+| Numbers that mean nothing alone | - | Written as a share of what the stat starts at: a pull of 13.8 reads "115%" | "Use the user's own words" (Nielsen). Only the designer knows that the pull starts at 12. |
+| Which numbers | - | The stats a run starts with, with the tree applied. Stage traits are left out, and the card says so in its heading: "at the start of a run" | The traits come and go within a run, so a number that included them would be true at one stage only. |
+| How it is used | Not said | One line under "IN A RUN", for every node: what to press, or what to look for. Abilities name the player's own keys: "Press Space while moving. It shatters any rival you hit." | Players list upgrades they can't see at work (Genre Q7: Nodebuster). The line points at the mark the game already draws: the faint circle is the reach, a red ring is a bigger body, a ring in the player's colour is a taken body. The keys follow the device and any rebinding, as the first-session lines do. |
+| Levels | "2/5" inside the node | The same, and a row of marks on the card, lit for the levels owned | Status at a glance. |
+| Why it can't be bought | One line | The same line, in grey. The line turns gold only when the node can be bought now | The colour says "ready" before the words are read. |
+| Where it leads | Not said | "Leads to Stronger Pull, Steady Course." Nodes the player can't see yet read "something not yet revealed" | The direction of the tree is not understood early (Genre Q7). The vault keeps far nodes as silhouettes, so their names stay hidden. |
+| The branch | Colour only | Named on the card, with "milestone" for the nodes bought with elements | Colour alone is not a label. |
+
+The how-to lines are up to thirteen words, over the vault's eight for a first-session line. They are read on a paused screen, by a player who asked.
+
+### Not built, and why
+- **A short looping demo of the ability on its card** (Genre Q7: Into the Breach found it far better than text). It needs a second, small simulation drawn into the card. It is the next thing I would add here.
+- **A mark in the run for every upgrade when it triggers, and a line for it in the run summary** (Genre Q7). The how-to lines point at the marks that exist. Passive upgrades such as "+12% mass" still have none.

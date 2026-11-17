@@ -33,11 +33,11 @@ A run is one simulation from a lone asteroid until the clock runs out. Stardust 
 | View | `ViewFraming` | How much of space the player sees. The camera, the spawning and the feel probe all read it. See ADR 0011. |
 | Events | `SimEvents` and its structs | What happened this step. Views read the lists once a frame, then clear them. |
 | Stats | `StatBlock`, `ResolvedStats`, `FeatureSet` | (base + added) x multipliers. Skill nodes and stage traits are modifiers. |
-| Progression | `SkillTreeState`, `CostFormula`, `Wallet` | What the player owns and what the next level costs. |
+| Progression | `SkillTreeState`, `CostFormula`, `Wallet`, `SkillPreview` | What the player owns and what the next level costs. `SkillPreview.NextLevel` gives every stat a node touches as a run starts with it now, and as it would with one more level, so the tree can show numbers before and after. |
 | Session | `GameSession`, `Profile`, `RunOutcome` | Starts a run with the tree applied, and banks its result. |
 | Persistence | `SaveService`, `SaveData`, `SaveMapper`, `SaveMigrator` | Three slots, versioned, with a backup and a restorable delete. See ADR 0005. |
 | Settings | `SettingsService`, `SettingsData` | One settings file shared by all slots. |
-| Formatting | `NumberFormatter`, `MassFormatter`, `TimeFormatter` | The only places a number becomes text. |
+| Formatting | `NumberFormatter`, `MassFormatter`, `TimeFormatter`, `StatFormatter` | The only places a number becomes text. `StatFormatter` names every stat in the player's words and writes its value with its unit. A stat added to `StatId` needs an entry there, and a test fails without one. |
 
 A simulation step runs the systems in this order:
 1. player movement;
@@ -62,7 +62,7 @@ The player's radius is always 1: growing shrinks everything else, except the pla
 |---|---|---|
 | Bootstrap | `GameBootstrap` | The scene's composition root. Builds every service, presenter and screen once, in `Start`, and forwards frame and lifetime messages to `GameFlow`. |
 | App | `GameFlow` | Which screen is showing and what each button, pause and back does there. Steps the run. The flow between runs is results, then the hub, then the skill tree or the next run. |
-| | `HudPresenter`, `TreePresenter`, `SettingsPresenter`, `TutorialPresenter` | Push Core state into passive views and turn view events into Core calls. `TutorialPresenter` queues a card for each unlock, and `GameFlow` holds the run while one shows. |
+| | `HudPresenter`, `TreePresenter`, `SettingsPresenter`, `TutorialPresenter` | Push Core state into passive views and turn view events into Core calls. `TutorialPresenter` queues a card for each unlock, and `GameFlow` holds the run while one shows. `TreePresenter` builds a `SkillNodeDetail` for the node under the pointer: its effect, the numbers before and after the next level, how it is used in a run with the player's own keys, its price or what unlocks it, and where it leads. The view's `SkillDetailCard` only lays that out. |
 | | `PlayerProfiles`, `SettingsApplier`, `ControlHints`, `RunSummary`, `HubSummary` | Save slots with autosave, applying settings to the engine, key names for prompts, results text, hub text. |
 | UI | `ScreenView` and its subclasses, `GameUi`, `Ui` | UI Toolkit views built in C#, styled by `UI/Game.uss`. See ADR 0004. |
 | Input | `InputReader`, `KeyBindings`, `BindingSlot` | Input System actions to a `PlayerIntent`, and interactive rebinding. |

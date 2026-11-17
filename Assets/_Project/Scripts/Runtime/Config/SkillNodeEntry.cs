@@ -19,6 +19,9 @@ namespace IncrementalGalaxy.Runtime.Config
 
         [Tooltip("What one level does, in plain words.")]
         [SerializeField] private string _description;
+
+        [Tooltip("How the player uses it or sees it at work in a run, in one short line. {move}, {dash}, {surge} and {shockwave} stand for the player's own controls.")]
+        [SerializeField] private string _howTo;
         [SerializeField] private SkillBranch _branch;
 
         [Tooltip("Position on the tree screen, in tree units.")]
@@ -55,6 +58,7 @@ namespace IncrementalGalaxy.Runtime.Config
                 Id = _id,
                 Name = _displayName,
                 Description = _description,
+                HowTo = _howTo,
                 Branch = _branch,
                 X = _position.x,
                 Y = _position.y,
@@ -77,6 +81,7 @@ namespace IncrementalGalaxy.Runtime.Config
                 _id = definition.Id,
                 _displayName = definition.Name,
                 _description = definition.Description,
+                _howTo = definition.HowTo,
                 _branch = definition.Branch,
                 _position = new Vector2(definition.X, definition.Y),
                 _requires = new List<string>(definition.Requires),

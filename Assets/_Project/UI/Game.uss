@@ -771,22 +771,118 @@
     border-radius: 12px;
 }
 
+.detail__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .root .detail__name {
     font-size: 27px;
     -unity-font-style: bold;
     white-space: normal;
+    flex-shrink: 1;
+}
+
+.root .detail__kind {
+    font-size: 14px;
+    color: var(--color-muted);
+    letter-spacing: 1px;
+    margin-left: 12px;
+    padding: 3px 10px;
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 10px;
+}
+
+.detail__pips {
+    flex-direction: row;
+    margin-top: 8px;
+}
+
+.pip {
+    width: 26px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 3px;
+    background-color: rgba(120, 140, 190, 0.28);
+}
+
+.pip--on {
+    background-color: var(--color-gold);
 }
 
 .root .detail__body {
     font-size: 20px;
     white-space: normal;
-    margin: 6px 0;
+    margin: 10px 0 4px 0;
+}
+
+.root .detail__title {
+    font-size: 13px;
+    color: var(--color-muted);
+    letter-spacing: 1.5px;
+    margin-top: 10px;
+}
+
+.detail__changes {
+    margin-top: 4px;
+}
+
+.detail__row {
+    flex-direction: row;
+    align-items: flex-end;
+    padding: 2px 0;
+}
+
+.root .detail__label {
+    font-size: 17px;
+    color: var(--color-text);
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    margin-right: 12px;
+}
+
+.root .detail__now {
+    font-size: 18px;
+    color: var(--color-muted);
+}
+
+.root .detail__arrow {
+    font-size: 18px;
+    color: var(--color-muted);
+    margin: 0 8px;
+}
+
+.root .detail__next {
+    font-size: 19px;
+    -unity-font-style: bold;
+    color: var(--color-cyan);
+}
+
+.root .detail__how {
+    font-size: 18px;
+    white-space: normal;
+    margin-top: 3px;
 }
 
 .root .detail__status {
     font-size: 18px;
-    color: var(--color-gold);
+    color: var(--color-muted);
     white-space: normal;
+    margin-top: 12px;
+}
+
+.root .detail__status--ready {
+    color: var(--color-gold);
+}
+
+.root .detail__leads {
+    font-size: 15px;
+    color: var(--color-muted);
+    white-space: normal;
+    margin-top: 6px;
 }
 
 .node {

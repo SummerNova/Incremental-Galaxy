@@ -104,9 +104,19 @@ namespace IncrementalGalaxy.Core.Progression
         /// <summary>Adds every owned node's effects to the stats and features.</summary>
         public void ApplyTo(StatBlock stats, FeatureSet features)
         {
+            ApplyTo(stats, features, null);
+        }
+
+        /// <summary>
+        /// Adds every owned node's effects, counting one node a level higher than it is. It is
+        /// how the tree shows what the next level of that node would do.
+        /// </summary>
+        /// <param name="raised">The node to count one level higher, or null for none.</param>
+        public void ApplyTo(StatBlock stats, FeatureSet features, SkillNodeDef raised)
+        {
             foreach (SkillNodeDef node in _tree.Nodes)
             {
-                int level = GetLevel(node.Id);
+                int level = GetLevel(node.Id) + (node == raised ? 1 : 0);
                 if (level <= 0)
                 {
                     continue;

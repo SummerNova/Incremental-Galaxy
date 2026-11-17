@@ -32,6 +32,7 @@ namespace IncrementalGalaxy.Runtime.UI
                 Ui.Box("hub__buttons").With(
                     _launch,
                     _tree,
+                    Ui.Action("How It Works", () => GuideClicked?.Invoke()),
                     Ui.Action("Settings", () => SettingsClicked?.Invoke()),
                     Ui.Action("Main Menu", () => MenuClicked?.Invoke(), "button--quiet"))));
         }
@@ -39,6 +40,8 @@ namespace IncrementalGalaxy.Runtime.UI
         public event Action LaunchClicked;
 
         public event Action TreeClicked;
+
+        public event Action GuideClicked;
 
         public event Action SettingsClicked;
 

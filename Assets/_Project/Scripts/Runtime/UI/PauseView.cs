@@ -17,6 +17,7 @@ namespace IncrementalGalaxy.Runtime.UI
             Add(Ui.Box("pause__panel").With(
                 Ui.Text("Paused", "panel__title"),
                 _resume,
+                Ui.Action("How It Works", () => GuideClicked?.Invoke()),
                 Ui.Action("Settings", () => SettingsClicked?.Invoke()),
                 Ui.Action("End Run", () => EndRunClicked?.Invoke()),
                 Ui.Text("Ending a run keeps everything it earned.", "panel__note"),
@@ -24,6 +25,8 @@ namespace IncrementalGalaxy.Runtime.UI
         }
 
         public event Action ResumeClicked;
+
+        public event Action GuideClicked;
 
         public event Action SettingsClicked;
 

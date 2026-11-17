@@ -1006,6 +1006,97 @@
     translate: 9px 0;
 }
 
+/* ---------- Guide ---------- */
+
+.guide {
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(4, 6, 14, 0.86);
+}
+
+.guide__panel {
+    width: 860px;
+    max-width: 96%;
+    max-height: 92%;
+    padding: 30px 36px;
+    background-color: var(--color-panel);
+    border-width: 1px;
+    border-color: var(--color-line);
+    border-radius: 16px;
+}
+
+.guide__list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 6px 0 16px 0;
+}
+
+/* The list's scroll bar, in the game's own colours and without arrow buttons. */
+.guide__list .unity-scroller--vertical {
+    width: 10px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.guide__list .unity-scroller__low-button,
+.guide__list .unity-scroller__high-button {
+    display: none;
+}
+
+.guide__list .unity-scroller--vertical .unity-scroller__slider {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.guide__list .unity-base-slider__tracker {
+    background-color: rgba(38, 48, 78, 0.45);
+    border-width: 0;
+    border-radius: 5px;
+}
+
+.guide__list .unity-base-slider__dragger {
+    background-color: rgba(120, 140, 190, 0.6);
+    border-width: 0;
+    border-radius: 5px;
+}
+
+.guide__row {
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    margin-right: 10px;
+    border-left-width: 3px;
+    border-color: var(--color-cyan);
+    background-color: rgba(38, 48, 78, 0.45);
+    border-radius: 4px;
+}
+
+.guide__row--unmet {
+    border-color: var(--color-line);
+    background-color: rgba(38, 48, 78, 0.18);
+}
+
+.guide__row:focus {
+    background-color: rgba(58, 74, 118, 0.7);
+    border-color: var(--color-gold);
+}
+
+.root .guide__title {
+    font-size: 19px;
+    -unity-font-style: bold;
+}
+
+.root .guide__text {
+    font-size: 18px;
+    color: var(--color-text);
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.guide__row--unmet .guide__title,
+.guide__row--unmet .guide__text {
+    color: var(--color-muted);
+}
+
 /* ---------- Settings ---------- */
 
 .settings {

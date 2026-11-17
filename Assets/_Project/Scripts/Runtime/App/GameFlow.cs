@@ -40,11 +40,13 @@ namespace IncrementalGalaxy.Runtime.App
         private readonly TreePresenter _tree;
         private readonly SettingsPresenter _settingsPresenter;
         private readonly TutorialPresenter _tutorials;
+        private readonly GuidePresenter _guide;
         private readonly ITimeProvider _time;
         private readonly AutoPilot _pilot = new AutoPilot();
         private readonly ScreenView[] _mainScreens;
         private Place _place = Place.Menu;
         private ScreenView _settingsOpener;
+        private ScreenView _guideOpener;
         private uint _seed;
         private int _cancelFrame = -1;
         private bool _wasListening;
@@ -61,6 +63,7 @@ namespace IncrementalGalaxy.Runtime.App
             TreePresenter tree,
             SettingsPresenter settingsPresenter,
             TutorialPresenter tutorials,
+            GuidePresenter guide,
             ITimeProvider time)
         {
             _definition = definition ?? throw new ArgumentNullException(nameof(definition));
@@ -74,6 +77,7 @@ namespace IncrementalGalaxy.Runtime.App
             _tree = tree ?? throw new ArgumentNullException(nameof(tree));
             _settingsPresenter = settingsPresenter ?? throw new ArgumentNullException(nameof(settingsPresenter));
             _tutorials = tutorials ?? throw new ArgumentNullException(nameof(tutorials));
+            _guide = guide ?? throw new ArgumentNullException(nameof(guide));
             _time = time ?? throw new ArgumentNullException(nameof(time));
 
             _mainScreens = new ScreenView[] { ui.Hud, ui.Menu, ui.Slots, ui.Hub, ui.Tree, ui.Summary, ui.Victory };
@@ -199,6 +203,9 @@ namespace IncrementalGalaxy.Runtime.App
             _ui.Hub.TreeClicked -= OnHubTree;
             _ui.Hub.SettingsClicked -= OnHubSettings;
             _ui.Hub.MenuClicked -= OnHubMenu;
+            _ui.Hub.GuideClicked -= OnHubGuide;
+            _ui.Pause.GuideClicked -= OnPauseGuide;
+            _ui.Guide.BackClicked -= CloseGuide;
             _ui.Summary.AgainClicked -= OnSummaryAgain;
             _ui.Victory.KeepPlayingClicked -= OnVictoryKeepPlaying;
             _ui.Victory.MenuClicked -= OnVictoryMenu;
@@ -231,6 +238,9 @@ namespace IncrementalGalaxy.Runtime.App
             _ui.Hub.TreeClicked += OnHubTree;
             _ui.Hub.SettingsClicked += OnHubSettings;
             _ui.Hub.MenuClicked += OnHubMenu;
+            _ui.Hub.GuideClicked += OnHubGuide;
+            _ui.Pause.GuideClicked += OnPauseGuide;
+            _ui.Guide.BackClicked += CloseGuide;
             _ui.Summary.AgainClicked += OnSummaryAgain;
             _ui.Victory.KeepPlayingClicked += OnVictoryKeepPlaying;
             _ui.Victory.MenuClicked += OnVictoryMenu;
@@ -739,6 +749,44 @@ namespace IncrementalGalaxy.Runtime.App
             opener?.Show();
         }
 
+        private void OnPauseGuide()
+        {
+            if (_place == Place.Run && _runs.IsPaused)
+            {
+                OpenGuide(_ui.Pause);
+            }
+        }
+
+        private void OnHubGuide()
+        {
+            if (_place == Place.Hub)
+            {
+                OpenGuide(_ui.Hub);
+            }
+        }
+
+        /// <summary>Opens the guide over the screen that asked for it, which comes back when it closes.</summary>
+        private void OpenGuide(ScreenView opener)
+        {
+            _guideOpener = opener;
+            opener.Hide();
+            _guide.Open(_profiles.Current.Profile);
+            _ui.Guide.Show();
+        }
+
+        private void CloseGuide()
+        {
+            if (!_ui.Guide.IsShown)
+            {
+                return;
+            }
+
+            _ui.Guide.Hide();
+            ScreenView opener = _guideOpener;
+            _guideOpener = null;
+            opener?.Show();
+        }
+
         private void OnPausePressed()
         {
             if (!TakeCancelPress())
@@ -746,7 +794,7 @@ namespace IncrementalGalaxy.Runtime.App
                 return;
             }
 
-            bool inLivePlay = _place == Place.Run && !_ui.Settings.IsShown && !_ui.Dialog.IsShown && !_tutorials.IsShowing;
+            bool inLivePlay = _place == Place.Run && !_ui.Settings.IsShown && !_ui.Guide.IsShown && !_ui.Dialog.IsShown && !_tutorials.IsShowing;
             if (!inLivePlay)
             {
                 GoBack();
@@ -789,6 +837,10 @@ namespace IncrementalGalaxy.Runtime.App
             else if (_tutorials.IsShowing)
             {
                 _tutorials.Dismiss();
+            }
+            else if (_ui.Guide.IsShown)
+            {
+                CloseGuide();
             }
             else if (_ui.Settings.IsShown)
             {

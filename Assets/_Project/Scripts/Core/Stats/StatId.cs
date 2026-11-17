@@ -84,5 +84,14 @@ namespace IncrementalGalaxy.Core.Stats
         /// in its orbit can hold moons of its own, at 2 those moons can too.
         /// </summary>
         MoonDepth = 23,
+
+        /// <summary>
+        /// Stardust paid when the player's own impact breaks pieces off a rival: seconds of a standard
+        /// orbiter's income for every one of the player's own areas broken off.
+        /// </summary>
+        SalvageSeconds = 24,
+
+        /// <summary>Seconds restored at each evolution for every body in the player's orbit.</summary>
+        EvolveTimePerOrbiter = 25,
     }
 }

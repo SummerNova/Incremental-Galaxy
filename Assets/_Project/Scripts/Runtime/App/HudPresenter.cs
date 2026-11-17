@@ -227,7 +227,7 @@ namespace IncrementalGalaxy.Runtime.App
             for (int i = 0; i < incomes.Count; i++)
             {
                 IncomeEvent income = incomes[i];
-                if (income.Source != IncomeSource.Absorb)
+                if (income.Source == IncomeSource.Orbit)
                 {
                     // Orbit income pays out many times a second. It is added up
                     // and shown as one number by ShowSteadyIncome.

@@ -22,11 +22,13 @@ namespace IncrementalGalaxy.Runtime.UI
         private const float CanvasHalf = 1500f;
         private const float MinZoom = 0.35f;
         private const float MaxZoom = 1.4f;
-        private const float StartZoom = 0.9f;
+        private const float StartZoom = 0.8f;
         private const float ZoomStep = 0.1f;
         private const float NavigationCone = 0.35f;
         private const long GlideFrameMs = 16;
         private const float GlideShare = 0.28f;
+        /// <summary>Nodes whose distances from the root differ by less than this, in tree units, share a ring.</summary>
+        private const float SameRing = 0.02f;
         private const string HelpTitle = "Skill Tree";
         private const string HelpText = "Pick a node to see what it does. Select it again to buy a level.";
 
@@ -35,6 +37,8 @@ namespace IncrementalGalaxy.Runtime.UI
         private readonly VisualElement _canvas;
         private readonly SkillEdgeLayer _edges;
         private readonly Dictionary<string, SkillNodeElement> _nodes = new Dictionary<string, SkillNodeElement>();
+        private readonly Dictionary<SkillBranch, SkillNodeDef> _branchStarts = new Dictionary<SkillBranch, SkillNodeDef>();
+        private readonly List<float> _distances = new List<float>();
         private readonly Label _stardust;
         private readonly Label _elements;
         private readonly Label _bestStage;
@@ -136,6 +140,14 @@ namespace IncrementalGalaxy.Runtime.UI
                     SkillEdgeKind kind = state.GetLevel(node.Id) > 0 ? SkillEdgeKind.Owned : (status == SkillNodeStatus.Hidden ? SkillEdgeKind.Hidden : SkillEdgeKind.Open);
                     _edges.AddEdge(CanvasPosition(parent.Definition), CanvasPosition(node), kind);
                 }
+
+                // A resonance is tied to the branch whose levels it counts by a dotted line
+                // to that branch's first node, once the resonance itself can be seen.
+                if (node.ScalesWith.HasValue && status != SkillNodeStatus.Hidden && _branchStarts.TryGetValue(node.ScalesWith.Value, out SkillNodeDef counted))
+                {
+                    SkillEdgeKind kind = state.GetLevel(node.Id) > 0 ? SkillEdgeKind.Owned : SkillEdgeKind.Open;
+                    _edges.AddLink(CanvasPosition(node), CanvasPosition(counted), kind);
+                }
             }
 
             _edges.Redraw();
@@ -163,6 +175,8 @@ namespace IncrementalGalaxy.Runtime.UI
 
         protected override void OnShown()
         {
+            // The card may still hold a node of the save that was open before.
+            _detail.ShowHelp(HelpTitle, HelpText);
             schedule.Execute(ApplyTransform);
         }
 
@@ -207,8 +221,50 @@ namespace IncrementalGalaxy.Runtime.UI
                 {
                     _rootNode = element;
                 }
+
                 _canvas.Add(element);
+                NoteOnChart(node);
             }
+
+            _edges.SetRings(new Vector2(CanvasHalf, CanvasHalf), RingRadii());
+        }
+
+        /// <summary>Remembers the node of each branch that sits nearest the root, where links to that branch end.</summary>
+        private void NoteOnChart(SkillNodeDef node)
+        {
+            float distance = new Vector2(node.X, node.Y).magnitude;
+            _distances.Add(distance);
+            if (node.Branch == SkillBranch.Core)
+            {
+                return;
+            }
+
+            if (!_branchStarts.TryGetValue(node.Branch, out SkillNodeDef nearest) || distance < new Vector2(nearest.X, nearest.Y).magnitude)
+            {
+                _branchStarts[node.Branch] = node;
+            }
+        }
+
+        /// <summary>
+        /// The orbits to draw around the root: every distance from it that at least two nodes
+        /// share. A node that sits alone at its distance, as a bridge does, gets no orbit.
+        /// </summary>
+        private List<float> RingRadii()
+        {
+            _distances.Sort();
+            List<float> radii = new List<float>();
+            for (int i = 0; i < _distances.Count; i++)
+            {
+                bool hasCompany = (i > 0 && _distances[i] - _distances[i - 1] < SameRing)
+                    || (i + 1 < _distances.Count && _distances[i + 1] - _distances[i] < SameRing);
+                bool isNew = radii.Count == 0 || (_distances[i] * Unit) - radii[radii.Count - 1] > SameRing * Unit;
+                if (hasCompany && isNew && _distances[i] > SameRing)
+                {
+                    radii.Add(_distances[i] * Unit);
+                }
+            }
+
+            return radii;
         }
 
         private void Activate(SkillNodeElement element)

@@ -33,6 +33,7 @@ namespace IncrementalGalaxy.Runtime.App
         private readonly GameDefinition _definition;
         private readonly SettingsService _settings;
         private readonly ControlHints _hints;
+        private readonly List<SkillNodeDef> _missing = new List<SkillNodeDef>();
         private GameSession _session;
 
         public TreePresenter(SkillTreeView view, GameDefinition definition, SettingsService settings, ControlHints hints)
@@ -76,9 +77,19 @@ namespace IncrementalGalaxy.Runtime.App
             return amount == 1d ? "element" : "elements";
         }
 
-        /// <summary>The branch a node belongs to, and whether it is a milestone.</summary>
+        /// <summary>The branch a node belongs to, and whether it is a milestone, a bridge or a resonance.</summary>
         private static string KindOf(SkillNodeDef node)
         {
+            if (node.NeedsEveryParent)
+            {
+                return "Bridge";
+            }
+
+            if (node.ScalesWith.HasValue)
+            {
+                return "Resonance with " + node.ScalesWith.Value;
+            }
+
             string branch = node.Branch == SkillBranch.Core ? "Root" : node.Branch.ToString();
             return node.Currency == CurrencyType.Elements ? branch + " milestone" : branch;
         }
@@ -161,7 +172,7 @@ namespace IncrementalGalaxy.Runtime.App
                 Kind = KindOf(node),
                 Level = level,
                 MaxLevel = node.MaxLevel,
-                Effect = node.Description,
+                Effect = EffectOf(node, tree),
                 ChangesTitle = hasNext ? NextLevelTitle : TopLevelTitle,
                 Changes = ChangesOf(node, tree, hasNext),
                 HowTo = WithControls(node.HowTo),
@@ -169,6 +180,37 @@ namespace IncrementalGalaxy.Runtime.App
                 IsReady = _session.CanBuy(node),
                 LeadsTo = LeadsTo(node, profile),
             };
+        }
+
+        /// <summary>What the node does. A resonance also says how many levels it counts right now.</summary>
+        private static string EffectOf(SkillNodeDef node, SkillTreeState tree)
+        {
+            if (!node.ScalesWith.HasValue)
+            {
+                return node.Description;
+            }
+
+            int owned = tree.LevelsIn(node.ScalesWith.Value);
+            return $"{node.Description} You own {owned.ToString(CultureInfo.InvariantCulture)}.";
+        }
+
+        /// <summary>Which nodes the player still has to buy before this one opens.</summary>
+        private string OpensWith(SkillNodeDef node, SkillTreeState tree)
+        {
+            tree.MissingParents(node, _missing);
+            if (_missing.Count == 0)
+            {
+                return "Buy a node that leads here first.";
+            }
+
+            StringBuilder names = new StringBuilder();
+            string joiner = node.NeedsEveryParent ? " and " : " or ";
+            for (int i = 0; i < _missing.Count; i++)
+            {
+                names.Append(i > 0 ? joiner : string.Empty).Append(_missing[i].Name);
+            }
+
+            return node.NeedsEveryParent ? $"A bridge between two branches. Buy {names} to open it." : $"Buy {names} to open it.";
         }
 
         /// <summary>Each stat the node touches: what a run starts with now, and with the next level.</summary>
@@ -243,7 +285,7 @@ namespace IncrementalGalaxy.Runtime.App
                     return $"Reach {StageName(node.RequiredStage)} in a run to unlock this.";
 
                 case SkillNodeStatus.Revealed:
-                    return "Buy a node that leads here first.";
+                    return OpensWith(node, profile.Tree);
 
                 default:
                     double cost = profile.Tree.GetNextCost(node);

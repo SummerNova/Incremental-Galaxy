@@ -28,7 +28,17 @@ namespace IncrementalGalaxy.Editor.Content
         private const float Tier4 = 5.25f;
         private const float Tier5 = 6.5f;
         private const float Tier6 = 7.75f;
-        private const float Side = 1.2f;
+        /// <summary>How far along its ring a side node sits from its branch's line, in tree units.</summary>
+        private const float Side = 0.95f;
+        private const float MinDistance = 0.01f;
+
+        /// <summary>
+        /// How far out each bridge sits, on the line between its two branches: between the third
+        /// and fourth rings, clear of the side nodes of both, and each on a circle of its own.
+        /// </summary>
+        private const float BridgeNear = 4.6f;
+        private const float BridgeMid = 4.7f;
+        private const float BridgeFar = 4.8f;
 
         /// <summary>
         /// Each of the first stages takes this many times more matter to grow through than the
@@ -83,6 +93,8 @@ namespace IncrementalGalaxy.Editor.Content
                 new StatValueEntry(StatId.CometTimeBonus, 3f),
                 new StatValueEntry(StatId.HazardPull, 1f),
                 new StatValueEntry(StatId.MoonDepth, 0f),
+                new StatValueEntry(StatId.SalvageSeconds, 0f),
+                new StatValueEntry(StatId.EvolveTimePerOrbiter, 0f),
             };
         }
 
@@ -294,7 +306,7 @@ namespace IncrementalGalaxy.Editor.Content
             // Gravity: reach and pull.
             nodes.Add(Stat("g_reach", "Wider Pull", "+0.3 reach per level.", SkillBranch.Gravity, GravityAngle, Tier1, 0f, "core", 5, 12d, 1.55d, StatId.GravityReach, StatOp.Add, 0.3f));
             nodes.Add(Stat("g_pull", "Stronger Pull", "+15% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier2, 0f, "g_reach", 5, 45d, 1.6d, StatId.GravityPull, StatOp.Multiply, 0.15f));
-            nodes.Add(Stat("g_calm", "Steady Course", "Bigger bodies pull you 10% less per level.", SkillBranch.Gravity, GravityAngle, Tier2, Side, "g_reach", 4, 300d, 1.8d, StatId.HazardPull, StatOp.Multiply, -0.1f));
+            nodes.Add(Stat("g_calm", "Steady Course", "Bigger bodies pull you 10% less per level.", SkillBranch.Gravity, GravityAngle, Tier2, Side, "g_reach", 4, 300d, 1.8d, StatId.HazardPull, StatOp.Multiply, -0.1f, "m_core"));
             nodes.Add(Stat("g_well", "Deep Well", "+15% reach per level.", SkillBranch.Gravity, GravityAngle, Tier3, 0f, "g_pull", 4, 800d, 1.9d, StatId.GravityReach, StatOp.Multiply, 0.15f));
             nodes.Add(Stat("g_grip", "Tidal Grip", "Absorb bodies 0.04 bigger per level.", SkillBranch.Gravity, GravityAngle, Tier4, 0f, "g_well", 3, 7000d, 2.3d, StatId.AbsorbRatio, StatOp.Add, 0.04f));
             nodes.Add(Stat("g_crush", "Crushing Gravity", "+25% pull strength per level.", SkillBranch.Gravity, GravityAngle, Tier5, 0f, "g_grip", 4, 150000d, 2.1d, StatId.GravityPull, StatOp.Multiply, 0.25f));
@@ -323,7 +335,7 @@ namespace IncrementalGalaxy.Editor.Content
             // Time: a longer clock, and ways to refill it.
             nodes.Add(Stat("t_long", "Long Night", "+6 seconds on the clock per level.", SkillBranch.Time, TimeAngle, Tier1, 0f, "core", 5, 20d, 1.7d, StatId.RunDuration, StatOp.Add, 6f));
             nodes.Add(Stat("t_wind", "Second Wind", "+2 seconds restored at each evolution, per level.", SkillBranch.Time, TimeAngle, Tier2, 0f, "t_long", 5, 130d, 1.7d, StatId.EvolveTimeBonus, StatOp.Add, 2f));
-            nodes.Add(Stat("t_skin", "Thick Crust", "Lose 1 second less per impact, per level.", SkillBranch.Time, TimeAngle, Tier2, Side, "t_long", 4, 260d, 1.8d, StatId.ImpactTimeLoss, StatOp.Add, -1f));
+            nodes.Add(Stat("t_skin", "Thick Crust", "Lose 1 second less per impact, per level.", SkillBranch.Time, TimeAngle, Tier2, Side, "t_long", 4, 260d, 1.8d, StatId.ImpactTimeLoss, StatOp.Add, -1f, "c_dust"));
             nodes.Add(Feature("t_comets", "Comets", "Comets cross space. Absorb one for 3 more seconds.", SkillBranch.Time, TimeAngle, Tier3, 0f, "t_wind", 600d, FeatureId.Comets));
             nodes.Add(Milestone("t_shield", "Magnetosphere", "The first impact of each run costs no time.", SkillBranch.Time, TimeAngle, Tier3, Side, "t_skin", 1d, 2, StatId.ShieldCharges, 1f, StatOp.Add));
             nodes.Add(Stat("t_tails", "Comet Tails", "+1 second per comet, per level.", SkillBranch.Time, TimeAngle, Tier4, 0f, "t_comets", 4, 3200d, 2d, StatId.CometTimeBonus, StatOp.Add, 1f));
@@ -347,6 +359,18 @@ namespace IncrementalGalaxy.Editor.Content
             nodes.Add(Unlock("a_shock", "Shockwave", "A blast that shatters rivals and shoves bigger bodies away.", SkillBranch.Abilities, AbilityAngle, Tier4, 0f, "a_surge", 2d, 3, FeatureId.Shockwave));
             nodes.Add(Stat("a_shock_r", "Wide Shockwave", "+1 shockwave reach per level.", SkillBranch.Abilities, AbilityAngle, Tier4, -Side, "a_shock", 4, 42000d, 2d, StatId.ShockwaveRadius, StatOp.Add, 1f));
             nodes.Add(Stat("a_shock_cd", "Shockwave Recharge", "Shockwave recharges 2 seconds faster per level.", SkillBranch.Abilities, AbilityAngle, Tier4, Side, "a_shock", 4, 64000d, 2d, StatId.ShockwaveCooldown, StatOp.Add, -2f));
+
+            // Bridges (ADR 0015): one between two branches, needing a node of each, and doing
+            // what neither branch does alone. Each sits on the line between its two branches.
+            nodes.Add(Bridge("x_systems", "Deep Systems", "One more level of moons around the bodies in your orbit.", SkillBranch.Orbit, 180f, BridgeMid, "m_ease", "o_heavy", 1, 2500d, 1d, 3, StatId.MoonDepth, StatOp.Add, 1f));
+            nodes.Add(Bridge("x_orbits", "Long Orbits", "Each evolution gives 0.1 seconds more for every body in your orbit, per level.", SkillBranch.Time, 240f, BridgeNear, "o_income", "t_wind", 3, 500d, 2d, 0, StatId.EvolveTimePerOrbiter, StatOp.Add, 0.1f));
+            nodes.Add(Bridge("x_salvage", "Salvage", "Breaking pieces off a rival pays stardust, more per level.", SkillBranch.Abilities, 0f, BridgeFar, "c_veins", "a_dash_cd", 3, 300d, 2.2d, 0, StatId.SalvageSeconds, StatOp.Add, 30f));
+
+            // Resonances (ADR 0015): one level applies once for every level owned in another
+            // branch, across the wheel from its own.
+            nodes.Add(Resonance("r_assist", "Gravity Assist", "+1% speed for each Orbit level you own.", SkillBranch.Abilities, SkillBranch.Orbit, AbilityAngle, Tier2, Side, new[] { "a_thrust", "g_pull" }, 700d, StatId.MoveSpeed, StatOp.Multiply, 0.01f));
+            nodes.Add(Resonance("r_dilation", "Time Dilation", "+0.25 seconds on the clock for each Gravity level you own.", SkillBranch.Time, SkillBranch.Gravity, TimeAngle, Tier4, -Side, new[] { "t_comets" }, 1500d, StatId.RunDuration, StatOp.Add, 0.25f));
+            nodes.Add(Resonance("r_metals", "Metallicity", "+1% mass for each Cosmos level you own.", SkillBranch.Mass, SkillBranch.Cosmos, MassAngle, Tier3, -Side, new[] { "m_accrete" }, 2000d, StatId.MassGain, StatOp.Multiply, 0.01f));
 
             return nodes;
         }
@@ -387,24 +411,57 @@ namespace IncrementalGalaxy.Editor.Content
             return new Color(r * intensity, g * intensity, b * intensity, 1f);
         }
 
+        /// <summary>
+        /// A place on the tree: on the ring "distance" out from the root, and "side" along that
+        /// ring from the branch's own line. Every node of a tier sits on one circle, so the
+        /// tree reads as orbits around the root.
+        /// </summary>
         private static Vector2 Position(float angleDegrees, float distance, float side)
         {
-            float radians = angleDegrees * Mathf.Deg2Rad;
-            Vector2 along = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
-            Vector2 across = new Vector2(-along.y, along.x);
-            return (along * distance) + (across * side);
+            float radians = (angleDegrees * Mathf.Deg2Rad) + (side / Mathf.Max(distance, MinDistance));
+            return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * distance;
         }
 
-        private static SkillNodeDef Stat(string id, string name, string description, SkillBranch branch, float angle, float distance, float side, string requires, int maxLevel, double cost, double growth, StatId stat, StatOp op, float value)
+        /// <param name="alsoFrom">A second parent, in the neighbouring branch. Owning either opens the node.</param>
+        private static SkillNodeDef Stat(string id, string name, string description, SkillBranch branch, float angle, float distance, float side, string requires, int maxLevel, double cost, double growth, StatId stat, StatOp op, float value, string alsoFrom = null)
         {
             Vector2 position = Position(angle, distance, side);
             return new SkillNodeDef
             {
                 Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
                 X = position.x, Y = position.y,
-                Requires = new[] { requires },
+                Requires = alsoFrom == null ? new[] { requires } : new[] { requires, alsoFrom },
                 MaxLevel = maxLevel, BaseCost = StardustPrice(cost, distance), CostGrowth = growth,
                 Modifiers = new[] { new StatModifier(stat, op, value) },
+            };
+        }
+
+        /// <summary>A node between two branches that needs a node of each (ADR 0015).</summary>
+        private static SkillNodeDef Bridge(string id, string name, string description, SkillBranch branch, float angle, float distance, string first, string second, int maxLevel, double cost, double growth, int requiredStage, StatId stat, StatOp op, float value)
+        {
+            Vector2 position = Position(angle, distance, 0f);
+            return new SkillNodeDef
+            {
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
+                X = position.x, Y = position.y,
+                Requires = new[] { first, second }, NeedsEveryParent = true,
+                MaxLevel = maxLevel, BaseCost = StardustPrice(cost, distance), CostGrowth = growth,
+                RequiredStage = requiredStage,
+                Modifiers = new[] { new StatModifier(stat, op, value) },
+            };
+        }
+
+        /// <summary>A one-level node whose effect applies once for every level owned in another branch (ADR 0015).</summary>
+        private static SkillNodeDef Resonance(string id, string name, string description, SkillBranch branch, SkillBranch counts, float angle, float distance, float side, string[] requires, double cost, StatId stat, StatOp op, float valueForEachLevel)
+        {
+            Vector2 position = Position(angle, distance, side);
+            return new SkillNodeDef
+            {
+                Id = id, Name = name, Description = description, HowTo = SkillHowTo.For(id), Branch = branch,
+                X = position.x, Y = position.y,
+                Requires = requires, ScalesWith = counts,
+                BaseCost = StardustPrice(cost, distance), CostGrowth = 1d,
+                Modifiers = new[] { new StatModifier(stat, op, valueForEachLevel) },
             };
         }
 

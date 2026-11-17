@@ -29,6 +29,13 @@ namespace IncrementalGalaxy.Runtime.Config
 
         [Tooltip("Ids of the nodes this one connects to. Owning any one of them opens it. Empty for the root.")]
         [SerializeField] private List<string> _requires = new List<string>();
+
+        [Tooltip("A bridge between two branches: every node it connects to must be owned, not just one.")]
+        [SerializeField] private bool _needsEveryParent;
+
+        [Tooltip("A resonance: each level applies once for every level owned in the branch below.")]
+        [SerializeField] private bool _scales;
+        [SerializeField] private SkillBranch _scalesWith;
         [SerializeField] private int _maxLevel = 1;
         [SerializeField] private CurrencyType _currency;
 
@@ -63,6 +70,8 @@ namespace IncrementalGalaxy.Runtime.Config
                 X = _position.x,
                 Y = _position.y,
                 Requires = _requires.ToArray(),
+                NeedsEveryParent = _needsEveryParent,
+                ScalesWith = _scales ? _scalesWith : (SkillBranch?)null,
                 MaxLevel = _maxLevel,
                 Currency = _currency,
                 BaseCost = _baseCost,
@@ -85,6 +94,9 @@ namespace IncrementalGalaxy.Runtime.Config
                 _branch = definition.Branch,
                 _position = new Vector2(definition.X, definition.Y),
                 _requires = new List<string>(definition.Requires),
+                _needsEveryParent = definition.NeedsEveryParent,
+                _scales = definition.ScalesWith.HasValue,
+                _scalesWith = definition.ScalesWith ?? SkillBranch.Core,
                 _maxLevel = definition.MaxLevel,
                 _currency = definition.Currency,
                 _baseCost = definition.BaseCost,

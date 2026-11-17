@@ -122,16 +122,53 @@ namespace IncrementalGalaxy.Core.Progression
                     continue;
                 }
 
+                // A resonance counts the levels of another branch: each of its own levels
+                // applies once for every level owned there.
+                int times = node.ScalesWith.HasValue ? level * LevelsIn(node.ScalesWith.Value, raised) : level;
                 for (int i = 0; i < node.Modifiers.Count; i++)
                 {
                     StatModifier modifier = node.Modifiers[i];
-                    stats.Apply(in modifier, level);
+                    stats.Apply(in modifier, times);
                 }
 
                 features.Unlock(node.Unlocks);
             }
         }
 
+        /// <summary>How many levels the player owns in a branch, over all of its nodes.</summary>
+        public int LevelsIn(SkillBranch branch)
+        {
+            return LevelsIn(branch, null);
+        }
+
+        /// <summary>The parents of a node that the player does not own yet.</summary>
+        public void MissingParents(SkillNodeDef node, List<SkillNodeDef> into)
+        {
+            into.Clear();
+            for (int i = 0; i < node.Requires.Count; i++)
+            {
+                if (GetLevel(node.Requires[i]) <= 0 && _tree.TryGet(node.Requires[i], out SkillNodeDef parent))
+                {
+                    into.Add(parent);
+                }
+            }
+        }
+
+        private int LevelsIn(SkillBranch branch, SkillNodeDef raised)
+        {
+            int levels = 0;
+            foreach (SkillNodeDef node in _tree.Nodes)
+            {
+                if (node.Branch == branch)
+                {
+                    levels += GetLevel(node.Id) + (node == raised ? 1 : 0);
+                }
+            }
+
+            return levels;
+        }
+
+        /// <summary>True when the nodes it hangs from are owned: any one of them, or all of them for a bridge.</summary>
         private bool IsConnected(SkillNodeDef node)
         {
             if (node.Requires.Count == 0)
@@ -139,15 +176,13 @@ namespace IncrementalGalaxy.Core.Progression
                 return true;
             }
 
+            int owned = 0;
             for (int i = 0; i < node.Requires.Count; i++)
             {
-                if (GetLevel(node.Requires[i]) > 0)
-                {
-                    return true;
-                }
+                owned += GetLevel(node.Requires[i]) > 0 ? 1 : 0;
             }
 
-            return false;
+            return node.NeedsEveryParent ? owned == node.Requires.Count : owned > 0;
         }
 
         private bool IsNextToConnected(SkillNodeDef node)

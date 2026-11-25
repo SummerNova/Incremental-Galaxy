@@ -22,6 +22,7 @@ Breakdowns of the incremental games studied for Incremental Galaxy: the four pic
 | [[#Berry Bury Berry]] | Jan 2026 | \$7.99 | 9,100, 97% | 5-12 h | 4 endings, rewind, NG+ |
 | [[#Space Rock Breaker]] | Dec 2025 | \$2.99 | 4,900, 96% | 2-5 h | Ending, prestige, endless |
 | [[#Unnamed Space Idle]] | Jul 2023 (EA) | Free | 3,000, 92% | 100s of h | Nested resets, galaxies |
+| [[#Drifter Star Evolution]] | Dec 2025 | \$3.99 | 1,300, 73% | 1-3 h | 5 endings, no meta #TBD |
 
 # What the Best Ones Share
 
@@ -336,6 +337,66 @@ Sylv, Early Access since Jul 2023, free with in-app purchases. About 3,000 revie
 - Nested resets that run up to galaxies map naturally onto scale steps.
 - If the game is idle-first, offline progress has to be meaningful.
 
+## Drifter Star Evolution
+
+#TBD
+
+Kayla Studio / Happy Kayla, Dec 2025, \$3.99, Windows only. About 1,300 reviews at 73% (Mostly Positive). It's the closest game to Incremental Galaxy in concept, but it plays as an eat-or-be-eaten survival run, not an incremental. One run is 15-30 minutes, and most players stop at 1-3 hours.
+
+**Core loop**
+- Moment to moment: steer a rock with WASD, with inertia. Small debris gets pulled in by your gravity. Ram smaller bodies to shatter and collect them, and run from bigger ones. In the middle stages, press Q to capture smaller bodies into orbit.
+- Per stage: fill the mass bar, then pick one of about 3 evolution upgrades (or skip) and become the next body.
+- Run: meteorite to black hole in about 20 minutes. Dying sends you back to the start, and there's no saving.
+- Meta: none, apart from 5 endings, each with an achievement.
+
+**Stages:** Meteorite, Asteroid, Dwarf Planet, Rocky Planet, Gas Giant, Dwarf Star, Star, Giant Star, Supergiant, Neutron Star, Black Hole, then an ending. The galaxy is only a cutscene.
+
+**Resources:** mass only.
+
+**Upgrades:** one choice per stage, each with a trade-off (for example, more harvest but more damage taken). Upgrades only last for their stage, don't stack, and are the same every run.
+
+**Feel:** strong particle and explosion effects. 3D bodies move on a 2D plane over a static nebula, with the camera centred on the player and a music loop of 15-30 seconds.
+
+**What players say**
+
+*Loved:*
+- The effects (about 50 mentions).
+- A chill one-handed game to play next to a podcast (about 45).
+- The price.
+- Building an orbiting "army" of captured planets (about 20).
+- The rock-to-black-hole fantasy and the space facts.
+
+*Hated:*
+- Homing chasers: bigger bodies that spawn aimed at you and follow you everywhere (about 70).
+- Inconsistent gravity, with far bigger bodies stealing debris that's next to you (about 40).
+- "Solar 2 clone" (about 30).
+- Shallow upgrades that don't stack (about 27).
+- No save, and death restarts everything (about 22).
+- The repeating music (about 20).
+- Late stages that are over in seconds, and a black hole stage that "ends right when it gets fun".
+
+*Asked for:*
+- An endless or sandbox mode, and growing past the black hole into a galaxy.
+- Saves, and starting from any stage you've reached.
+- Upgrades that stack and carry over.
+- Capture and orbits as the core of the whole game ("build your own system").
+- An option to delay evolving.
+- Controller and mouse support, key rebinding, separate volume sliders, a movable HUD, and zoom.
+
+*Bugs that hurt the design:*
+- The evolution choice doesn't pause the game.
+- Spawning stops in the late stages.
+- Capture fails when the target collides with something.
+
+*Compared to:* Solar 2 (by far), Osmos, Agar.io, Spore's cell stage, Tasty Planet and Katamari. Nobody compared it to incremental games.
+
+**Takeaways**
+- Players want this fantasy with lasting progress. Their requests read like an incremental design.
+- Danger has to be fair and readable. Homing enemies ruin it.
+- Gravity has to feel consistent, especially around the player.
+- Orbits were the most loved part, but here they're only a mid-game mechanic.
+- Give the player real time at the top of the climb.
+
 # Sources
 
 - Steam store pages: [Nodebuster](https://store.steampowered.com/app/3107330/), [Chef Knight](https://store.steampowered.com/app/4304930/), [Magic Archery](https://store.steampowered.com/app/2905170/), [A Game About Feeding A Black Hole](https://store.steampowered.com/app/3694480/), [The Gnorp Apologue](https://store.steampowered.com/app/1473350), [Tower Wizard](https://store.steampowered.com/app/3372980), [Berry Bury Berry](https://store.steampowered.com/app/3370870), [Space Rock Breaker](https://store.steampowered.com/app/4035270), [Unnamed Space Idle](https://store.steampowered.com/app/2471100)
@@ -343,3 +404,4 @@ Sylv, Early Access since Jul 2023, free with in-app purchases. About 3,000 revie
 - SteamSpy playtime estimates
 - [Gnorp Apologue developer interview](https://gamedeveloper.com/design/interview-the-gnorp-apologue) and the [Gnorp wiki](https://gnorp.wiki.gg/wiki/Mechanics)
 - IncrementalDB reviews of [Nodebuster](https://www.incrementaldb.com/community/review/5808) and [Space Rock Breaker](https://www.incrementaldb.com/community/review/8138)
+- Drifter Star: Evolution: the [Steam store page](https://store.steampowered.com/app/4067130/Drifter_Star_Evolution/), [Steam reviews](https://steamcommunity.com/app/4067130/reviews/?browsefilter=toprated) (a 323-review sample across all languages), [Steam discussions](https://steamcommunity.com/app/4067130/discussions/), and [SteamCharts](https://steamcharts.com/app/4067130) #TBD

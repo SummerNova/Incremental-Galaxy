@@ -11,25 +11,34 @@ How the player grows over the whole game, from a lone asteroid to a galaxy. The 
 
 # The Climb
 
-> [!todo] To design
-> List the growth stages in order, one line each: what the player is, and what gets them to the next stage.
-> 1. Asteroid:
-> 2. ...
-> 3. Solar System:
-> 4. Galaxy:
+In the first playable build (details in [[Progression Design#Stages]]):
+1. **Asteroid:** a lone rock. grow 100 times to evolve.
+2. **Dwarf Planet:** heavy enough to pull itself round. more orbit slots.
+3. **Rocky Planet:** an atmosphere forms. longer reach.
+4. **Gas Giant:** runaway gas capture. stronger pull, more slots.
+5. **Star:** fusion ignites. orbits pay more.
+6. **Neutron Star:** collapsed and dense. bigger bodies tug you less.
+7. **Black Hole:** nothing escapes. hits cost half the time.
+8. **Supermassive Black Hole:** the heart of a galaxy. gather 300 bodies to form it and win.
+
+> [!tbd] TBD
+> For reference, [[Reference Games#Drifter Star Evolution|Drifter Star: Evolution]]'s ladder goes Meteorite, Asteroid, Dwarf Planet, Rocky Planet, Gas Giant, Dwarf Star, Star, Giant Star, Supergiant, Neutron Star, Black Hole. Its players wanted to:
+> - choose when to evolve;
+> - get more time in the late stages;
+> - keep going past the black hole.
+>
+> Your pillars already go further, ending at a supermassive black hole that controls a galaxy.
+> #TBD
 
 # Design Pages
 
-Suggested pages for this area. Faded links aren't created yet. Click one to create it in this folder, then insert the [[System Design Template]]. Add, rename or drop pages as the design needs.
+- [[Progression Design]]: the climb, as built. Growth, the stages, evolving, stardust and elements, the whole skill tree, winning, pacing and its dials, and the first session.
 
-- [[Growth Stages Design]]: each stage's scale, what's new, its finish condition, and the stage-up moment, step by step.
-- [[Upgrade Tree Design]]: tree shape, how it reveals itself, node types (stat, unlock, automation, new object, new screen), and whether there are real choices.
-- [[Resources & Economy Design]]: every resource, where it comes from and where it goes, conversions, and how big the numbers get.
-- [[Pacing & Balance Design]]: target length, a timeline of what unlocks when, time between upgrades, and the named formulas for costs and rewards.
-- [[First Session Design]]: the first minute and first ten minutes, how the game teaches itself, and how it hints at what's coming.
-- [[Milestones & Goals Design]]: short-term goals, milestones, achievements, and what "finishing" a stage looks like.
+Suggested pages that aren't covered yet. Faded links aren't created. Click one to create it in this folder, then insert the [[System Design Template]].
+
+- [[Milestones & Goals Design]]: short-term goals, milestones and achievements.
 - [[Prestige & Reset Design]]: no prestige, prestige levels, or stages acting as soft resets?
-- [[Endgame & Replay Design]]: the ending, what's left after it, extra modes, and 100%.
+- [[Endgame & Replay Design]]: what's left after the ending, extra modes, and 100%.
 
 # Lessons From the Reference Games
 
